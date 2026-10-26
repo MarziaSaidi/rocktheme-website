@@ -14,11 +14,12 @@
 
 /* Clear of the header above and the water below. */
 .demo[data-device="phone"] {
-  height: clamp(16rem, 42svh, 28rem);
+  height: clamp(14rem, 38svh, 26rem);
 }
 
+/* From the index's column to the frame's right margin, and never taller than a phone's demo. */
 .demo[data-device="browser"] {
-  width: clamp(20rem, 34vw, 36rem);
+  width: min(calc(4 * var(--frame-pitch) - var(--frame-gap)), 62svh);
 }
 
 /* A tablet stacks the demo under the logo: room to be larger than on a phone. */

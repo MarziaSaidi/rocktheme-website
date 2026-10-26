@@ -46,7 +46,6 @@
 }
 
 /* ------------------------------------------------------- mono capitals */
-.version,
 .wordmark,
 .role,
 .label,
@@ -62,19 +61,13 @@
   white-space: nowrap;
 }
 
-.version {
-  inset-block-start: var(--frame-top);
-  inset-inline-start: var(--frame-margin);
-}
-
 /* Dimmed by colour, not opacity: the entrance reveal animates opacity. */
-.version,
 .label {
   color: color-mix(in srgb, var(--color-text-primary) 50%, transparent);
 }
 
 .wordmark {
-  inset-block-start: var(--frame-row);
+  inset-block-start: var(--frame-top);
   inset-inline-start: var(--frame-margin);
   display: grid;
   color: inherit;
@@ -89,7 +82,7 @@
 }
 
 .role {
-  inset-block-start: var(--frame-row);
+  inset-block-start: var(--frame-top);
   inset-inline-start: calc(var(--frame-margin) + 2 * var(--frame-pitch));
   display: grid;
 }
@@ -214,7 +207,6 @@
 
 /* ----------------------------------------------------------------- phones */
 @media (max-width: 47.99rem) {
-  .version,
   .wordmark {
     font-size: 0.75rem;
   }
@@ -246,7 +238,6 @@
  * Step 1 of the hero sequence: each item arrives through a short vertical blur,
  * staggered by --nav-index. Timing lives in src/motion/motion.css.
  */
-.version,
 .wordmark,
 .role,
 .label,

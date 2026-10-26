@@ -156,9 +156,6 @@ function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
         >
           <div className={styles.sky} aria-hidden="true" />
           {/* The frame's corner, as on every page behind the gate. */}
-          <p className={styles.version} aria-hidden="true">
-            {siteContent.version}
-          </p>
           <p className={styles.name}>
             {siteContent.name.split(" ").map((part) => (
               <span key={part}>{part}</span>

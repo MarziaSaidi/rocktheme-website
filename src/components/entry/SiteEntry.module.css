@@ -65,8 +65,7 @@
   pointer-events: none;
 }
 
-/* The frame's corner: the version, and the name stacked under it, in mono capitals. */
-.version,
+/* The frame's corner: the name, stacked, in mono capitals. */
 .name {
   position: absolute;
   z-index: 2;
@@ -81,13 +80,8 @@
   transition: opacity 260ms var(--ease-interface);
 }
 
-.version {
-  inset-block-start: var(--frame-top);
-  color: color-mix(in srgb, var(--color-text-primary) 50%, transparent);
-}
-
 .name {
-  inset-block-start: var(--frame-row);
+  inset-block-start: var(--frame-top);
   display: grid;
 }
 
@@ -108,7 +102,6 @@
 }
 
 .gate[data-leaving] .choices,
-.gate[data-leaving] .version,
 .gate[data-leaving] .name {
   opacity: 0;
 }
@@ -161,7 +154,6 @@
 
 /* Phones: the way in runs the full width, as the Work page's does. */
 @media (max-width: 47.99rem) {
-  .version,
   .name {
     font-size: 0.75rem;
   }
