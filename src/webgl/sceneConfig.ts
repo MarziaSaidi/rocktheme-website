@@ -1414,37 +1414,65 @@ export type BioShots = Readonly<{
 /*
  * The About page, from the hero to the bio: one continuous shot, no cut.
  *
- *   hold       the hero, nearly still, while its copy reads and leaves
+ *   hold       the hero, the perch and the robot whole and lit, through the
+ *              hero's pinned scroll: only a breath of push and drift right
+ *              while its copy reads and leaves
  *   glide      out over the water, left of the perch, easing right: the
- *              rock and the robot slide out of the right edge by parallax
+ *              rock and the robot slide out of the right edge by parallax,
+ *              still lit; the moonlight fades only once they are gone
  *   discovery  still gliding and turning, the rift slides in from the right,
  *              far off across the water, and grows
  *   settle     the bio, a quarter turn from the hero, the rift right of the
  *              sentence; a long, slow deceleration into the rest
  *
- * The passing points are world space, between the hero (looking north) and
- * the bio (looking east). Each holds as a still. The lens opens with the
- * travel, from the hero's to the bio's.
+ * The hold is the hero's own pose, nudged; the passing points after it are
+ * world space, between the hero (looking north) and the bio (looking east).
+ * Each holds as a still. The lens opens with the travel.
  */
-const HERO_TO_BIO: readonly { at: number; eye: Vector3Tuple; target: Vector3Tuple }[] = [
-  { at: 0.2, eye: [-24.6, 1.0, 35.6], target: [-23.4, 2.15, 22.6] },
-  { at: 0.46, eye: [-27.6, 1.5, 27.4], target: [-19.6, 2.8, 16.4] },
-  { at: 0.74, eye: [-28.6, 1.6, 18.6], target: [-19.3, 2.9, 14.85] },
-];
-
 /*
- * A phone sees so little across that the turn's middle is open sky and water:
- * there the turn comes sooner, so the rift is in frame for longer before the
- * settle. It stays well under the turning budget (scripts/check-scene.ts).
+ * The hold ends with the hero's pinned scroll on a desktop. A phone's hero is
+ * not pinned and its whole shot is short, so its hold is shorter too, which
+ * leaves the turn room to stay gentle.
  */
-const NARROW_PACE = 0.84;
+const HERO_HOLD = { at: 0.36, narrowAt: 0.24, push: 0.6, rise: 0.1, drift: 0.45 } as const;
+const HERO_TO_BIO: readonly {
+  at: number;
+  narrowAt: number;
+  eye: Vector3Tuple;
+  target: Vector3Tuple;
+}[] = [
+  { at: 0.6, narrowAt: 0.5, eye: [-27.4, 1.3, 31.0], target: [-22.3, 2.5, 20.0] },
+  { at: 0.82, narrowAt: 0.77, eye: [-28.6, 1.6, 18.6], target: [-19.3, 2.9, 14.85] },
+];
 
 function heroToBio(hero: PosePoint, about: PosePoint, narrow: boolean): readonly ArrivalKeyframe[] {
   const lens = (at: number) => hero.fov + (about.fov - hero.fov) * at;
+  // The hold: a breath forward along the hero's line, the aim drifting right.
+  const dx = hero.target[0] - hero.eye[0];
+  const dz = hero.target[2] - hero.eye[2];
+  const length = Math.hypot(dx, dz) || 1;
+  const [fx, fz] = [dx / length, dz / length];
+  const held: ArrivalKeyframe = {
+    at: narrow ? HERO_HOLD.narrowAt : HERO_HOLD.at,
+    eye: [
+      hero.eye[0] + fx * HERO_HOLD.push,
+      hero.eye[1] + HERO_HOLD.rise,
+      hero.eye[2] + fz * HERO_HOLD.push,
+    ],
+    target: [
+      hero.target[0] - fz * HERO_HOLD.drift,
+      hero.target[1] + HERO_HOLD.rise,
+      hero.target[2] + fx * HERO_HOLD.drift,
+    ],
+    fov: hero.fov,
+  };
   return [
     { at: 0, speed: 0, ...hero },
-    ...HERO_TO_BIO.map((key) => {
-      const at = narrow ? key.at * NARROW_PACE : key.at;
+    held,
+    // A phone sees so little across that the turn's middle is open sky and
+    // water: there the turn comes sooner, so the rift is in frame for longer.
+    ...HERO_TO_BIO.map(({ narrowAt, ...key }) => {
+      const at = narrow ? narrowAt : key.at;
       return { ...key, at, fov: lens(at) };
     }),
     { at: 1, speed: 0, ...about },
