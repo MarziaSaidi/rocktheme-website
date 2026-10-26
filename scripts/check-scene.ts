@@ -569,6 +569,26 @@ console.log("\ncamera journey");
       contact: 12577,
     },
   } as const satisfies Record<string, JourneyStops>;
+  // The About page today: one shot from the hero to the bio, on its own offsets.
+  // Measured at 1440×900 and 390×844.
+  const aboutLayouts = {
+    desktop: {
+      workStart: 0,
+      workEnd: 0,
+      descentEnd: 0,
+      about: 2906,
+      aboutLeave: 7856,
+      contact: 10128,
+    },
+    mobile: {
+      workStart: 0,
+      workEnd: 0,
+      descentEnd: 0,
+      about: 1442,
+      aboutLeave: 6084,
+      contact: 7935,
+    },
+  } as const satisfies Record<string, JourneyStops>;
 
   for (const [viewport, stops] of Object.entries(layouts) as [
     keyof typeof layouts,
@@ -582,7 +602,14 @@ console.log("\ncamera journey");
     const arrival = arrivalKeyframes(viewport);
     const departures = departureKeyframes(viewport);
     const stations = workStations(viewport);
-    const shots = bioShots(waterSettle(viewport), rests.about, rests.contact);
+    // The single-page journey below is checked as it was, without the About shot.
+    const { fromHero, ...shots } = bioShots(
+      arrival[0]!,
+      waterSettle(viewport),
+      rests.about,
+      rests.contact,
+      viewport !== "desktop",
+    );
     const descent = descentKeyframes(viewport);
     const pivots = monolithConfig.stones.map((stone) => {
       const { position } = resolveResponsiveValue(stone, viewport);
@@ -600,6 +627,72 @@ console.log("\ncamera journey");
       world: new Vector3(...toWorld(chapterFrames.hero, perch.position)),
       half: Math.max(perch.width, perch.depth) / 2,
     };
+
+    // ---------------------------------------- the About page: hero → bio
+    {
+      const page = aboutLayouts[viewport];
+      const full = { ...shots, fromHero };
+      const pose = (scroll: number) => {
+        const out: CameraPose = { eye: new Vector3(), target: new Vector3(), fov: 0 };
+        evaluateJourney(
+          {
+            scroll,
+            stops: page,
+            arrival,
+            rests,
+            waypoints,
+            stations,
+            departures,
+            descent,
+            shots: full,
+          },
+          out,
+        );
+        return out;
+      };
+      const near = (a: CameraPose, eye: readonly number[]) =>
+        a.eye.distanceTo(new Vector3(eye[0], eye[1], eye[2])) < 1e-6;
+      check(`${viewport} About: the shot starts at the hero`, near(pose(0), arrival[0]!.eye));
+      check(
+        `${viewport} About: the shot settles at the bio`,
+        near(pose(page.about), rests.about.eye),
+      );
+      check(
+        `${viewport} About: Contact rests at its composition`,
+        near(pose(page.contact), rests.contact.eye),
+      );
+      let before = pose(0);
+      let step = 0;
+      let turn = 0;
+      let stalls = 0;
+      let perchGap = Number.POSITIVE_INFINITY;
+      for (let scroll = 1; scroll <= page.about; scroll += 1) {
+        const now = pose(scroll);
+        step = Math.max(step, now.eye.distanceTo(before.eye));
+        const a = now.target.clone().sub(now.eye).normalize();
+        const b = before.target.clone().sub(before.eye).normalize();
+        turn = Math.max(turn, Math.acos(Math.min(1, a.dot(b))));
+        const moving = now.eye.distanceTo(before.eye) >= 1e-7;
+        if (scroll > page.about * 0.25 && scroll < page.about - 2 && !moving) stalls += 1;
+        perchGap = Math.min(
+          perchGap,
+          Math.hypot(now.eye.x - perchRock.world.x, now.eye.z - perchRock.world.z) - perchRock.half,
+        );
+        before = now;
+      }
+      check(`${viewport} About: no jump between scroll pixels`, step < 0.6, step.toFixed(3));
+      check(
+        `${viewport} About: the shot turns steadily, never a whip`,
+        (turn * 180) / Math.PI < 0.2,
+        `${((turn * 180) / Math.PI).toFixed(3)}° a pixel`,
+      );
+      check(`${viewport} About: the camera never stops mid-shot`, stalls === 0, `${stalls}`);
+      check(
+        `${viewport} About: the camera passes clear of the perch`,
+        perchGap > 1,
+        perchGap.toFixed(2),
+      );
+    }
 
     const at = (scroll: number) => {
       const pose: CameraPose = { eye: new Vector3(), target: new Vector3(), fov: 0 };

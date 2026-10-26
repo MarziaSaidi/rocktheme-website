@@ -152,9 +152,7 @@ export function createParticleField(options: ParticleFieldOptions): ParticleFiel
   let baseCount = options.count;
   const wantedCount = () => {
     const scaled = Math.round(baseCount * (config.trail?.countScale ?? 1));
-    return options.reducedMotion
-      ? Math.round(scaled * config.density.reducedMotionFactor)
-      : scaled;
+    return options.reducedMotion ? Math.round(scaled * config.density.reducedMotionFactor) : scaled;
   };
   let capacity = wantedCount();
   let active = capacity;
@@ -240,11 +238,16 @@ export function createParticleField(options: ParticleFieldOptions): ParticleFiel
         ? new OffscreenCanvas(size, size)
         : Object.assign(document.createElement("canvas"), { width: size, height: size });
     const context = canvas.getContext("2d") as
-      | CanvasRenderingContext2D
-      | OffscreenCanvasRenderingContext2D
-      | null;
+      CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
     if (context) {
-      const gradient = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      const gradient = context.createRadialGradient(
+        size / 2,
+        size / 2,
+        0,
+        size / 2,
+        size / 2,
+        size / 2,
+      );
       // A tight falloff: the specks should read as sharp points, not glows.
       gradient.addColorStop(0, `rgba(${cr},${cg},${cb},1)`);
       gradient.addColorStop(0.45, `rgba(${r},${g},${b},0.95)`);
@@ -396,7 +399,10 @@ export function createParticleField(options: ParticleFieldOptions): ParticleFiel
     const t3 = t2 * t;
     return (
       0.5 *
-      (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
+      (2 * p1 +
+        (-p0 + p2) * t +
+        (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+        (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
     );
   };
 
@@ -452,7 +458,10 @@ export function createParticleField(options: ParticleFieldOptions): ParticleFiel
         if (sample > 0) {
           table.distance[sample] =
             table.distance[sample - 1]! +
-            Math.hypot(table.x[sample]! - table.x[sample - 1]!, table.y[sample]! - table.y[sample - 1]!);
+            Math.hypot(
+              table.x[sample]! - table.x[sample - 1]!,
+              table.y[sample]! - table.y[sample - 1]!,
+            );
         }
       }
       table.length = table.distance[count - 1]!;
@@ -483,7 +492,11 @@ export function createParticleField(options: ParticleFieldOptions): ParticleFiel
 
   /** Roughly Gaussian with unit deviation: the sum of three uniforms, rescaled. */
   const gaussian = (index: number, channel: number) =>
-    (randomFor(index, channel) + randomFor(index, channel + 1) + randomFor(index, channel + 2) - 1.5) * 2;
+    (randomFor(index, channel) +
+      randomFor(index, channel + 1) +
+      randomFor(index, channel + 2) -
+      1.5) *
+    2;
 
   const spawnTrail = (index: number, anywhere: boolean) => {
     const trail = config.trail!;
@@ -527,7 +540,8 @@ export function createParticleField(options: ParticleFieldOptions): ParticleFiel
     frontRoll[index] = randomFor(index, 20);
     age[index] = 0;
     life[index] = escaped[index]
-      ? trail.escapeSeconds[0] + randomFor(index, 21) * (trail.escapeSeconds[1] - trail.escapeSeconds[0])
+      ? trail.escapeSeconds[0] +
+        randomFor(index, 21) * (trail.escapeSeconds[1] - trail.escapeSeconds[0])
       : Infinity;
     if (escaped[index] && anywhere) age[index] = randomFor(index, 22) * life[index]!;
 
@@ -964,7 +978,13 @@ export function createParticleField(options: ParticleFieldOptions): ParticleFiel
       const depthAlpha = 0.62 + depth * 0.38;
 
       let alpha =
-        fadeLeft * fadeRight * fadeTop * fadeBottom * depthAlpha * pointAlpha[index]! * presence *
+        fadeLeft *
+        fadeRight *
+        fadeTop *
+        fadeBottom *
+        depthAlpha *
+        pointAlpha[index]! *
+        presence *
         smooth(reveal);
 
       if (config.trail) {
