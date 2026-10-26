@@ -13,9 +13,10 @@ import styles from "./MobileMenu.module.css";
 const PHONE_QUERY = "(max-width: 47.99rem)";
 
 /**
- * Phone navigation: a single toggle in the header bar that opens a full-screen
- * sheet with the sections and the sound and availability status that the
- * desktop header shows inline.
+ * Phone navigation: a dashed square in the header's corner, three lines that
+ * cross into an X, opening a full-screen sheet: Work and About large, the
+ * ways to reach me at the foot, and the sound button the desktop keeps in its
+ * corner.
  *
  * While open, everything else on the page is inert and the document stops
  * scrolling, so focus and touch both stay inside the sheet.
@@ -88,10 +89,12 @@ export function MobileMenu({ toggleClassName, toggleStyle }: MobileMenuProps) {
         aria-label={open ? "Close menu" : "Open menu"}
         onClick={() => setOpen((value) => !value)}
       >
-        <span className={styles.icon} aria-hidden="true">
-          <span />
-          <span />
-        </span>
+        <svg className={styles.icon} viewBox="0 0 56 56" fill="none" aria-hidden="true">
+          <rect className={styles.square} x="0.5" y="0.5" width="55" height="55" />
+          <line className={styles.line} x1="20" y1="23.5" x2="36" y2="23.5" />
+          <line className={styles.line} x1="20" y1="27.5" x2="36" y2="27.5" />
+          <line className={styles.line} x1="20" y1="31.5" x2="36" y2="31.5" />
+        </svg>
       </button>
 
       <div id={panelId} className={styles.panel} data-open={open ? "" : undefined} inert={!open}>
@@ -123,10 +126,21 @@ export function MobileMenu({ toggleClassName, toggleStyle }: MobileMenuProps) {
           className={styles.footer}
           style={{ "--item-index": siteContent.navigation.length } as CSSProperties}
         >
-          <div className={styles.status}>
-            <SoundToggle />
-            <span className={styles.availability}>{siteContent.availability.label}</span>
-          </div>
+          <ul className={styles.contact} aria-label="Contact and profiles">
+            {[siteContent.email, siteContent.linkedIn, siteContent.github].map((link) => (
+              <li key={link.href}>
+                <a
+                  href={link.href}
+                  {...(link.href.startsWith("mailto:")
+                    ? {}
+                    : { target: "_blank", rel: "noreferrer" })}
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <SoundToggle />
         </div>
       </div>
     </>

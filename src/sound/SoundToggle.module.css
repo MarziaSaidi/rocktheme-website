@@ -1,137 +1,127 @@
+/*
+ * The frame's round sound button (SoundToggle.tsx): a dashed circle, 32px,
+ * and a line of dots that ripples only while sound runs.
+ */
 .toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 2.75rem;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
   padding: 0;
-  color: var(--color-text-secondary);
+  color: var(--color-text-primary);
   background: none;
   border: 0;
   cursor: pointer;
-  transition:
-    color var(--duration-interface) var(--ease-interface),
-    scale var(--motion-press-out) var(--motion-ease-interface);
 }
 
-.toggle[aria-pressed="true"] {
-  color: var(--color-text-primary);
+/* A soft shadow under the circle, so it reads over the brightest water. */
+.toggle::before {
+  content: "";
+  position: absolute;
+  inset: 0.375rem;
+  z-index: -1;
+  border-radius: 50%;
+  background: #000;
+  opacity: 0.15;
+  filter: blur(10px);
+  scale: 1.6;
+}
+
+.label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.mark {
+  width: 2rem;
+  height: 2rem;
+  overflow: visible;
+}
+
+.dashed,
+.solid {
+  stroke: currentcolor;
+  transition: opacity 0.3s linear;
+}
+
+.dashed {
+  stroke-opacity: 0.5;
+  stroke-dasharray: var(--frame-dash);
+}
+
+.solid {
+  opacity: 0;
+  stroke-opacity: 0.6;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .toggle:hover {
-    color: var(--color-text-primary);
+  .toggle:hover .dashed {
+    opacity: 0;
   }
+
+  .toggle:hover .solid {
+    opacity: 1;
+  }
+}
+
+.toggle:focus-visible {
+  outline: 1px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: 50%;
 }
 
 .toggle:active {
   scale: var(--motion-press-scale);
-  transition-duration: var(--duration-interface), var(--motion-press-in);
 }
 
-.label {
-  composes: micro from "../styles/type.module.css";
-  color: inherit;
-  white-space: nowrap;
-}
-
-/*
- * The visual equivalent. The bars sit still while sound is off and move only
- * while the engine is actually running, so nothing is ever audible without
- * something on screen saying so.
- */
-.waveform {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  height: 1.5rem;
-}
-
-.waveform > span {
-  display: block;
-  width: 2px;
-  height: 100%;
-  background: currentcolor;
-  opacity: 0.55;
+/* ------------------------------------------------------------------ wave */
+.wave {
+  fill: currentcolor;
+  opacity: 0.6;
+  transform-box: fill-box;
   transform-origin: center;
-  scale: 1 0.8;
-  transition: scale var(--duration-interface) var(--ease-interface);
+  scale: 0.6 1;
+  transition:
+    scale 1.2s var(--ease-frame),
+    opacity 0.3s linear;
 }
 
-.toggle[aria-pressed="true"] .waveform > span {
-  opacity: 0.85;
+.toggle[aria-pressed="true"] .wave {
+  opacity: 0.9;
+  scale: 0.85 1;
 }
 
-.toggle[data-running] .waveform > span {
-  animation-name: soundToggleBar;
-  animation-duration: 1.4s;
-  animation-iteration-count: infinite;
-  animation-timing-function: ease-in-out;
+.dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  /* At rest, a still wave: the mark reads as sound even while off. */
+  translate: 0 calc(sin(var(--dot) * 0.75) * 2.4px);
 }
 
-.waveform > span:nth-child(1) {
-  height: 22%;
-  animation-delay: -1.24s;
-}
-.waveform > span:nth-child(2) {
-  height: 54%;
-  animation-delay: -1.06s;
-}
-.waveform > span:nth-child(3) {
-  height: 88%;
-  animation-delay: -0.88s;
-}
-.waveform > span:nth-child(4) {
-  height: 40%;
-  animation-delay: -0.7s;
-}
-.waveform > span:nth-child(5) {
-  height: 100%;
-  animation-delay: -0.52s;
-}
-.waveform > span:nth-child(6) {
-  height: 34%;
-  animation-delay: -0.4s;
-}
-.waveform > span:nth-child(7) {
-  height: 70%;
-  animation-delay: -0.28s;
-}
-.waveform > span:nth-child(8) {
-  height: 28%;
-  animation-delay: -0.16s;
-}
-.waveform > span:nth-child(9) {
-  height: 48%;
-  animation-delay: -0.04s;
+/* Running: each dot rises and falls a little after the one before it. */
+.toggle[data-running] .dot {
+  animation: soundWave 1.6s ease-in-out infinite;
+  animation-delay: calc(var(--dot) * -0.11s);
 }
 
-@keyframes soundToggleBar {
+@keyframes soundWave {
   0%,
   100% {
-    scale: 1 0.3;
+    translate: 0 -2.4px;
   }
   50% {
-    scale: 1 1;
+    translate: 0 2.4px;
   }
 }
 
-/*
- * Reduced motion keeps the state legible without the animation: running bars
- * stand taller than idle ones rather than moving.
- */
+/* Reduced motion keeps the state legible without the motion: the still wave, brighter. */
 @media (prefers-reduced-motion: reduce) {
-  .toggle[data-running] .waveform > span {
-    animation-name: none;
-    scale: 1 0.8;
-  }
-}
-
-/*
- * Tablet widths only: the header row is too tight for the bars there. Phones
- * show the toggle in the menu sheet, where there is room, so they keep them.
- */
-@media (min-width: 48rem) and (max-width: 63.99rem) {
-  .waveform {
-    display: none;
+  .toggle[data-running] .dot {
+    animation: none;
   }
 }

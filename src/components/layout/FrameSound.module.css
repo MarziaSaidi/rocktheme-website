@@ -1,0 +1,22 @@
+/* Fixed in the corner, its circle's centre on the foot's line. */
+.corner {
+  position: fixed;
+  inset-block-end: calc(var(--frame-bottom) - 1.0625rem);
+  inset-inline-end: calc(var(--frame-margin) - 0.375rem);
+  z-index: var(--layer-navigation);
+  animation-name: var(--motion-keyframes-nav);
+  animation-duration: var(--motion-nav-duration);
+  animation-timing-function: var(--motion-ease-interface);
+  animation-fill-mode: both;
+  animation-delay: calc(var(--motion-nav-delay) + 5 * var(--motion-nav-stagger));
+}
+
+:global(body:has([data-cabin-page])) .corner {
+  display: none;
+}
+
+@media (max-width: 47.99rem) {
+  .corner {
+    display: none;
+  }
+}

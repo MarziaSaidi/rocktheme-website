@@ -296,6 +296,16 @@
   height: auto;
 }
 
+/*
+ * Above a phone the frame's "To index" (HeaderPlace) is the way back, and the
+ * frame's name stands where this link was: it keeps its place, unseen.
+ */
+@media (min-width: 48rem) {
+  .back {
+    visibility: hidden;
+  }
+}
+
 .backGlyph svg {
   display: block;
   width: 100%;

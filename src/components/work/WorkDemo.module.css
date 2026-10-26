@@ -14,11 +14,11 @@
 
 /* Clear of the header above and the water below. */
 .demo[data-device="phone"] {
-  height: clamp(16rem, 48svh, 32rem);
+  height: clamp(16rem, 42svh, 28rem);
 }
 
 .demo[data-device="browser"] {
-  width: clamp(20rem, 38vw, 40rem);
+  width: clamp(20rem, 34vw, 36rem);
 }
 
 @media (max-width: 767px) {

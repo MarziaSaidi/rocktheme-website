@@ -24,11 +24,12 @@
 }
 
 .page {
+  --progress-length: 6.875rem;
+
   position: fixed;
-  top: 50%;
-  right: max(0.75rem, calc(var(--layout-gutter) / 2 - 0.5rem));
+  inset-block-end: calc(var(--frame-bottom) + 0.125rem);
+  inset-inline-start: var(--frame-margin);
   z-index: var(--layer-navigation);
-  translate: 0 -50%;
 }
 
 /*
@@ -143,4 +144,29 @@
   .page {
     display: none;
   }
+}
+
+/*
+ * The page line is the frame's (.page above): a thin rounded bar standing at
+ * the bottom left, filling upward as the page is read, with no number.
+ */
+.page .track {
+  width: 2px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--color-text-primary) 25%, transparent);
+}
+
+.page .fill {
+  border-radius: 1px;
+  background: var(--color-text-primary);
+  transform-origin: bottom;
+}
+
+.page .value {
+  display: none;
+}
+
+/* The Work index has its own pills there. */
+:global(body:has([data-work-index])) .page {
+  display: none;
 }

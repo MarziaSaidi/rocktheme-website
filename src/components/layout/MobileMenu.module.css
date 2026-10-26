@@ -21,9 +21,8 @@
 .toggle {
   align-items: center;
   justify-content: center;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  margin-inline-end: calc(var(--space-3) * -1);
+  width: 3.5rem;
+  height: 3.5rem;
   padding: 0;
   color: var(--color-text-primary);
   background: none;
@@ -31,39 +30,46 @@
   cursor: pointer;
 }
 
-/* Two lines that cross into an X. */
+/* A dashed square; three lines that cross into an X. */
 .icon {
-  position: relative;
-  width: 1.25rem;
-  height: 0.625rem;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
-.icon > span {
-  position: absolute;
-  inset-inline: 0;
-  height: 1px;
-  background: currentcolor;
+.square {
+  stroke: currentcolor;
+  stroke-opacity: var(--frame-outline-opacity);
+  stroke-dasharray: var(--frame-dash);
+}
+
+.line {
+  stroke: currentcolor;
+  transform-box: view-box;
+  transform-origin: 28px 27.5px;
   transition:
     translate var(--duration-interface) var(--ease-interface),
-    rotate var(--duration-interface) var(--ease-interface);
+    rotate var(--duration-interface) var(--ease-interface),
+    opacity var(--duration-interface) var(--ease-interface);
 }
 
-.icon > span:first-child {
-  inset-block-start: 0;
-}
-
-.icon > span:last-child {
-  inset-block-end: 0;
-}
-
-.toggle[aria-expanded="true"] .icon > span:first-child {
-  translate: 0 calc(0.3125rem - 0.5px);
+.toggle[aria-expanded="true"] .line:nth-of-type(1) {
+  translate: 0 4px;
   rotate: 45deg;
 }
 
-.toggle[aria-expanded="true"] .icon > span:last-child {
-  translate: 0 calc(-0.3125rem + 0.5px);
+.toggle[aria-expanded="true"] .line:nth-of-type(2) {
+  opacity: 0;
+}
+
+.toggle[aria-expanded="true"] .line:nth-of-type(3) {
+  translate: 0 -4px;
   rotate: -45deg;
+}
+
+.toggle:focus-visible {
+  outline: 1px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 /* ------------------------------------------------------------- sheet */
@@ -78,9 +84,9 @@
   z-index: -1;
   flex-direction: column;
   justify-content: space-between;
-  padding-block: calc(var(--header-height-phone) + var(--space-6))
-    max(var(--space-6), env(safe-area-inset-bottom));
-  padding-inline: var(--layout-gutter);
+  padding-block: calc(var(--frame-row) + var(--space-8))
+    max(var(--frame-bottom), env(safe-area-inset-bottom));
+  padding-inline: var(--frame-margin);
   background: var(--color-background);
   opacity: 0;
   visibility: hidden;
@@ -103,57 +109,69 @@
 
 .list {
   display: grid;
-  gap: var(--space-2);
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* Proportional navigation, sized up for the phone sheet. */
+/* Work and About, large; the current one lit, the other dimmed. */
 .link {
-  composes: interface from "../../styles/type.module.css";
   display: inline-flex;
   align-items: center;
-  min-height: 3rem;
-  font-size: 1.5rem;
+  min-height: 2.875rem;
+  font-family: var(--font-technical);
+  font-size: 2.75rem;
+  line-height: 2.875rem;
+  letter-spacing: -0.03em;
+  color: color-mix(in srgb, var(--color-text-primary) 50%, transparent);
   text-decoration: none;
   transition:
     color var(--duration-interface) var(--ease-interface),
     scale var(--motion-press-out) var(--motion-ease-interface);
 }
 
-/* The current section: a short gold line before it, the header's lit line turned on its side. */
 .link[aria-current] {
-  gap: var(--space-3);
-}
-
-.link[aria-current]::before {
-  content: "";
-  width: 1.25rem;
-  height: 1px;
-  background: var(--color-highlight);
+  color: var(--color-text-primary);
 }
 
 /* A phone has no hover: the press is the response. */
 .link:active {
-  color: var(--color-text-moonlit);
+  color: var(--color-text-primary);
   scale: var(--motion-press-scale);
   transition-duration: var(--duration-interface), var(--motion-press-in);
 }
 
 .footer {
-  padding-block-start: var(--space-4);
-}
-
-.status {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-4);
 }
 
-.availability {
-  composes: micro from "../../styles/type.module.css";
+/* The ways to reach me, stacked in mono capitals. */
+.contact {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contact a {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-text-primary) 50%, transparent);
+  text-decoration: none;
+}
+
+.contact a:active {
+  color: var(--color-text-primary);
 }
 
 /* Items settle in one after another, reusing the header's reveal. */

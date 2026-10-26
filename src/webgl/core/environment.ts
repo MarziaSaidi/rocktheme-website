@@ -467,8 +467,10 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       },
       heroPose,
     );
-    // The page's gutter, as tokens.css has it: clamp(1.25rem, 4vw, 4rem).
-    const gutter = Math.min(64, Math.max(20, width * 0.04)) / width;
+    // Column three of the frame, as tokens.css has it (--frame-margin, --frame-pitch).
+    const margin = width * 0.04375;
+    const pitch = (width - 2 * margin + width * 0.016667) / 12;
+    const gutter = (margin + 2 * pitch) / width;
     workLogos.place(heroPose, width / height, viewport === "mobile", gutter);
   };
   /*
