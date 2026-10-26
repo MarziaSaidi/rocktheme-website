@@ -66,11 +66,11 @@ const DISTANCE = 22;
 /**
  * Where the risen logo's middle settles, as a share of the frame's height
  * from the top. On a wide screen it shares that line with its demo, to its
- * right, midway between the index above and the water below, and its words
+ * right, well clear of the index above and the water below, and its words
  * sit under it. A phone settles it high, under the index, so its demo has
  * room beneath it before the water. (WorkIndex.module.css, --mark-middle.)
  */
-const SETTLE_AT = { wide: 0.43, narrow: 0.28 } as const;
+const SETTLE_AT = { wide: 0.45, narrow: 0.28 } as const;
 /** Rising and sinking, in seconds; the next rises once the last is mostly down. */
 const RISE_SECONDS = 4.2;
 const SINK_SECONDS = 1.8;
