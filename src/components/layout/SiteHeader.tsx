@@ -13,11 +13,11 @@ import styles from "./SiteHeader.module.css";
 /**
  * The frame's top and side (docs/typography-motion-system.md, Navigation).
  *
- * On twelve columns: the version and the name, stacked, in the first; what
+ * On twelve columns, along the top: the name, stacked, in the first; what
  * the page is about in the third and eighth (HeaderPlace); availability in
  * the tenth. Work and About stand at the left edge's middle (PrimaryNav). The
  * foot is each page's own, and the sound button stands apart (FrameSound).
- * A phone keeps the version, the name and a menu button.
+ * A phone keeps the name and a menu button.
  */
 export function SiteHeader() {
   const [first, ...rest] = siteContent.name.split(" ");
@@ -25,10 +25,6 @@ export function SiteHeader() {
   return (
     <header className={styles.header} data-site-header="">
       <div className={styles.scrim} aria-hidden="true" />
-
-      <p className={styles.version} style={{ "--nav-index": 0 } as CSSProperties}>
-        {siteContent.version}
-      </p>
 
       <Link
         className={styles.wordmark}

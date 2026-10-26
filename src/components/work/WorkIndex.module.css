@@ -15,11 +15,11 @@
 
 /*
  * The logo's place: the scene raises it out of the lake until its middle sits
- * at 40% of the height, its left edge on column three; on a phone at 28%,
+ * at 43% of the height, its left edge on column three; on a phone at 28%,
  * centred (workLogos.ts, SETTLE_AT). It spans its share of the width.
  */
 .stage {
-  --mark-middle: 40svh;
+  --mark-middle: 43svh;
 }
 
 /* Each logo's share and shape are set on the elements that sit by it (WorkIndex.tsx). */
@@ -129,12 +129,16 @@
   pointer-events: auto;
 }
 
-/* To the right, centred on column ten's end, its middle on the logo's middle. */
+/*
+ * To the right, starting on column eight under the index, so every project's
+ * demo stands on the same line; its middle on the logo's middle, which sits
+ * midway between the index and the water.
+ */
 .detail > figure {
   position: absolute;
   top: var(--mark-middle);
-  left: calc(var(--frame-margin) + 9.5 * var(--frame-pitch));
-  translate: -50% -50%;
+  left: calc(var(--frame-margin) + 7 * var(--frame-pitch));
+  translate: 0 -50%;
 }
 
 .words > * {
