@@ -21,6 +21,17 @@
   width: clamp(20rem, 34vw, 36rem);
 }
 
+/* A tablet stacks the demo under the logo: room to be larger than on a phone. */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .demo[data-device="phone"] {
+    height: clamp(16rem, 36svh, 26rem);
+  }
+
+  .demo[data-device="browser"] {
+    width: min(100%, 34rem);
+  }
+}
+
 @media (max-width: 767px) {
   .demo[data-device="phone"] {
     height: clamp(11rem, 30svh, 17rem);

@@ -179,6 +179,39 @@
   opacity: 1;
 }
 
+/* A case study's "To index" takes the top right; below a wide laptop, it needs the room. */
+@media (max-width: 71.99rem) {
+  :global(body:has([data-case-study-page])) .availability {
+    display: none;
+  }
+}
+
+/* Copy scrolls up under the frame on a tablet or phone: the shade holds solid behind it. */
+@media (max-width: 63.99rem) {
+  .scrim {
+    inset-block-end: -45%;
+    background: linear-gradient(
+      to bottom,
+      var(--brand-aubergine) 0%,
+      color-mix(in srgb, var(--brand-aubergine) 92%, transparent) 62%,
+      transparent 100%
+    );
+  }
+}
+
+/* Touch: a finger's reach around the name and the side navigation. */
+@media (pointer: coarse) {
+  .wordmark::after {
+    content: "";
+    position: absolute;
+    inset: -0.75rem -0.75rem;
+  }
+
+  .navLink {
+    min-height: 2.75rem;
+  }
+}
+
 /* ----------------------------------------------------------------- phones */
 @media (max-width: 47.99rem) {
   .version,
@@ -198,17 +231,6 @@
     position: absolute;
     inset-block-start: calc(var(--frame-top) - 0.0625rem);
     inset-inline-end: var(--frame-margin);
-  }
-
-  /* Copy scrolls up under the name on a phone: the shade holds solid behind it. */
-  .scrim {
-    inset-block-end: -45%;
-    background: linear-gradient(
-      to bottom,
-      var(--brand-aubergine) 0%,
-      color-mix(in srgb, var(--brand-aubergine) 92%, transparent) 62%,
-      transparent 100%
-    );
   }
 
   /* Case-study copy scrolls under the header on a phone; keep it legible. */

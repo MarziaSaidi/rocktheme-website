@@ -471,7 +471,8 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     const margin = width * 0.04375;
     const pitch = (width - 2 * margin + width * 0.016667) / 12;
     const gutter = (margin + 2 * pitch) / width;
-    workLogos.place(heroPose, width / height, viewport === "mobile", gutter);
+    // A tablet stacks the Work page as a phone does: the logo centred, high.
+    workLogos.place(heroPose, width / height, viewport !== "desktop", gutter);
   };
   /*
    * The entry arrival. The page fades up out of the passage's black while

@@ -92,6 +92,12 @@
   color: var(--color-text-primary);
 }
 
+@media (pointer: coarse) {
+  .item {
+    padding-block: 0.5rem;
+  }
+}
+
 .item:focus-visible {
   outline: 1px solid var(--color-focus);
   outline-offset: 2px;
@@ -278,6 +284,21 @@
   }
 }
 
+/* Touch: a finger's reach around each small word. */
+@media (pointer: coarse) {
+  .links a,
+  .email a {
+    position: relative;
+  }
+
+  .links a::after,
+  .email a::after {
+    content: "";
+    position: absolute;
+    inset: -0.5rem -0.5rem;
+  }
+}
+
 .hidden {
   position: absolute;
   width: 1px;
@@ -287,22 +308,16 @@
   white-space: nowrap;
 }
 
-/* ----------------------------------------------------------------- phones */
+/* ------------------------------------------------------- tablets and phones */
 /*
- * One column, top to bottom: the logo, what it was, the work running under
- * it, and over the dark water the way in, full width, with a pill for each
- * project beneath it. The index and the ways to reach me are in the menu.
- * Swipe either way to change project.
+ * One column, top to bottom: the logo, centred, what it was, the work running
+ * under it, and the way in. Swipe either way to change project. A tablet
+ * keeps the frame's index, pills and contacts around it; a phone moves those
+ * into its menu (below).
  */
-@media (max-width: 47.99rem) {
+@media (max-width: 63.99rem) {
   .stage {
     --mark-middle: 28svh;
-  }
-
-  .index,
-  .links,
-  .email {
-    display: none;
   }
 
   .fallbackMark,
@@ -327,7 +342,7 @@
     align-items: center;
     gap: clamp(1rem, 2.6svh, 1.5rem);
     padding: calc(var(--mark-middle) + var(--mark-height, 4rem) / 2 + clamp(1rem, 2.6svh, 1.5rem))
-      var(--frame-margin) calc(var(--frame-bottom) + 1.75rem);
+      var(--frame-margin) calc(var(--frame-bottom) + 4.5rem);
   }
 
   .words {
@@ -337,7 +352,6 @@
   .role {
     order: 1;
     max-width: 18rem;
-    font-size: 0.75rem;
     text-align: center;
   }
 
@@ -359,6 +373,36 @@
     transition-delay: 0.3s;
   }
 
+  /* LinkedIn, GitHub and the email stacked in column eight, clear of the sound button. */
+  .links {
+    bottom: calc(var(--frame-bottom) + 1.40625rem);
+  }
+
+  .email {
+    left: calc(var(--frame-margin) + 7 * var(--frame-pitch));
+  }
+}
+
+/* ----------------------------------------------------------------- phones */
+/*
+ * The way in runs the full width over the dark water, with a pill for each
+ * project beneath it. The index and the ways to reach me are in the menu.
+ */
+@media (max-width: 47.99rem) {
+  .index,
+  .links,
+  .email {
+    display: none;
+  }
+
+  .detail {
+    padding-block-end: calc(var(--frame-bottom) + 1.75rem);
+  }
+
+  .role {
+    font-size: 0.75rem;
+  }
+
   .pills {
     right: var(--frame-margin);
     bottom: var(--frame-bottom);
@@ -369,6 +413,11 @@
   .pill {
     height: 4px;
     border-radius: 2px;
+  }
+
+  /* A finger's reach around a 4px pill. */
+  .pill::after {
+    inset: -1.25rem 0;
   }
 }
 
