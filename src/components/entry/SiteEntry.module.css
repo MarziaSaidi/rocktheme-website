@@ -65,97 +65,89 @@
   pointer-events: none;
 }
 
+/* The frame's corner: the version, and the name stacked under it, in mono capitals. */
+.version,
+.name {
+  position: absolute;
+  z-index: 2;
+  inset-inline-start: var(--frame-margin);
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.65625rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: opacity 260ms var(--ease-interface);
+}
+
+.version {
+  inset-block-start: var(--frame-top);
+  color: color-mix(in srgb, var(--color-text-primary) 50%, transparent);
+}
+
+.name {
+  inset-block-start: var(--frame-row);
+  display: grid;
+}
+
 /*
  * The two ways in, on the doorway's axis beneath it, over the water: the
- * stronger one first, the quieter one under it.
+ * frame's dashed button first, the quieter mono words under it.
  */
 .choices {
   position: fixed;
   inset: auto 0 0;
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 1rem;
   align-items: center;
-  padding: 0 var(--layout-gutter) clamp(2.5rem, 9vh, 6rem);
+  padding: 0 var(--frame-margin) clamp(2.5rem, 9vh, 6rem);
   pointer-events: none;
   transition: opacity 260ms var(--ease-interface);
 }
 
-.gate[data-leaving] .choices {
+.gate[data-leaving] .choices,
+.gate[data-leaving] .version,
+.gate[data-leaving] .name {
   opacity: 0;
 }
 
 .withSound,
 .withoutSound {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.75rem;
-  font-family: var(--font-technical);
-  font-size: 0.7rem;
-  font-weight: 500;
-  letter-spacing: 0.3em;
-  line-height: 1;
-  /* The tracking trails the last letter; this puts the word back on centre. */
-  text-indent: 0.3em;
-  background: none;
-  border-radius: 0;
-  cursor: pointer;
   pointer-events: auto;
-  transition:
-    color 240ms var(--ease-interface),
-    border-color 240ms var(--ease-interface);
 }
 
-.withSound {
-  padding: 1rem 1.7rem;
-  color: var(--color-text-primary);
-  border: 1px solid rgb(243 243 245 / 0.42);
-}
-
-.withSound:hover:not(:disabled) {
-  border-color: rgb(243 243 245 / 0.85);
-}
-
-/* The quieter way in: text over a thin rule. */
+/* The quieter way in: mono capitals alone, dimmed until pointed at. */
 .withoutSound {
-  padding: 1rem 0.2rem;
-  color: var(--color-text-muted);
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.65625rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-text-primary) 50%, transparent);
+  background: none;
   border: 0;
+  cursor: pointer;
+  transition: color 0.3s linear;
 }
 
-.withoutSound::after {
-  position: absolute;
-  inset: auto 0.2rem 0.55rem 0.5rem;
-  height: 1px;
-  background: currentcolor;
-  opacity: 0.4;
-  content: "";
-  transition: opacity 240ms var(--ease-interface);
+@media (hover: hover) and (pointer: fine) {
+  .withoutSound:hover:not(:disabled) {
+    color: var(--color-text-primary);
+  }
 }
 
-.withoutSound:hover:not(:disabled) {
-  color: var(--color-text-primary);
-}
-
-.withoutSound:hover:not(:disabled)::after {
-  opacity: 0.7;
-}
-
-.withSound:focus-visible,
 .withoutSound:focus-visible {
-  outline: 1px solid var(--color-text-primary);
-  outline-offset: 6px;
+  outline: 1px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
-.withSound:disabled,
 .withoutSound:disabled {
   cursor: default;
-}
-
-.gate:not([data-leaving]) .withSound:disabled {
-  opacity: 0.4;
 }
 
 .visuallyHidden {
@@ -167,65 +159,27 @@
   white-space: nowrap;
 }
 
-/* Phones: more room between the two for a thumb. */
+/* Phones: the way in runs the full width, as the Work page's does. */
 @media (max-width: 47.99rem) {
-  .choices {
-    gap: 1.1rem;
-    padding-block-end: max(3rem, calc(env(safe-area-inset-bottom) + 2rem));
+  .version,
+  .name {
+    font-size: 0.75rem;
   }
 
-  .withSound {
-    min-width: min(100%, 17rem);
-    min-height: 3rem;
+  .choices {
+    align-items: stretch;
+    gap: 0.75rem;
+    padding-block-end: max(3rem, calc(env(safe-area-inset-bottom) + 2rem));
   }
 
   .withoutSound {
     min-height: 3rem;
+    font-size: 0.75rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .gate[data-revealing] {
     transition-duration: 220ms;
-  }
-}
-
-.hiringLink {
-  position: absolute;
-  z-index: 2;
-  top: max(24px, env(safe-area-inset-top));
-  right: var(--layout-gutter);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 10px 16px;
-  border: 1px solid rgb(243 243 245 / 0.4);
-  border-radius: 999px;
-  background: rgb(13 10 19 / 0.8);
-  color: #f3f3f5;
-  font-family: var(--font-technical);
-  font-size: 13px;
-  line-height: 1.4;
-  text-decoration: none;
-}
-.hiringLink:hover {
-  background: #292232;
-  border-color: #f3f3f5;
-}
-.hiringLink:focus-visible {
-  outline: 2px solid #f3f3f5;
-  outline-offset: 4px;
-}
-.gate[data-leaving] .hiringLink {
-  opacity: 0;
-  pointer-events: none;
-}
-@media (max-width: 479px) {
-  .hiringLink {
-    left: 24px;
-    right: 24px;
-    top: max(20px, env(safe-area-inset-top));
   }
 }
