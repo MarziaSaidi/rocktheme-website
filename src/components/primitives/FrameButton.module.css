@@ -10,9 +10,22 @@
   align-items: center;
   height: 1.875rem;
   padding-inline-end: var(--cell);
+  margin: 0;
+  padding-block: 0;
+  padding-inline-start: 0;
   overflow: hidden;
   color: var(--color-text-primary);
+  font: inherit;
   text-decoration: none;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.4;
 }
 
 @media (max-width: 47.99rem) {
@@ -136,24 +149,24 @@
 
 /* ----------------------------------------------------------------- hover */
 @media (hover: hover) and (pointer: fine) {
-  .button:hover .outline {
+  .button:hover:not(:disabled) .outline {
     opacity: 0.6;
   }
 
-  .button:hover .dashed {
+  .button:hover:not(:disabled) .dashed {
     opacity: 0;
   }
 
-  .button:hover .solid {
+  .button:hover:not(:disabled) .solid {
     opacity: 1;
   }
 
-  .button:hover .label,
-  .button:hover .after {
+  .button:hover:not(:disabled) .label,
+  .button:hover:not(:disabled) .after {
     transform: translateX(var(--cell));
   }
 
-  .button:hover .before {
+  .button:hover:not(:disabled) .before {
     transform: none;
     opacity: 1;
   }

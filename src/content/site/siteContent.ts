@@ -11,6 +11,8 @@ export type NavigationItem = SiteLink &
 
 export const siteContent = {
   name: "Marzia Saidi",
+  /** The version of the site the frame names in its corner. */
+  version: "V-001",
   role: "Design engineer and product designer",
   introduction: "I design product experiences and build the interfaces behind them.",
   availability: {

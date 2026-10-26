@@ -4,17 +4,27 @@ import type { ComponentProps, Ref } from "react";
 import { DotArrow } from "./DotArrow";
 import styles from "./FrameButton.module.css";
 
+type Common = {
+  /** The label, set in the frame's mono capitals. */
+  label: string;
+  /** Words for assistive technology only, after the label. */
+  hiddenLabel?: string;
+  /** On a phone, the full width and twice the height: the page's one way on. */
+  fill?: boolean;
+  className?: string;
+};
+
+/** A link to a page, or, without `href`, a button that does something here. */
 type FrameButtonProps = Readonly<
-  Omit<ComponentProps<typeof Link>, "children" | "className"> & {
-    /** The label, set in the frame's mono capitals. */
-    label: string;
-    /** Words for assistive technology only, after the label. */
-    hiddenLabel?: string;
-    /** On a phone, the full width and twice the height: the page's one way on. */
-    fill?: boolean;
-    className?: string;
-    ref?: Ref<HTMLAnchorElement>;
-  }
+  | (Common &
+      Omit<ComponentProps<typeof Link>, "children" | "className"> & {
+        ref?: Ref<HTMLAnchorElement>;
+      })
+  | (Common &
+      Omit<ComponentProps<"button">, "children" | "className"> & {
+        href?: undefined;
+        ref?: Ref<HTMLButtonElement>;
+      })
 >;
 
 /** The arrow's cell: the dots, behind a dashed divider on the side facing the label. */
@@ -29,27 +39,9 @@ function Cell({ side }: Readonly<{ side: "before" | "after" }>) {
   );
 }
 
-/**
- * The frame's button: a dashed outline, the label in mono capitals, and the
- * three-dot arrow in a cell of its own. Hovered, the outline turns solid and
- * the label and arrow slide one cell along, a second arrow arriving from the
- * left as the first leaves on the right.
- */
-export function FrameButton({
-  label,
-  hiddenLabel,
-  fill,
-  className,
-  ref,
-  ...link
-}: FrameButtonProps) {
+function Content({ label, hiddenLabel }: Readonly<Pick<Common, "label" | "hiddenLabel">>) {
   return (
-    <Link
-      ref={ref}
-      className={className ? `${styles.button} ${className}` : styles.button}
-      data-fill={fill ? "" : undefined}
-      {...link}
-    >
+    <>
       <span className={styles.outline} aria-hidden="true">
         <svg>
           <rect className={styles.dashed} width="100%" height="100%" />
@@ -62,6 +54,30 @@ export function FrameButton({
         {hiddenLabel ? <span className={styles.hidden}>{hiddenLabel}</span> : null}
       </span>
       <Cell side="after" />
+    </>
+  );
+}
+
+/**
+ * The frame's button: a dashed outline, the label in mono capitals, and the
+ * three-dot arrow in a cell of its own. Hovered, the outline turns solid and
+ * the label and arrow slide one cell along, a second arrow arriving from the
+ * left as the first leaves on the right.
+ */
+export function FrameButton({ label, hiddenLabel, fill, className, ...rest }: FrameButtonProps) {
+  const shared = {
+    className: className ? `${styles.button} ${className}` : styles.button,
+    "data-fill": fill ? "" : undefined,
+  };
+  const content = <Content label={label} hiddenLabel={hiddenLabel} />;
+
+  return rest.href === undefined ? (
+    <button type="button" {...(rest as ComponentProps<"button">)} {...shared}>
+      {content}
+    </button>
+  ) : (
+    <Link {...(rest as ComponentProps<typeof Link>)} {...shared}>
+      {content}
     </Link>
   );
 }

@@ -10,9 +10,6 @@ import { PrimaryNav } from "./PrimaryNav";
 
 import styles from "./SiteHeader.module.css";
 
-/** The version this frame of the site is. */
-const VERSION = "V-001";
-
 /**
  * The frame's top and side (docs/typography-motion-system.md, Navigation).
  *
@@ -30,7 +27,7 @@ export function SiteHeader() {
       <div className={styles.scrim} aria-hidden="true" />
 
       <p className={styles.version} style={{ "--nav-index": 0 } as CSSProperties}>
-        {VERSION}
+        {siteContent.version}
       </p>
 
       <Link

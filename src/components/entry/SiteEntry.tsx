@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ActionContent } from "@/components/primitives/ActionContent";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+
+import { FrameButton } from "@/components/primitives/FrameButton";
+import { siteContent } from "@/content/site/siteContent";
 
 import {
   getServerSoundState,
@@ -57,8 +58,6 @@ const REVEAL_MS = 1100;
 
 export function SiteEntry({ children }: Readonly<{ children: React.ReactNode }>) {
   const pathname = usePathname();
-  if (pathname === "/preview/hiring" || pathname?.startsWith("/preview/hiring/"))
-    return <>{children}</>;
   // A link to a case study (from a CV or an email) opens on the work, not the entrance.
   if (pathname?.startsWith("/work/")) return <>{children}</>;
   return <CinematicEntry>{children}</CinematicEntry>;
@@ -156,29 +155,32 @@ function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
           aria-label="Enter the portfolio"
         >
           <div className={styles.sky} aria-hidden="true" />
-          <Link href="/preview/hiring" className={styles.hiringLink} prefetch={false}>
-            Hiring? View my work <span aria-hidden="true">→</span>
-          </Link>
+          {/* The frame's corner, as on every page behind the gate. */}
+          <p className={styles.version} aria-hidden="true">
+            {siteContent.version}
+          </p>
+          <p className={styles.name}>
+            {siteContent.name.split(" ").map((part) => (
+              <span key={part}>{part}</span>
+            ))}
+          </p>
           <IntroDoorway ref={doorway} surface={gate} onCrossed={reveal} />
           <div className={styles.choices}>
-            <button
+            <FrameButton
               className={styles.withSound}
-              data-action-button=""
-              type="button"
+              label="Enter with sound"
+              fill
               onClick={() => enter(true)}
               disabled={leaving || sound.unsupported}
               aria-describedby={sound.unsupported ? "entry-sound-note" : undefined}
-            >
-              <ActionContent text="ENTER WITH SOUND" filled />
-            </button>
+            />
             <button
               className={styles.withoutSound}
-              data-action-button=""
               type="button"
               onClick={() => enter(false)}
               disabled={leaving}
             >
-              <ActionContent text="ENTER WITHOUT SOUND" filled={false} />
+              Enter without sound
             </button>
             {sound.unsupported && (
               <span id="entry-sound-note" className={styles.visuallyHidden}>
