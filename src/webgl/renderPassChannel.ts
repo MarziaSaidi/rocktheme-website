@@ -7,8 +7,7 @@
  * between two passes, and the visitor can hover a word to see its pass.
  *
  * Page → scene: which pass sits each side of the seam, where the seam is,
- * whether it runs across or down, how still the world should hold before the
- * name, and whether to start preparing the passes.
+ * whether it runs across or down, and whether to start preparing the passes.
  * Scene → page: what the annotations point at and count.
  */
 export type RenderPass = "sketch" | "engine" | "light";
@@ -25,16 +24,10 @@ export type PassView = Readonly<{
 
 const LIT: PassView = { first: "light", second: "light", split: 1, vertical: false };
 let view: PassView = LIT;
-let stillness = 0;
 let prepare = false;
 
 export function setPassView(next: PassView | null) {
   view = next ?? LIT;
-}
-
-/** 0 to 1: the world holds its breath (dims, its drifting particles stop) before the name. */
-export function setStillness(next: number) {
-  stillness = Math.min(1, Math.max(0, next));
 }
 
 /** The bio is near: build the passes a little each frame so the first sweep never stalls. */
@@ -43,7 +36,7 @@ export function preparePasses(next: boolean) {
 }
 
 export function readPassInput() {
-  return { view, stillness, prepare };
+  return { view, prepare };
 }
 
 export const isLit = (pass: PassView) => pass.first === "light" && pass.second === "light";

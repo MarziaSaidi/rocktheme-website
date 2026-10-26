@@ -5,7 +5,6 @@ import {
   Fog,
   Group,
   Mesh,
-  Object3D,
   PerspectiveCamera,
   Quaternion,
   Scene,
@@ -176,6 +175,9 @@ export type Environment = Readonly<{
   stats: () => EnvironmentStats;
   destroy: () => void;
 }>;
+
+/** How far into the About shot the hero's perch has left every layout's frame. */
+const PERCH_OUT_OF_FRAME = 0.72;
 
 export function createEnvironment(options: EnvironmentOptions): Environment | null {
   const capability = detectCapability();
@@ -737,10 +739,19 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     const along = state.arrival;
     // On the Work page only the lake and the sky remain: the moon goes with the land.
     const land = 1 - smootherstep(lake);
+    // On the About shot the perch and the robot stay whole and moonlit until
+    // the camera has carried them out of frame (by 0.69 of it on a desktop,
+    // 0.55 on a phone); only then do they go, and the moonlight with them.
+    const shot = state.approach !== undefined;
+    const goneAt = shot ? PERCH_OUT_OF_FRAME : 0.74;
     heroLandscape.setPresence(
       land,
-      (along === null ? 0 : 1 - smootherstep((along - 0.74) / 0.2)) * land,
-      along === null ? 0 : 1 - smootherstep((along - 0.45) / 0.4),
+      (along === null ? 0 : 1 - smootherstep((along - goneAt) / 0.2)) * land,
+      along === null
+        ? 0
+        : shot
+          ? 1 - smootherstep((along - PERCH_OUT_OF_FRAME) / 0.24)
+          : 1 - smootherstep((along - 0.45) / 0.4),
       land,
     );
     monolith.setRangePresence(land);
@@ -802,7 +813,6 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
   };
 
   // ------------------------------------------------------------- frame state
-  let riftVapour: Object3D | null = null;
   let frame = 0;
   let running = false;
   let lastTime = 0;
@@ -982,23 +992,13 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     ]);
 
     const passInput = readPassInput();
-    const still = passInput.stillness;
     if (passInput.prepare) passes.prepare();
-    // Before the name the world holds its breath: it dims and the drifting things stop.
-    riftVapour ??= worldScene.getObjectByName("rift-vapour") ?? null;
-    if (riftVapour) riftVapour.visible = still < 0.35;
-    const dim =
-      still > 0.01
-        ? `brightness(${(1 - still * 0.5).toFixed(3)}) saturate(${(1 - still * 0.35).toFixed(3)})`
-        : "";
-    if (options.canvas.style.filter !== dim) options.canvas.style.filter = dim;
 
     const drawLit = () => {
       renderer.render(worldScene, view);
       renderer.clearDepth();
       // Once the camera is on its way through, the drifting particles stay behind.
-      if (rift.departure() < 0.3 && still < 0.35)
-        renderer.render(particles.scene, particles.camera);
+      if (rift.departure() < 0.3) renderer.render(particles.scene, particles.camera);
     };
     renderer.clear();
     if (isLit(passInput.view)) drawLit();

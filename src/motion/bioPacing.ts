@@ -4,7 +4,7 @@
  * The story's progress (0 to 1) is not spread evenly over its height: every
  * beat gets a planned length, in screens, so nothing drags. Passage one reads
  * in a screen, each of the three render passes gets about a screen, the
- * stillness half a screen, and the name the rest.
+ * pause before the name half a screen, and the name the rest.
  *
  * BioStory turns its passages on this progress and RenderPasses places its
  * stops on it, so the two can never drift apart.
