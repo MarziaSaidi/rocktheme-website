@@ -94,6 +94,11 @@ export type JourneyInput = Readonly<{
    * through instead.
    */
   shots?: Readonly<{
+    /**
+     * From the hero straight to the bio. Given, it is the whole way there:
+     * no stones, no descent, no cut.
+     */
+    fromHero?: readonly ArrivalKeyframe[];
     toBio: readonly ArrivalKeyframe[];
     toContact: readonly ArrivalKeyframe[];
   }>;
@@ -112,6 +117,8 @@ export type JourneyState = Readonly<{
    * moment it stands out of frame: it is found by moving, never faded in.
    */
   revealed: number;
+  /** Progress through the shot from the hero to the bio, 0 to 1, while it runs. */
+  approach?: number;
 }>;
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
@@ -356,6 +363,24 @@ export function nearestRest(
  */
 export function evaluateJourney(input: JourneyInput, out: CameraPose): JourneyState {
   const { scroll, stops, arrival, rests, waypoints, stations, departures, shots } = input;
+
+  // -------------------------------------------- hero → the bio, one shot
+  if (shots?.fromHero && shots.fromHero.length > 1) {
+    if (scroll < stops.about) {
+      const progress = clamp01(scroll / Math.max(1, stops.about));
+      sampleArrival(shots.fromHero, progress, out);
+      return {
+        from: "hero",
+        to: "about",
+        blend: smootherstep(progress),
+        arrival: progress,
+        revealed: 0,
+        approach: progress,
+      };
+    }
+    return towardContact(input, out, 0);
+  }
+
   const stretches = input.stretches ?? WORK_STRETCHES;
   const arrived = arrivalEnd(stops, stations.length, stretches);
   const last = stations[stations.length - 1]?.settle ?? arrival[arrival.length - 1] ?? rests.about;
@@ -427,13 +452,19 @@ export function evaluateJourney(input: JourneyInput, out: CameraPose): JourneySt
     };
   }
 
-  // -------------------------------------------- How I Work → Contact
-  // The camera stays at the bio a while first, as the sentence goes back
-  // into the doorway, then sets off.
+  return towardContact(input, out, stations.length);
+}
+
+/*
+ * How I Work → Contact. The camera stays at the bio a while first, as the
+ * sentence goes back into the doorway, then sets off.
+ */
+function towardContact(input: JourneyInput, out: CameraPose, revealed: number): JourneyState {
+  const { scroll, stops, rests, waypoints, shots } = input;
   const leave = Math.min(stops.contact, Math.max(stops.about, stops.aboutLeave ?? stops.about));
   const progress = clamp01((scroll - leave) / Math.max(1, stops.contact - leave));
   const u = smootherstep(progress);
   if (shots) sampleArrival(shots.toContact, progress, out);
   else sampleLeg(makeLeg([rests.about, ...(waypoints.passage ?? []), rests.contact]), u, out);
-  return { from: "about", to: "footer", blend: u, arrival: null, revealed: stations.length };
+  return { from: "about", to: "footer", blend: u, arrival: null, revealed };
 }

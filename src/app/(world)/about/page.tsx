@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { JourneyDip } from "@/components/environment/JourneyDip";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { Hero } from "@/components/sections/Hero";
 import { InShort } from "@/components/sections/InShort";
@@ -24,7 +23,6 @@ export default function About() {
         <InShort />
       </main>
       <SiteFooter />
-      <JourneyDip />
       <RiftControl />
       <PageJourney />
     </div>

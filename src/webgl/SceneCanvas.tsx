@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { sceneViewportForWidth } from "@/config/responsive";
 import { isSectionId, sectionAnchors, type SectionId } from "@/config/sections";
 import { stableViewportHeight } from "@/config/viewport";
 import { createPointerSource } from "@/motion/pointerSource";
@@ -12,7 +11,6 @@ import { bioLeaveScroll, bioRestScroll } from "./riftChannel";
 import { afterDoorway, subscribeEntryArrival } from "./entryChannel";
 import { subscribeJourneyView, type JourneyView } from "./journeyChannel";
 import { subscribeSceneFocus } from "./sceneFocus";
-import { workScreens, workStretchesFor } from "./workJourney";
 import type { Wordmark } from "@/content/projects/wordmarks";
 import type { JourneyStops } from "./core/cameraJourney";
 import type { Environment, EnvironmentStats } from "./core/environment";
@@ -37,12 +35,6 @@ const OBSTACLE_SELECTOR = "[data-scene-obstacle]";
 const ANCHOR_SELECTOR = "[data-scene-anchor]";
 /** A page canvas above the content, for particles that pass in front of it. */
 const FRONT_LAYER_SELECTOR = "canvas[data-scene-front-layer]";
-
-/*
- * Where the Selected Work stretch begins in the journey, in screens. Nothing
- * reaches the arrival before it any more, so only its being positive matters.
- */
-const WORK_START_SCREENS = 2.3;
 
 type SceneCanvasProps = Readonly<{
   /** Exposes stats for the development overlay. */
@@ -134,55 +126,27 @@ export function SceneCanvas({ onStats, workMarks }: SceneCanvasProps) {
     };
 
     /*
-     * The camera journey's offsets. Selected Work is laid out in the journey
-     * at exactly the length its stretches give it (workJourney.ts), so every
-     * hold, travel and the descent after it play as authored. The About page's
-     * own scroll starts where the descent ends, at the water: its sections are
-     * measured from the page, so a change of copy or breakpoint moves the bio's
-     * rests with it.
+     * The camera journey's offsets. The About page is one shot from the hero
+     * to the bio, scroll for scroll, and on to Contact: its stops are
+     * measured from the page, so a change of copy or breakpoint moves the
+     * bio's rests with it. The Work page stands at the hero's rest.
      */
     let view: JourneyView | null = null;
-    let descentEnd = 0;
-    /*
-     * The About page opens on the hero. Its runway plays the hero shot exactly
-     * as the old home page did, scroll for scroll, until the copy has gone; at
-     * `heroCut` the camera cuts, under a dip to dark, to the water after the
-     * descent, and the rest of the page carries on from there.
-     */
-    let heroCut = -1;
-    let cutShift = 0;
-    const measureHeroCut = (viewport: number) => {
-      const hero = document.getElementById(sectionAnchors.hero);
-      if (!hero) return -1;
-      const bottom = hero.getBoundingClientRect().bottom + window.scrollY;
-      return Math.max(bottom - viewport, bottom * 0.6);
-    };
     const measureStops = (): JourneyStops => {
       // The small viewport: steady while a phone's browser bars come and go.
       const viewport = stableViewportHeight();
-      const stretches = workStretchesFor(sceneViewportForWidth(window.innerWidth));
-      const workStart = WORK_START_SCREENS * viewport;
-      const workEnd = workStart + workScreens(workCount, stretches) * viewport;
-      // The descent after the last project (DESCENT_SCREENS in sceneConfig.ts).
-      // Kept inline so this module stays free of the scene code.
-      descentEnd = workEnd + (window.innerWidth >= 1024 ? 1 : 0.65) * viewport;
-      heroCut = measureHeroCut(viewport);
-      // After the cut, page scroll maps onto the journey from the water on.
-      cutShift = descentEnd - Math.max(0, heroCut);
       const about = document.getElementById(sectionAnchors.about);
       const end = Math.max(0, document.documentElement.scrollHeight - viewport);
       // The mountain stays beside the full bio story. Measure its flow box,
       // never its sticky text, so resize and return visits share the same stops.
-      const aboutRest = about ? cutShift + bioRestScroll(about, viewport) : descentEnd + viewport;
-      const contact = Math.max(aboutRest, cutShift + end);
+      const aboutRest = about ? bioRestScroll(about, viewport) : viewport;
+      const contact = Math.max(aboutRest, end);
       return {
-        workStart,
-        workEnd,
-        descentEnd,
+        workStart: 0,
+        workEnd: 0,
+        descentEnd: 0,
         about: aboutRest,
-        aboutLeave: about
-          ? Math.min(contact, cutShift + bioLeaveScroll(about, viewport))
-          : aboutRest,
+        aboutLeave: about ? Math.min(contact, bioLeaveScroll(about, viewport)) : aboutRest,
         contact,
       };
     };
@@ -191,40 +155,12 @@ export function SceneCanvas({ onStats, workMarks }: SceneCanvasProps) {
      * The offset the camera should stand at: on the Work page the hero's rest
      * at the lake, where the projects rise out of the water; otherwise the page's scroll.
      */
-    const journeyOffset = () => {
-      if (view?.kind === "work") return 0;
-      const y = window.scrollY;
-      if (heroCut >= 0 && y < heroCut) return y;
-      return heroCut >= 0 ? cutShift + y : descentEnd + y;
-    };
-
-    /** Which side of the hero's cut the page was on, so crossing it cuts the camera. */
-    let pastCut: boolean | null = null;
-    const followPage = () => {
-      const offset = journeyOffset();
-      if (heroCut < 0) {
-        environment?.setScroll(offset);
-        root.style.removeProperty("--journey-dip");
-        return;
-      }
-      const y = window.scrollY;
-      const past = y >= heroCut;
-      if (pastCut !== null && past !== pastCut) environment?.cutTo(offset);
-      else environment?.setScroll(offset);
-      pastCut = past;
-      // Fully dark for a moment either side of the cut, clearing over half a screen.
-      const away = Math.abs(y - heroCut) / (stableViewportHeight() / 2);
-      const dip = Math.min(1, Math.max(0, (1 - away) * 1.6));
-      root.style.setProperty("--journey-dip", dip.toFixed(3));
-    };
+    const journeyOffset = () => (view?.kind === "work" ? 0 : window.scrollY);
+    const followPage = () => environment?.setScroll(journeyOffset());
 
     const syncJourney = () => {
       environment?.setJourneyStops(measureStops());
-      if (view?.kind === "work") {
-        pastCut = null;
-        root.style.removeProperty("--journey-dip");
-        environment?.setScroll(journeyOffset());
-      } else followPage();
+      followPage();
     };
 
     const handleScroll = () => {
@@ -452,7 +388,6 @@ export function SceneCanvas({ onStats, workMarks }: SceneCanvasProps) {
       delete root.dataset.workMarkSettled;
       root.style.removeProperty("--scene-beacon-glow");
       root.style.removeProperty("--arrival");
-      root.style.removeProperty("--journey-dip");
     };
   }, [onStats, workCount, workMarks]);
 

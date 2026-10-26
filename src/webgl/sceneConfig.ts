@@ -1405,12 +1405,61 @@ export function descentKeyframes(viewport: SceneViewport): readonly ArrivalKeyfr
 export const DESCENT_SCREENS = { desktop: 1, narrow: 0.65 } as const;
 
 export type BioShots = Readonly<{
+  /** The About page: from the hero straight to the bio, one shot. */
+  fromHero: readonly ArrivalKeyframe[];
   toBio: readonly ArrivalKeyframe[];
   toContact: readonly ArrivalKeyframe[];
 }>;
 
-export function bioShots(lastSettle: PosePoint, about: PosePoint, contact: PosePoint): BioShots {
+/*
+ * The About page, from the hero to the bio: one continuous shot, no cut.
+ *
+ *   hold       the hero, nearly still, while its copy reads and leaves
+ *   glide      out over the water, left of the perch, easing right: the
+ *              rock and the robot slide out of the right edge by parallax
+ *   discovery  still gliding and turning, the rift slides in from the right,
+ *              far off across the water, and grows
+ *   settle     the bio, a quarter turn from the hero, the rift right of the
+ *              sentence; a long, slow deceleration into the rest
+ *
+ * The passing points are world space, between the hero (looking north) and
+ * the bio (looking east). Each holds as a still. The lens opens with the
+ * travel, from the hero's to the bio's.
+ */
+const HERO_TO_BIO: readonly { at: number; eye: Vector3Tuple; target: Vector3Tuple }[] = [
+  { at: 0.2, eye: [-24.6, 1.0, 35.6], target: [-23.4, 2.15, 22.6] },
+  { at: 0.46, eye: [-27.6, 1.5, 27.4], target: [-19.6, 2.8, 16.4] },
+  { at: 0.74, eye: [-28.6, 1.6, 18.6], target: [-19.3, 2.9, 14.85] },
+];
+
+/*
+ * A phone sees so little across that the turn's middle is open sky and water:
+ * there the turn comes sooner, so the rift is in frame for longer before the
+ * settle. It stays well under the turning budget (scripts/check-scene.ts).
+ */
+const NARROW_PACE = 0.84;
+
+function heroToBio(hero: PosePoint, about: PosePoint, narrow: boolean): readonly ArrivalKeyframe[] {
+  const lens = (at: number) => hero.fov + (about.fov - hero.fov) * at;
+  return [
+    { at: 0, speed: 0, ...hero },
+    ...HERO_TO_BIO.map((key) => {
+      const at = narrow ? key.at * NARROW_PACE : key.at;
+      return { ...key, at, fov: lens(at) };
+    }),
+    { at: 1, speed: 0, ...about },
+  ];
+}
+
+export function bioShots(
+  hero: PosePoint,
+  lastSettle: PosePoint,
+  about: PosePoint,
+  contact: PosePoint,
+  narrow = false,
+): BioShots {
   return {
+    fromHero: heroToBio(hero, about, narrow),
     // A quarter turn: reach is the arc's handle length (0.55 of its radius).
     toBio: composeShot(lastSettle, about, { reach: 5, sway: [0, 1.2, 0], tilt: 0, aim: 20 }),
     toContact: composeShot(about, contact, {

@@ -497,7 +497,14 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
   // The bio shot leaves from the water-level pose after the last project; the
   // descent from the elevated project hold brings the camera there first.
   let descent = descentKeyframes(viewport);
-  const buildShots = () => bioShots(waterSettle(viewport), rests.about, rests.contact);
+  const buildShots = () =>
+    bioShots(
+      arrival[0] ?? rests.about,
+      waterSettle(viewport),
+      rests.about,
+      rests.contact,
+      viewport !== "desktop",
+    );
   let shots = buildShots();
   const waypoints = { departure: journeyWaypoints.departure, passage: journeyWaypoints.passage };
 
@@ -740,16 +747,23 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
 
     // The rift is there while the camera is at the bio. It comes while the
     // camera is still turning toward it, out of frame, and stays as the
-    // camera sets off, until it has slid out of frame by parallax.
+    // camera sets off, until it has slid out of frame by parallax. On the
+    // shot from the hero it stands before the turn brings it in (about
+    // halfway), and it can be crossed only once the camera has settled.
     rift.setPresence(
-      state.to === "about" && state.from !== "about"
-        ? smootherstep((state.blend - 0.3) / 0.4)
-        : state.from === "about"
-          ? 1 - smootherstep((state.blend - 0.5) / 0.2)
-          : 0,
+      state.approach !== undefined
+        ? smootherstep((state.approach - 0.12) / 0.2)
+        : state.to === "about" && state.from !== "about"
+          ? smootherstep((state.blend - 0.3) / 0.4)
+          : state.from === "about"
+            ? 1 - smootherstep((state.blend - 0.5) / 0.2)
+            : 0,
     );
     riftAtRest =
-      (state.to === "about" && state.from !== "about" && state.blend >= 0.999) ||
+      (state.approach === undefined &&
+        state.to === "about" &&
+        state.from !== "about" &&
+        state.blend >= 0.999) ||
       (state.from === "about" && state.blend <= 0.001);
   };
 
