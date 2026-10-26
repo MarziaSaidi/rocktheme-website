@@ -63,6 +63,8 @@ export type Monolith = Readonly<{
    * frame, so it is never seen to appear.
    */
   setRevealed: (count: number) => void;
+  /** How present the range behind the stones is, 0 to 1: the Work page's lake lets it go. */
+  setRangePresence: (presence: number) => void;
   resize: (width: number) => void;
   updateMist: (elapsed: number, reducedMotion: boolean) => void;
   destroy: () => void;
@@ -221,6 +223,7 @@ export function createMonolith(
   let revealed = Number.POSITIVE_INFINITY;
   let stonesReady = false;
   let mountainsReady = false;
+  let rangePresence = 1;
 
   const mountains = new Group();
   mountains.visible = false;
@@ -521,7 +524,13 @@ export function createMonolith(
       stone.uniforms.uVisibility.value = presence;
       stone.light.intensity = screen.glowIntensity * presence;
     });
-    mountains.visible = mountainsReady;
+    mountains.visible = mountainsReady && rangePresence > 0.002;
+    mountainMaterials.forEach((material) => {
+      const solid = rangePresence > 0.999;
+      material.opacity = rangePresence;
+      material.transparent = !solid;
+      material.depthWrite = solid;
+    });
   };
 
   return {
@@ -544,6 +553,10 @@ export function createMonolith(
 
     setRevealed: (count) => {
       revealed = count;
+    },
+
+    setRangePresence: (presence) => {
+      rangePresence = Math.min(1, Math.max(0, presence));
     },
 
     updateMist: (elapsed, reducedMotion) => {

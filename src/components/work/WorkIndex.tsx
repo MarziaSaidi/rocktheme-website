@@ -1,15 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { EnvironmentLayer } from "@/components/environment/EnvironmentLayer";
+import type { Wordmark } from "@/content/projects/wordmarks";
 import { sectionAnchors } from "@/config/sections";
 import { siteContent } from "@/content/site/siteContent";
 import { publishWorkStation, takeWorkFocus } from "@/motion/workChannel";
 import { publishJourneyView } from "@/webgl/journeyChannel";
 
-import { LogoDust } from "./LogoDust";
 import styles from "./WorkIndex.module.css";
 import { rememberWorkReturn, takeWorkReturn } from "./workReturn";
 
@@ -20,8 +20,8 @@ export type IndexProject = Readonly<{
   role: string;
   category: string;
   href: string;
-  /** The project's own wordmark, drawn in particles; null shows the title instead. */
-  wordmark: Readonly<{ src: string; width: number; aspect: number }> | null;
+  /** The project's own logo, which the scene raises out of the lake; null shows the title instead. */
+  wordmark: Wordmark | null;
 }>;
 
 /** How long a change of project keeps further input waiting, in ms. */
@@ -29,20 +29,28 @@ const SWAP_MS = 1500;
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
+/** The logo's share of the screen, for the page to sit its words under it. */
+const markStyle = (mark: Wordmark) =>
+  ({
+    "--mark-share-wide": mark.share.wide,
+    "--mark-share-narrow": mark.share.narrow,
+    "--mark-aspect": mark.aspect,
+  }) as CSSProperties;
+
 /**
  * The Work index: the first thing the site shows.
  *
- * Nothing scrolls. The page names the project on show and the camera stands at
- * that project's hold in the landscape; the wheel, the arrow keys, a swipe or
- * the index itself move to the next one, and the camera flies there while the
- * wordmark comes apart and the next one gathers. The index loops: past the
- * last project comes the first again, and before the first, the last.
+ * Nothing scrolls. The camera stands at the hero lake, where only the water,
+ * the sky and the moon remain, and the project on show rises out of the lake
+ * as its own logo (webgl/modules/workLogos.ts). The wheel, the arrow keys, a
+ * swipe or the index itself move to the next one: the logo sinks and the
+ * next rises. The index loops: past the last project comes the first again,
+ * and before the first, the last.
  */
 export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProject[] }>) {
   const [current, setCurrent] = useState(0);
   const busyUntil = useRef(0);
   const count = projects.length;
-  const marks = useMemo(() => projects.map((item) => item.wordmark), [projects]);
 
   const ctaRef = useRef<HTMLAnchorElement>(null);
   // Both are read, and cleared, once: kept here so an effect run twice still has them.
@@ -169,7 +177,6 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
       aria-labelledby="work-title"
     >
       <EnvironmentLayer sectionId="selected-work" />
-      <LogoDust marks={marks} current={current} className={styles.dust} />
 
       <h1 id="work-title" className={styles.hidden}>
         {siteContent.work.displayHeading}
@@ -196,14 +203,29 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
         </ol>
       </div>
 
-      {/* Without its wordmark, a project still shows its name at the centre. */}
-      {project.wordmark ? null : (
+      {/*
+       * The scene draws the logo. Without it (no WebGL), the logo is the image
+       * itself where the scene would have raised it; without a logo, the name.
+       */}
+      {project.wordmark ? (
+        // eslint-disable-next-line @next/next/no-img-element -- the company's own logo, drawn at its share of the screen
+        <img
+          className={styles.fallbackMark}
+          src={project.wordmark.src}
+          alt=""
+          style={markStyle(project.wordmark)}
+        />
+      ) : (
         <p className={styles.fallbackTitle} aria-hidden="true">
           {project.title}
         </p>
       )}
 
-      <div className={styles.detail} key={project.slug}>
+      <div
+        className={styles.detail}
+        key={project.slug}
+        style={project.wordmark ? markStyle(project.wordmark) : undefined}
+      >
         <p className={styles.role} aria-live="polite">
           <span className={styles.hidden}>{project.title}: </span>
           {project.role} <span aria-hidden="true">·</span> {project.category}

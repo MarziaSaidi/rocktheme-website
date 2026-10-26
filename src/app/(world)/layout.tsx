@@ -1,4 +1,5 @@
 import { getFeaturedProjects } from "@/content/projects";
+import { WORDMARKS } from "@/content/projects/wordmarks";
 import { SceneCanvas } from "@/webgl/SceneCanvas";
 
 /**
@@ -9,7 +10,9 @@ import { SceneCanvas } from "@/webgl/SceneCanvas";
 export default function WorldLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <>
-      <SceneCanvas workCount={getFeaturedProjects().length} />
+      <SceneCanvas
+        workMarks={getFeaturedProjects().map((project) => WORDMARKS[project.slug] ?? null)}
+      />
       {children}
     </>
   );

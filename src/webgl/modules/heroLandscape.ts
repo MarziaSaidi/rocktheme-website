@@ -54,9 +54,11 @@ import { matchStone } from "./stoneMaterial";
 export type HeroLandscape = Readonly<{
   /**
    * How present the landscape is, 0 to 1, set by the journey each frame:
-   * `far` for the range and the moon, `near` for the perch and the robot.
+   * `far` for the range, `near` for the perch and the robot, and the moon on
+   * its own (it follows the range unless told otherwise: the Work page's lake
+   * keeps the moon and lets the land go).
    */
-  setPresence: (far: number, near: number, moonlight?: number) => void;
+  setPresence: (far: number, near: number, moonlight?: number, moon?: number) => void;
   /** With altitude the moon eases out to the sky's distance, behind every ridge; at the water it is where it was composed. */
   setMoonDistance: (eye: Vector3, lift: number) => void;
   resize: (width: number) => void;
@@ -174,6 +176,7 @@ export function createHeroLandscape(
   let presence = 1;
   let nearPresence = 1;
   let moonlightPresence = 1;
+  let moonPresence = 1;
   let destroyed = false;
 
   /*
@@ -293,8 +296,8 @@ export function createHeroLandscape(
     robot.visible = ready.robot && ready.perch && nearPresence > 0.002;
     robotLight.intensity = config.robotLight.intensity * nearPresence;
     moon.intensity = config.moonlight.intensity * moonlightPresence;
-    moonMaterial.opacity = presence;
-    moonDisc.visible = presence > 0.002;
+    moonMaterial.opacity = moonPresence;
+    moonDisc.visible = moonPresence > 0.002;
   };
 
   // --------------------------------------------------------------------- loading
@@ -388,20 +391,23 @@ export function createHeroLandscape(
       moonDisc.position.set(mx + (fx - mx) * lift, my + (fy - my) * lift, mz + (fz - mz) * lift);
       moonDisc.scale.setScalar(config.moon.size * (1 + (k - 1) * lift));
     },
-    setPresence: (far, near, moonlight = far) => {
+    setPresence: (far, near, moonlight = far, moon = far) => {
       const nextFar = Math.min(1, Math.max(0, far));
       const nextNear = Math.min(1, Math.max(0, near));
       const nextLight = Math.min(1, Math.max(0, moonlight));
+      const nextMoon = Math.min(1, Math.max(0, moon));
       if (
         Math.abs(nextFar - presence) < 0.0005 &&
         Math.abs(nextNear - nearPresence) < 0.0005 &&
-        Math.abs(nextLight - moonlightPresence) < 0.0005
+        Math.abs(nextLight - moonlightPresence) < 0.0005 &&
+        Math.abs(nextMoon - moonPresence) < 0.0005
       ) {
         return;
       }
       presence = nextFar;
       nearPresence = nextNear;
       moonlightPresence = nextLight;
+      moonPresence = nextMoon;
       applyPresence();
     },
     updateMist: (elapsed, reducedMotion) => {
