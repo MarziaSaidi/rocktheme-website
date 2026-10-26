@@ -23,6 +23,7 @@ import {
   TextureLoader,
   Vector3,
   type Material,
+  type Object3D,
   type WebGLRenderer,
 } from "three";
 
@@ -44,13 +45,19 @@ import type { CameraPose } from "../core/cameraJourney";
  */
 export type WorkLogos = Readonly<{
   setMarks: (marks: readonly (Wordmark | null)[]) => void;
-  /** Places the logos for the camera they are seen from (the hero's rest pose). */
-  place: (pose: CameraPose, aspect: number, narrow: boolean) => void;
+  /**
+   * Places the logos for the camera they are seen from (the hero's rest pose).
+   * On a wide screen a logo's left edge sits on the page's gutter, `gutter`
+   * being its share of the width; on a phone it is centred.
+   */
+  place: (pose: CameraPose, aspect: number, narrow: boolean, gutter: number) => void;
   /** Raises project `index`, sinking any other; null sinks them all. */
   show: (index: number | null) => void;
   update: (deltaSeconds: number) => void;
-  /** Whether the logo on show has finished rising. */
-  settled: () => boolean;
+  /** The project whose logo has finished rising, or null while none has. */
+  settled: () => number | null;
+  /** Everything here stays out of the lake's own mirror: the logos carry their own reflections. */
+  reflectionExclusions: () => readonly Object3D[];
   destroy: () => void;
 }>;
 
@@ -58,9 +65,11 @@ export type WorkLogos = Readonly<{
 const DISTANCE = 22;
 /**
  * Where the risen logo's middle settles, as a share of the frame's height
- * from the top. A phone settles it lower, clear of the moon above it.
+ * from the top. On a wide screen it shares that line with its demo, to its
+ * right, and its words sit under it, above the water. A phone settles it
+ * high, under the index, so its demo has room beneath it before the water.
  */
-const SETTLE_AT = { wide: 0.47, narrow: 0.53 } as const;
+const SETTLE_AT = { wide: 0.4, narrow: 0.28 } as const;
 /** Rising and sinking, in seconds; the next rises once the last is mostly down. */
 const RISE_SECONDS = 4.2;
 const SINK_SECONDS = 1.8;
@@ -119,8 +128,46 @@ function nightEnvironment(renderer: WebGLRenderer): Texture {
   return texture;
 }
 
+/*
+ * A logo hanging high over the water would mirror just as far below it, out
+ * of the frame's lower edge. Its reflection starts at the waterline instead,
+ * as a lake at night seems to show it: the logo's underside first, fading
+ * with depth, broken by the water's slow ripple.
+ */
+const REFLECTION_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const REFLECTION_FRAGMENT = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform float uOpacity;
+  uniform float uTime;
+  varying vec2 vUv;
+  void main() {
+    // Depth below the waterline: 0 at the surface, 1 at the reflection's far end.
+    float depth = vUv.y;
+    vec2 uv = vUv;
+    uv.x += sin(depth * 70.0 - uTime * 1.6) * 0.004 * (0.25 + depth)
+          + sin(depth * 23.0 + uTime * 0.9) * 0.003;
+    // Thin dark lines across it, where the ripples turn away from the sky.
+    float bands = 0.72 + 0.28 * smoothstep(-0.2, 0.6, sin(depth * 160.0 - uTime * 2.2));
+    vec4 c = texture2D(uMap, uv);
+    float fade = pow(1.0 - depth, 1.6);
+    gl_FragColor = vec4(c.rgb * vec3(0.82, 0.78, 0.95), c.a * uOpacity * fade * bands);
+    #include <colorspace_fragment>
+  }
+`;
+
+/** How strong the reflection is, and how far it reaches, in logo heights. */
+const REFLECTION = { opacity: 0.26, depth: 0.6 } as const;
+
 type Logo = {
   root: Group;
+  reflection: Mesh<PlaneGeometry, ShaderMaterial>;
   face: MeshPhysicalMaterial;
   body: MeshPhysicalMaterial;
   plane: PlaneGeometry;
@@ -160,6 +207,7 @@ export function createWorkLogos(
     fov: number;
     aspect: number;
     narrow: boolean;
+    gutter: number;
   } | null = null;
   let destroyed = false;
 
@@ -281,10 +329,26 @@ export function createWorkLogos(
       slice.position.z = -layer * 0.012;
       group.add(slice);
     }
+    const reflection = new Mesh(
+      plane,
+      new ShaderMaterial({
+        vertexShader: REFLECTION_VERTEX,
+        fragmentShader: REFLECTION_FRAGMENT,
+        uniforms: { uMap: { value: texture }, uOpacity: { value: 0 }, uTime: { value: 0 } },
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
+    // Flipped below the waterline, and drawn over the water it lies on.
+    reflection.scale.y = -REFLECTION.depth;
+    reflection.renderOrder = 10;
+    group.add(reflection);
     group.visible = false;
     root.add(group);
     const logo: Logo = {
       root: group,
+      reflection,
       face,
       body,
       plane,
@@ -307,25 +371,27 @@ export function createWorkLogos(
 
   const layout = (logo: Logo) => {
     if (!placedWith) return;
-    const { eye, target, forward, fov, aspect, narrow } = placedWith;
+    const { eye, target, forward, fov, aspect, narrow, gutter } = placedWith;
     const halfWidth = DISTANCE * Math.tan(Math.atan(Math.tan((fov * Math.PI) / 360) * aspect));
-    logo.width = 2 * halfWidth * (narrow ? logo.share.narrow : logo.share.wide);
+    const share = narrow ? logo.share.narrow : logo.share.wide;
+    logo.width = 2 * halfWidth * share;
     logo.height = logo.width / logo.aspect;
-    // The point on the logo's plane that sits at the settle height on screen.
+    // The point on the logo's plane where its middle sits on screen.
     const probe = new PerspectiveCamera(fov, aspect, 0.1, 1000);
     probe.position.copy(eye);
     // Aimed where the hero camera really looks: it is tilted, not level.
     probe.lookAt(target);
     probe.updateMatrixWorld();
     const settleAt = narrow ? SETTLE_AT.narrow : SETTLE_AT.wide;
-    const ray = new Vector3(0, 1 - 2 * settleAt, 0.5).unproject(probe).sub(eye).normalize();
+    const across = narrow ? 0 : 2 * (gutter + share / 2) - 1;
+    const ray = new Vector3(across, 1 - 2 * settleAt, 0.5).unproject(probe).sub(eye).normalize();
     const along = DISTANCE / Math.max(1e-3, ray.dot(forward));
-    const middle = eye.y + ray.y * along;
-    logo.rest = middle - logo.height / 2;
+    const centre = eye.clone().addScaledVector(ray, along);
+    logo.rest = centre.y - logo.height / 2;
     logo.sunk = -logo.height * 1.25;
-    const centre = eye.clone().addScaledVector(forward, DISTANCE);
     logo.root.position.set(centre.x, logo.y, centre.z);
-    logo.root.lookAt(eye.x, logo.y, eye.z);
+    // Square to the view, wherever across it the logo stands.
+    logo.root.lookAt(centre.x - forward.x, logo.y, centre.z - forward.z);
     logo.root.scale.set(logo.width, logo.height, logo.height);
   };
 
@@ -344,6 +410,7 @@ export function createWorkLogos(
     logo.face.dispose();
     logo.body.dispose();
     logo.texture.dispose();
+    logo.reflection.material.dispose();
   };
 
   const scratch = new Vector3();
@@ -355,7 +422,7 @@ export function createWorkLogos(
       logos.forEach((logo) => logo && layout(logo));
     },
 
-    place: (pose, aspect, narrow) => {
+    place: (pose, aspect, narrow, gutter) => {
       const forward = new Vector3().subVectors(pose.target, pose.eye);
       forward.y = 0;
       forward.normalize();
@@ -366,6 +433,7 @@ export function createWorkLogos(
         fov: pose.fov,
         aspect,
         narrow,
+        gutter,
       };
       logos.forEach((logo) => {
         if (!logo) return;
@@ -406,9 +474,11 @@ export function createWorkLogos(
       shown = index;
     },
 
+    reflectionExclusions: () => [root],
+
     settled: () => {
       const logo = shown === null ? null : logos[shown];
-      return !!logo && logo.to === logo.rest && clock >= logo.startAt + logo.duration;
+      return logo && logo.to === logo.rest && clock >= logo.startAt + logo.duration ? shown : null;
     },
 
     update: (deltaSeconds) => {
@@ -425,6 +495,13 @@ export function createWorkLogos(
         const breath =
           up && k >= 1 && !reducedMotion ? Math.sin(clock * 0.6) * logo.height * 0.03 : 0;
         logo.root.position.y = logo.y + breath;
+        // The reflection's top stays at the waterline, and shows once the logo has cleared it.
+        logo.reflection.position.y = -logo.root.position.y / logo.height;
+        const uniforms = logo.reflection.material.uniforms;
+        uniforms.uTime!.value = clock;
+        uniforms.uOpacity!.value =
+          REFLECTION.opacity *
+          Math.min(1, Math.max(0, logo.root.position.y / (logo.height * 0.35)));
         if (!up && k >= 1) logo.root.visible = false;
         if (reducedMotion) return;
         logo.root.updateMatrixWorld();

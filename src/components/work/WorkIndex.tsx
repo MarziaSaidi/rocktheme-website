@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
 
 import { EnvironmentLayer } from "@/components/environment/EnvironmentLayer";
 import type { Wordmark } from "@/content/projects/wordmarks";
@@ -10,8 +17,12 @@ import { siteContent } from "@/content/site/siteContent";
 import { publishWorkStation, takeWorkFocus } from "@/motion/workChannel";
 import { publishJourneyView } from "@/webgl/journeyChannel";
 
+import { createDemoDust, DemoDustContext, type DemoDust } from "./demoDust";
+import { WorkDemo, type WorkDemoMedia } from "./WorkDemo";
 import styles from "./WorkIndex.module.css";
 import { rememberWorkReturn, takeWorkReturn } from "./workReturn";
+
+export type IndexDemo = WorkDemoMedia;
 
 export type IndexProject = Readonly<{
   slug: string;
@@ -22,12 +33,39 @@ export type IndexProject = Readonly<{
   href: string;
   /** The project's own logo, which the scene raises out of the lake; null shows the title instead. */
   wordmark: Wordmark | null;
+  /** The recording that opens its case study, played small beside the logo (under it on a phone). */
+  demo: IndexDemo | null;
 }>;
 
 /** How long a change of project keeps further input waiting, in ms. */
 const SWAP_MS = 1500;
 
 const pad = (value: number) => String(value).padStart(2, "0");
+
+/*
+ * Whether project `station`'s logo has risen: the scene names it on the
+ * page's root (SceneCanvas.tsx). Named, so the next project's words never
+ * take the last one's arrival for their own. Without the scene, at once.
+ */
+const subscribeSettled = (change: () => void) => {
+  const observer = new MutationObserver(change);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-work-mark-settled", "data-scene-fallback"],
+  });
+  return () => observer.disconnect();
+};
+const useMarkSettled = (station: number) =>
+  useSyncExternalStore(
+    subscribeSettled,
+    () => {
+      const root = document.documentElement;
+      return (
+        root.hasAttribute("data-scene-fallback") || root.dataset.workMarkSettled === String(station)
+      );
+    },
+    () => false,
+  );
 
 /** The logo's share of the screen, for the page to sit its words under it. */
 const markStyle = (mark: Wordmark) =>
@@ -51,6 +89,21 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
   const [current, setCurrent] = useState(0);
   const busyUntil = useRef(0);
   const count = projects.length;
+  const settled = useMarkSettled(current);
+
+  // The dust the demos come and go as, on a canvas of its own over the page; none with reduced motion.
+  const dustCanvasRef = useRef<HTMLCanvasElement>(null);
+  const [dust, setDust] = useState<DemoDust | null>(null);
+  useEffect(() => {
+    const canvas = dustCanvasRef.current;
+    if (!canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const created = createDemoDust(canvas);
+    setDust(created);
+    return () => {
+      created?.destroy();
+      setDust(null);
+    };
+  }, []);
 
   const ctaRef = useRef<HTMLAnchorElement>(null);
   // Both are read, and cleared, once: kept here so an effect run twice still has them.
@@ -137,18 +190,22 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
       event.preventDefault();
       step(direction);
     };
-    let touchY: number | null = null;
+    let touchFrom: { x: number; y: number } | null = null;
     const onTouchStart = (event: TouchEvent) => {
-      touchY = event.touches[0]?.clientY ?? null;
+      const touch = event.touches[0];
+      touchFrom = touch ? { x: touch.clientX, y: touch.clientY } : null;
     };
     const onTouchMove = (event: TouchEvent) => {
       if (event.cancelable) event.preventDefault();
     };
+    // Up or left for the next project, down or right for the last: whichever way the swipe mostly went.
     const onTouchEnd = (event: TouchEvent) => {
-      const end = event.changedTouches[0]?.clientY;
-      if (touchY === null || end === undefined) return;
-      const distance = touchY - end;
-      touchY = null;
+      const touch = event.changedTouches[0];
+      if (!touchFrom || !touch) return;
+      const across = touchFrom.x - touch.clientX;
+      const down = touchFrom.y - touch.clientY;
+      touchFrom = null;
+      const distance = Math.abs(across) > Math.abs(down) ? across : down;
       if (Math.abs(distance) < 40) return;
       step(Math.sign(distance));
     };
@@ -170,112 +227,120 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
   if (!project) return null;
 
   return (
-    <section
-      id={sectionAnchors["selected-work"]}
-      className={styles.stage}
-      data-scene-section="selected-work"
-      aria-labelledby="work-title"
-    >
-      <EnvironmentLayer sectionId="selected-work" />
-
-      <h1 id="work-title" className={styles.hidden}>
-        {siteContent.work.displayHeading}
-      </h1>
-
-      <div className={styles.index}>
-        <p className={styles.label} aria-hidden="true">
-          Index
-        </p>
-        <ol className={styles.list} aria-label={siteContent.work.galleryLabel}>
-          {projects.map((item, index) => (
-            <li key={item.slug}>
-              <button
-                type="button"
-                className={styles.item}
-                aria-current={index === current ? "true" : undefined}
-                onClick={() => go(index)}
-              >
-                <span className={styles.name}>{item.title}</span>
-                <span className={styles.year}>{item.year}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      </div>
-
-      {/*
-       * The scene draws the logo. Without it (no WebGL), the logo is the image
-       * itself where the scene would have raised it; without a logo, the name.
-       */}
-      {project.wordmark ? (
-        // eslint-disable-next-line @next/next/no-img-element -- the company's own logo, drawn at its share of the screen
-        <img
-          className={styles.fallbackMark}
-          src={project.wordmark.src}
-          alt=""
-          style={markStyle(project.wordmark)}
-        />
-      ) : (
-        <p className={styles.fallbackTitle} aria-hidden="true">
-          {project.title}
-        </p>
-      )}
-
-      <div
-        className={styles.detail}
-        key={project.slug}
-        style={project.wordmark ? markStyle(project.wordmark) : undefined}
+    <DemoDustContext.Provider value={dust}>
+      <section
+        id={sectionAnchors["selected-work"]}
+        className={styles.stage}
+        data-scene-section="selected-work"
+        aria-labelledby="work-title"
       >
-        <p className={styles.role} aria-live="polite">
-          <span className={styles.hidden}>{project.title}: </span>
-          {project.role} <span aria-hidden="true">·</span> {project.category}
-        </p>
-        <Link
-          ref={ctaRef}
-          className={styles.cta}
-          href={project.href}
-          onClick={() => rememberWorkReturn(project.slug)}
-        >
-          {siteContent.work.viewLabel}
-          <span className={styles.ctaHidden}> — {project.title}</span>
-          <span className={styles.arrow} aria-hidden="true">
-            →
-          </span>
-        </Link>
-      </div>
+        <EnvironmentLayer sectionId="selected-work" />
 
-      <div className={styles.foot}>
-        <p className={styles.progress}>
-          <span className={styles.ticks} aria-hidden="true">
+        <h1 id="work-title" className={styles.hidden}>
+          {siteContent.work.displayHeading}
+        </h1>
+
+        <div className={styles.index}>
+          <p className={styles.label} aria-hidden="true">
+            Index
+          </p>
+          <ol className={styles.list} aria-label={siteContent.work.galleryLabel}>
             {projects.map((item, index) => (
-              <i key={item.slug} data-on={index === current ? "" : undefined} />
+              <li key={item.slug}>
+                <button
+                  type="button"
+                  className={styles.item}
+                  aria-current={index === current ? "true" : undefined}
+                  onClick={() => go(index)}
+                >
+                  <span className={styles.name}>{item.title}</span>
+                  <span className={styles.year}>{item.year}</span>
+                </button>
+              </li>
             ))}
-          </span>
-          <span>
-            {pad(current + 1)} / {pad(count)}
-          </span>
-        </p>
-        <ul className={styles.links}>
-          <li>
-            <a href={siteContent.email.href}>{siteContent.email.label}</a>
-          </li>
-          <li>
-            <a href={siteContent.linkedIn.href} target="_blank" rel="noreferrer">
-              {siteContent.linkedIn.label}
-            </a>
-          </li>
-          <li>
-            <a href={siteContent.github.href} target="_blank" rel="noreferrer">
-              {siteContent.github.label}
-            </a>
-          </li>
-        </ul>
-        <p className={styles.cue} aria-hidden="true">
-          <span className={styles.cueWheel}>Scroll</span>
-          <span className={styles.cueTouch}>Swipe</span>
-          <i />
-        </p>
-      </div>
-    </section>
+          </ol>
+        </div>
+
+        {/*
+         * The scene draws the logo. Without it (no WebGL), the logo is the image
+         * itself where the scene would have raised it; without a logo, the name.
+         */}
+        {project.wordmark ? (
+          // eslint-disable-next-line @next/next/no-img-element -- the company's own logo, drawn at its share of the screen
+          <img
+            className={styles.fallbackMark}
+            src={project.wordmark.src}
+            alt=""
+            style={markStyle(project.wordmark)}
+          />
+        ) : (
+          <p className={styles.fallbackTitle} aria-hidden="true">
+            {project.title}
+          </p>
+        )}
+
+        <div
+          className={styles.detail}
+          key={project.slug}
+          data-settled={settled ? "" : undefined}
+          style={project.wordmark ? markStyle(project.wordmark) : undefined}
+        >
+          <div className={styles.words}>
+            <p className={styles.role} aria-live="polite">
+              <span className={styles.hidden}>{project.title}: </span>
+              {project.role} <span aria-hidden="true">·</span> {project.category}
+            </p>
+            <Link
+              ref={ctaRef}
+              className={styles.cta}
+              href={project.href}
+              onClick={() => rememberWorkReturn(project.slug)}
+            >
+              {siteContent.work.viewLabel}
+              <span className={styles.ctaHidden}> — {project.title}</span>
+              <span className={styles.arrow} aria-hidden="true">
+                →
+              </span>
+            </Link>
+          </div>
+          {project.demo ? <WorkDemo demo={project.demo} settled={settled} /> : null}
+        </div>
+
+        <canvas ref={dustCanvasRef} className={styles.dust} aria-hidden="true" />
+
+        <div className={styles.foot}>
+          <p className={styles.progress}>
+            <span className={styles.ticks} aria-hidden="true">
+              {projects.map((item, index) => (
+                <i key={item.slug} data-on={index === current ? "" : undefined} />
+              ))}
+            </span>
+            <span>
+              {pad(current + 1)} / {pad(count)}
+            </span>
+          </p>
+          <ul className={styles.links}>
+            <li>
+              <a href={siteContent.email.href}>{siteContent.email.label}</a>
+            </li>
+            <li>
+              <a href={siteContent.linkedIn.href} target="_blank" rel="noreferrer">
+                {siteContent.linkedIn.label}
+              </a>
+            </li>
+            <li>
+              <a href={siteContent.github.href} target="_blank" rel="noreferrer">
+                {siteContent.github.label}
+              </a>
+            </li>
+          </ul>
+          <p className={styles.cue} aria-hidden="true">
+            <span className={styles.cueWheel}>Scroll</span>
+            <span className={styles.cueTouch}>Swipe</span>
+            <i />
+          </p>
+        </div>
+      </section>
+    </DemoDustContext.Provider>
   );
 }

@@ -1,7 +1,8 @@
 /*
  * The Work index. One screen that never scrolls: the index top left under the
- * name, the shown project's wordmark in particles at the centre, its role and
- * the way into the case study below it, and the place in the index at the foot.
+ * name; the shown project's logo risen out of the lake on the same left line,
+ * its role and the way into the case study under it; the work itself running
+ * to its right; the place in the index at the foot. A phone stacks them.
  */
 .stage {
   position: relative;
@@ -12,11 +13,11 @@
 
 /*
  * The logo's place: the scene raises it out of the lake until its middle sits
- * at 47% of the height, 53% on a phone (workLogos.ts, SETTLE_AT), at its
- * share of the width.
+ * at 40% of the height, its left edge on the gutter; on a phone at 28%,
+ * centred (workLogos.ts, SETTLE_AT). It spans its share of the width.
  */
 .stage {
-  --mark-middle: 47svh;
+  --mark-middle: 40svh;
 }
 
 /* Each logo's share and shape are set on the elements that sit by it (WorkIndex.tsx). */
@@ -31,10 +32,10 @@
   display: none;
   position: absolute;
   top: var(--mark-middle);
-  left: 50%;
+  left: var(--layout-gutter);
   width: calc(100vw * var(--mark-share));
   height: auto;
-  transform: translate(-50%, -50%);
+  transform: translateY(-50%);
   pointer-events: none;
 }
 
@@ -48,8 +49,8 @@
   left: 0;
   right: 0;
   margin: 0;
+  padding-inline: var(--layout-gutter);
   transform: translateY(-50%);
-  text-align: center;
   font-family: var(--font-display);
   font-size: var(--text-display-s);
   color: var(--color-text-primary);
@@ -125,30 +126,85 @@
   color: var(--color-text-moonlit);
 }
 
-/* ------------------------------------------- the shown project, below its mark */
-/* Under the logo, once it has risen; at once without the scene. */
+/* ------------------------------------------------- the shown project */
+/*
+ * Once its logo has risen; at once without the scene. They arrive in turn:
+ * what the work was, the way in, then the work itself, resolving out of a
+ * soft blur as if surfacing too. They leave together.
+ */
 .detail {
   position: absolute;
-  top: calc(var(--mark-middle) + var(--mark-height, 4rem) / 2 + clamp(1.75rem, 4.5svh, 3rem));
-  left: var(--layout-gutter);
-  right: var(--layout-gutter);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-4);
-  text-align: center;
-  text-wrap: balance;
-  opacity: 0;
-  transform: translateY(6px);
-  transition:
-    opacity 0.9s var(--ease-interface),
-    transform 0.9s var(--ease-interface);
+  inset: 0;
+  pointer-events: none;
 }
 
-:global(html[data-work-mark-settled]) .detail,
-:global(html[data-scene-fallback]) .detail {
+/* Under the logo, on its left edge. */
+.words {
+  position: absolute;
+  top: calc(var(--mark-middle) + var(--mark-height, 4rem) / 2 + clamp(1.5rem, 3.6svh, 2.5rem));
+  left: var(--layout-gutter);
+  width: max(calc(100vw * var(--mark-share, 0.3)), 22rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(1.25rem, 2.8svh, 1.75rem);
+  text-wrap: balance;
+  pointer-events: auto;
+}
+
+/* To the right, its middle on the logo's middle: the two read as one line. */
+.detail > figure {
+  position: absolute;
+  top: var(--mark-middle);
+  left: 72vw;
+  translate: -50% -50%;
+}
+
+.words > * {
+  opacity: 0;
+  transform: translateY(0.5rem);
+  transition:
+    opacity 0.35s var(--ease-interface),
+    transform 0.35s var(--ease-interface);
+}
+
+.detail[data-settled] .words > * {
   opacity: 1;
   transform: none;
+  transition-duration: 1.1s;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.detail[data-settled] .words > :nth-child(2) {
+  transition-delay: 0.14s;
+}
+
+/*
+ * The demo is there only once shown: gathered out of the dust, which hands
+ * over to it in a single frame, or faded in where there is no dust.
+ */
+.detail > figure:not([data-shown]) {
+  opacity: 0;
+}
+
+.detail > figure[data-shown="fade"] {
+  animation: demo-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes demo-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Over everything on the stage, and never in the way of a click. */
+.dust {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
 }
 
 .cta {
@@ -271,14 +327,41 @@
 }
 
 /* ----------------------------------------------------------------- phones */
+/*
+ * One column, top to bottom, each thing once: the index as a row of names,
+ * the logo, what it was, the work running under it, and over the dark water
+ * the way in, full width, then the foot. Swipe either way to change project.
+ */
 @media (max-width: 767px) {
+  .stage {
+    --mark-middle: 28svh;
+  }
+
   .index {
-    top: calc(var(--header-height-phone) + var(--space-4));
+    top: calc(var(--header-height-phone) + var(--space-2));
     width: calc(100vw - 2 * var(--layout-gutter));
   }
 
-  .stage {
-    --mark-middle: 53svh;
+  .label {
+    display: none;
+  }
+
+  .list {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-6);
+  }
+
+  .item {
+    width: auto;
+    min-height: 2.75rem;
+    align-items: center;
+    padding: 0;
+    font-size: 1.125rem;
+  }
+
+  .year {
+    display: none;
   }
 
   .fallbackMark,
@@ -286,12 +369,54 @@
     --mark-share: var(--mark-share-narrow);
   }
 
+  .fallbackMark {
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .fallbackTitle {
+    text-align: center;
+  }
+
+  /* The words come apart: what it was under the logo, the way in at the foot. */
   .detail {
-    align-items: stretch;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(1rem, 2.6svh, 1.5rem);
+    padding: calc(var(--mark-middle) + var(--mark-height, 4rem) / 2 + clamp(1rem, 2.6svh, 1.5rem))
+      var(--layout-gutter) calc(clamp(1.25rem, 4svh, 2.25rem) + 2.75rem + var(--space-4));
+  }
+
+  .words {
+    display: contents;
+  }
+
+  .role {
+    order: 1;
+    max-width: 18rem;
+    text-align: center;
+  }
+
+  .detail > figure {
+    order: 2;
+    position: relative;
+    top: auto;
+    left: auto;
+    translate: none;
   }
 
   .cta {
+    order: 3;
+    align-self: stretch;
     justify-content: space-between;
+    min-height: 3rem;
+    margin-block-start: auto;
+    pointer-events: auto;
+  }
+
+  .detail[data-settled] .words > :nth-child(2) {
+    transition-delay: 0.3s;
   }
 
   .foot {
@@ -310,7 +435,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .detail {
+  .words > * {
     transition: none;
   }
 }
