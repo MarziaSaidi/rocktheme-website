@@ -60,13 +60,13 @@
   padding-block-start: clamp(1rem, 5vh, 4rem);
 }
 
-/* Tall, open lettering shares the section-heading face. */
+/* The frame's sans, set tight, as the contact headline is. */
 .headline {
-  font-family: var(--font-display);
-  font-weight: var(--weight-display);
+  font-family: var(--font-technical);
+  font-weight: 400;
   font-size: clamp(3.25rem, 1.6rem + 9.5vw, 5.5rem);
-  line-height: 0.98;
-  letter-spacing: -0.025em;
+  line-height: 0.94;
+  letter-spacing: -0.045em;
 }
 
 .headline [data-line-inner] {
@@ -283,11 +283,14 @@
   animation-delay: var(--motion-cue-delay);
 }
 
+/* What I do, as the Work page names each project's role: the frame's mono capitals. */
 .role {
-  margin-block-start: var(--space-5);
-  color: var(--color-text-secondary);
-  font-family: var(--font-body);
-  font-size: var(--text-small);
-  line-height: 1.45;
-  letter-spacing: -0.01em;
+  margin-block-start: var(--space-6);
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.65625rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }

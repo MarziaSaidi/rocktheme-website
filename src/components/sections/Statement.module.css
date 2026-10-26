@@ -11,7 +11,15 @@
   width: 100%;
   max-width: var(--layout-max-width);
   margin-inline: auto;
-  padding-inline: var(--layout-gutter);
+  padding-inline: var(--frame-margin);
+}
+
+/* From column three, clear of the side navigation, as the hero and the Work page are. */
+@media (min-width: 48rem) {
+  .inner {
+    max-width: none;
+    padding-inline-start: calc(var(--frame-margin) + 2 * var(--frame-pitch));
+  }
 }
 .passage {
   max-width: min(43vw, 40rem);
@@ -23,11 +31,11 @@
 }
 .title {
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-technical);
   font-size: clamp(3.3rem, 5.2vw, 4.75rem);
   font-weight: 400;
-  line-height: 1.12;
-  letter-spacing: -0.035em;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
   color: var(--color-text-primary);
 }
 .titleLine {

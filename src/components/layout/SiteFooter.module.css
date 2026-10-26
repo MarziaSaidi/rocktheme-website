@@ -16,8 +16,16 @@
   width: 100%;
   max-width: var(--layout-max-width);
   margin-inline: auto;
-  padding-inline: var(--layout-gutter);
+  padding-inline: var(--frame-margin);
   padding-block-end: clamp(5rem, 14vh, 10rem);
+}
+
+/* From column three, clear of the side navigation. */
+@media (min-width: 48rem) {
+  .inner {
+    max-width: none;
+    padding-inline-start: calc(var(--frame-margin) + 2 * var(--frame-pitch));
+  }
 }
 
 /* The contact headline remains solid type. */
@@ -48,38 +56,9 @@
   max-width: 26ch;
 }
 
+/* The frame's dashed button (FrameButton). */
 .primary {
-  composes: interface from "../../styles/type.module.css";
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 2.75rem;
   margin-block-start: clamp(1.5rem, 3vh, 2.5rem);
-  padding-block-end: var(--space-2);
-  color: var(--color-text-primary);
-  text-decoration: none;
-  border-block-end: 1px solid var(--color-line-strong);
-  transition:
-    color var(--duration-interface) var(--ease-interface),
-    border-color var(--duration-interface) var(--ease-interface),
-    scale var(--motion-press-out) var(--motion-ease-interface);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .primary:hover {
-    color: var(--color-highlight);
-    border-block-end-color: var(--color-highlight);
-  }
-}
-
-.primary:focus-visible {
-  color: var(--color-highlight);
-  border-block-end-color: var(--color-highlight);
-}
-
-.primary:active {
-  scale: var(--motion-press-scale);
-  transition-duration: var(--duration-interface), var(--duration-interface), var(--motion-press-in);
 }
 
 /* -------------------------------------------------------- contact plane */
@@ -100,7 +79,7 @@
     color-mix(in srgb, var(--brand-midnight) 55%, transparent) 0%,
     transparent 70%
   );
-  border: 1px solid var(--color-plane-rim);
+  position: relative;
   transform: rotateY(-11deg) rotateZ(-1.6deg);
   transform-origin: right center;
   transition:
@@ -109,16 +88,48 @@
     scale var(--motion-press-out) var(--motion-ease-interface);
 }
 
+/* The frame's dashed edge, two on and two off; solid while pointed at. */
+.planeOutline {
+  position: absolute;
+  inset: 0.5px;
+  pointer-events: none;
+}
+
+.planeOutline svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.planeOutline rect {
+  fill: none;
+  stroke: currentcolor;
+  stroke-opacity: var(--frame-outline-opacity);
+  stroke-dasharray: var(--frame-dash);
+  transition:
+    stroke-opacity 0.3s linear,
+    stroke-dasharray 0s linear 0.15s;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .plane:hover {
-    border-color: var(--color-accent);
     transform: rotateY(-6deg) rotateZ(-0.8deg);
+  }
+
+  .plane:hover .planeOutline rect {
+    stroke-opacity: 0.8;
+    stroke-dasharray: none;
   }
 }
 
 .plane:focus-visible {
-  border-color: var(--color-accent);
   transform: rotateY(-6deg) rotateZ(-0.8deg);
+}
+
+.plane:focus-visible .planeOutline rect {
+  stroke-opacity: 0.8;
+  stroke-dasharray: none;
 }
 
 .plane:active {
@@ -127,12 +138,23 @@
 }
 
 .planeLabel {
-  composes: interface from "../../styles/type.module.css";
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--color-text-primary);
+}
+
+.planeDots {
+  width: 0.375rem;
+  height: 0.375rem;
+  rotate: -45deg;
 }
 
 .waveform {
@@ -197,111 +219,78 @@
 
 /* ---------------------------------------------------------------- baseline */
 
+/*
+ * The last line, on the frame's columns and in its mono capitals: the
+ * copyright from column three, the ways to reach me from column eight, and
+ * the way back up from column ten.
+ */
 .baseline {
   position: relative;
   z-index: var(--layer-content);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--frame-gap);
   align-items: center;
-  gap: var(--space-4);
-  width: 100%;
-  max-width: var(--layout-max-width);
-  margin-inline: auto;
-  padding-inline: var(--layout-gutter);
-  padding-block: var(--space-6);
-  border-block-start: 1px solid var(--color-line);
+  padding-inline: var(--frame-margin);
+  padding-block: var(--space-6) calc(var(--frame-bottom) - 0.75rem);
+  font-family: var(--font-mono);
+  font-size: 0.65625rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .copyright {
-  composes: micro from "../../styles/type.module.css";
+  grid-column: 3 / span 5;
   margin: 0;
-  color: var(--color-text-muted);
+  color: color-mix(in srgb, var(--color-text-primary) 50%, transparent);
 }
 
 .social {
-  justify-self: center;
+  grid-column: 8 / span 2;
 }
 
 .socialList {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-5);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.socialItem + .socialItem::before {
-  content: "/";
-  margin-inline-end: var(--space-4);
-  color: var(--color-text-muted);
-  font-family: var(--font-technical);
-  font-size: var(--text-micro);
-}
-
-.socialItem {
-  display: flex;
-  align-items: center;
-}
-
-.socialLink {
-  composes: interface from "../../styles/type.module.css";
+.socialLink,
+.backToTop {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
-  color: var(--color-text-secondary);
-  font-weight: var(--weight-signal);
+  color: var(--color-text-primary);
   text-decoration: none;
-  transition:
-    color var(--duration-interface) var(--ease-interface),
-    scale var(--motion-press-out) var(--motion-ease-interface);
+  transition: opacity 0.3s linear;
 }
 
-/* Colour here; the weight comes from its WeightLabel. */
 @media (hover: hover) and (pointer: fine) {
-  .socialLink:hover {
-    color: var(--color-text-primary);
+  .socialLink:hover,
+  .backToTop:hover {
+    opacity: var(--frame-dim);
   }
 }
 
-.socialLink:focus-visible {
-  color: var(--color-text-primary);
-}
-
-.socialLink:active {
-  scale: var(--motion-press-scale);
-  transition-duration: var(--duration-interface), var(--motion-press-in);
+.socialLink:focus-visible,
+.backToTop:focus-visible {
+  outline: 1px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .backToTop {
-  composes: interface from "../../styles/type.module.css";
-  display: inline-flex;
-  gap: var(--space-2);
-  align-items: center;
-  justify-self: end;
-  min-height: 2.75rem;
-  color: var(--color-text-secondary);
-  font-weight: var(--weight-signal);
-  text-decoration: none;
-  transition:
-    color var(--duration-interface) var(--ease-interface),
-    scale var(--motion-press-out) var(--motion-ease-interface);
+  grid-column: 10 / span 2;
+  gap: 0.6875rem;
 }
 
-/* Colour here; the weight comes from its WeightLabel. */
-@media (hover: hover) and (pointer: fine) {
-  .backToTop:hover {
-    color: var(--color-text-primary);
-  }
-}
-
-.backToTop:focus-visible {
-  color: var(--color-text-primary);
-}
-
-.backToTop:active {
-  scale: var(--motion-press-scale);
-  transition-duration: var(--duration-interface), var(--motion-press-in);
+.backDots {
+  width: 0.375rem;
+  height: 0.375rem;
 }
 
 /* ------------------------------------------------------------- responsive */
@@ -462,30 +451,15 @@
 }
 .invitation .headline {
   font-size: clamp(2.75rem, 5vw, 5rem);
-  line-height: 1.06;
-  letter-spacing: -0.025em;
+  line-height: 0.98;
 }
 .invitation .lead {
   font-size: clamp(1rem, 1.25vw, 1.25rem);
   line-height: 1.6;
 }
-.planeLabel {
-  font-size: 1rem;
-  line-height: 1.5;
-}
-.copyright {
-  font-size: 0.75rem;
-  line-height: 1.5;
-  letter-spacing: 0.08em;
-}
-.socialLink,
-.backToTop {
-  font-size: 1rem;
-  line-height: 1.5;
-}
 .socialList {
   flex-wrap: wrap;
-  gap: 0.5rem 1rem;
+  gap: 0.5rem 1.25rem;
 }
 @media (max-width: 63.99rem) {
   .invitation .headline {
@@ -534,8 +508,5 @@
   }
   .baseline {
     gap: 0.5rem 1rem;
-  }
-  .backToTop {
-    font-size: 0.875rem;
   }
 }

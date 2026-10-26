@@ -200,6 +200,17 @@
     inset-inline-end: var(--frame-margin);
   }
 
+  /* Copy scrolls up under the name on a phone: the shade holds solid behind it. */
+  .scrim {
+    inset-block-end: -45%;
+    background: linear-gradient(
+      to bottom,
+      var(--brand-aubergine) 0%,
+      color-mix(in srgb, var(--brand-aubergine) 92%, transparent) 62%,
+      transparent 100%
+    );
+  }
+
   /* Case-study copy scrolls under the header on a phone; keep it legible. */
   :global(body:has([data-case-study-page])) .header {
     background: #000;

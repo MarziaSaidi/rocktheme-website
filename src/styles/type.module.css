@@ -1,13 +1,22 @@
 /* Shared typographic voices. Components compose these instead of redefining them. */
 
-/* Voice 1: serif display. */
+/* Voice 1: display, in the frame's sans: tight, as written, never shouted. */
 .display {
-  font-family: var(--font-display);
-  font-weight: var(--weight-display);
-  line-height: var(--leading-display);
-  letter-spacing: var(--tracking-display);
-  text-transform: uppercase;
+  font-family: var(--font-technical);
+  font-weight: 400;
+  line-height: 0.94;
+  letter-spacing: -0.045em;
   text-wrap: balance;
+}
+
+/* The frame's labels: small bold mono capitals. */
+.frameLabel {
+  font-family: var(--font-mono);
+  font-size: 0.65625rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 /* Voice 2: expressive reading copy. */
