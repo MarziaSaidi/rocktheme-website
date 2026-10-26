@@ -28,6 +28,8 @@ import {
 } from "../modules/particleField";
 import { createReflectiveFloor, type ReflectiveFloor } from "../modules/reflectiveFloor";
 import { createHeroLandscape, type HeroLandscape } from "../modules/heroLandscape";
+import { createWorkLogos, type WorkLogos } from "../modules/workLogos";
+import type { Wordmark } from "@/content/projects/wordmarks";
 import { createRift, type Rift } from "../modules/rift";
 import { createRenderPasses, screenPoint } from "../modules/renderPasses";
 import { isLit, publishPassInfo, readPassInput } from "../renderPassChannel";
@@ -125,6 +127,8 @@ export type EnvironmentOptions = Readonly<{
    * still even while the page scrolls within it. Project details wait for it.
    */
   onCameraSettled?: (settled: boolean) => void;
+  /** Called when the Work page's logo has risen out of the lake, and when it leaves. */
+  onWorkMarkSettled?: (settled: boolean) => void;
   /** Called if the Selected Work stone or its mountains cannot be loaded. */
   onMonolithFailure?: () => void;
   onContextLost?: () => void;
@@ -161,6 +165,14 @@ export type Environment = Readonly<{
   cutTo: (scrollY: number) => void;
   /** Where each chapter's scroll range begins and ends, measured from the DOM. */
   setJourneyStops: (stops: JourneyStops) => void;
+  /** The featured projects' logos, in project order, for the Work page's lake. */
+  setWorkMarks: (marks: readonly (Wordmark | null)[]) => void;
+  /**
+   * The Work page: the land around the hero lake goes, leaving the water, the
+   * sky and the moon, and project `station` rises out of the lake. Null
+   * brings the land back and sinks the logos.
+   */
+  setLake: (station: number | null) => void;
   stats: () => EnvironmentStats;
   destroy: () => void;
 }>;
@@ -372,6 +384,14 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
   );
   monolith.resize(width);
 
+  // The Work page's projects, rising out of the hero lake.
+  const workLogos: WorkLogos = createWorkLogos(worldScene, renderer, options.reducedMotion);
+  /** 0 with the land, 1 with only the lake, the sky and the moon; eased between. */
+  let lake = 0;
+  let lakeTarget = 0;
+  let lakeStation: number | null = null;
+  let shownMarkSettled = false;
+
   /*
    * The rendered camera.
    *
@@ -428,6 +448,27 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
   let shownSettled: boolean | undefined;
   /** Where the scroll is taking the camera: if that is elsewhere, it is not at rest. */
   const destination: CameraPose = { eye: new Vector3(), target: new Vector3(), fov: 0 };
+  /** The hero's rest pose: the Work page's logos are placed for it. */
+  const heroPose: CameraPose = { eye: new Vector3(), target: new Vector3(), fov: 0 };
+  const placeWorkLogos = () => {
+    if (!stopsKnown) return;
+    evaluateJourney(
+      {
+        scroll: 0,
+        stops,
+        arrival,
+        rests,
+        waypoints,
+        stations,
+        stretches: workStretchesFor(viewport),
+        departures,
+        descent,
+        shots,
+      },
+      heroPose,
+    );
+    workLogos.place(heroPose, width / height, viewport === "mobile");
+  };
   /*
    * The entry arrival. The page fades up out of the passage's black while
    * the camera rises and glides forward into the hero rest. Offsets are
@@ -682,11 +723,15 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
      * keep their own light.
      */
     const along = state.arrival;
+    // On the Work page only the lake, the sky and the moon remain.
+    const land = 1 - smootherstep(lake);
     heroLandscape.setPresence(
-      1,
-      along === null ? 0 : 1 - smootherstep((along - 0.74) / 0.2),
+      land,
+      (along === null ? 0 : 1 - smootherstep((along - 0.74) / 0.2)) * land,
       along === null ? 0 : 1 - smootherstep((along - 0.45) / 0.4),
+      1,
     );
+    monolith.setRangePresence(land);
 
     // The rift is there while the camera is at the bio. It comes while the
     // camera is still turning toward it, out of frame, and stays as the
@@ -888,6 +933,17 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       speed: pointer?.speed ?? 0,
       active: Boolean(pointer?.active && pointer.inside) && !options.reducedMotion,
     });
+
+    // The Work page's logos, before the mirror is drawn, so the lake reflects them.
+    lake = options.reducedMotion
+      ? lakeTarget
+      : lake + (lakeTarget - lake) * (1 - Math.exp(-deltaSeconds * 2.4));
+    workLogos.update(deltaSeconds);
+    const markSettled = workLogos.settled();
+    if (markSettled !== shownMarkSettled) {
+      shownMarkSettled = markSettled;
+      options.onWorkMarkSettled?.(markSettled);
+    }
 
     // The floor must not sample itself, and the reflection is only for the
     // objects standing on the floor.
@@ -1183,6 +1239,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       rocks.resize(width);
       heroLandscape.resize(width);
       monolith.resize(width);
+      placeWorkLogos();
       // Density is per megapixel, so a resize changes the count too.
       particles.setCount(particleCountFor(settings, width * height));
 
@@ -1264,6 +1321,20 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       if (options.reducedMotion && !contextLost) renderOnce(0);
     },
 
+    setWorkMarks: (marks) => {
+      workLogos.setMarks(marks);
+      placeWorkLogos();
+      if (lakeStation !== null) workLogos.show(lakeStation);
+      if (options.reducedMotion && !contextLost) renderOnce(0);
+    },
+
+    setLake: (station) => {
+      lakeTarget = station === null ? 0 : 1;
+      lakeStation = station;
+      workLogos.show(station);
+      if (options.reducedMotion && !contextLost) renderOnce(0);
+    },
+
     cutTo: (scrollY) => {
       targetScroll = scrollY;
       shownScroll = scrollY;
@@ -1275,6 +1346,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       stops = next;
       if (!stopsKnown) shownScroll = targetScroll;
       stopsKnown = true;
+      placeWorkLogos();
       if (options.reducedMotion && !contextLost) renderOnce(0);
     },
 
@@ -1311,6 +1383,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       publishRiftRect(null);
       publishRiftAnchor(null);
       monolith.destroy();
+      workLogos.destroy();
       lights.destroy();
       stormSky.destroy();
       disposeAtmosphereTextures();

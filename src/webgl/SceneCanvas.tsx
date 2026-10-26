@@ -12,7 +12,8 @@ import { bioLeaveScroll, bioRestScroll } from "./riftChannel";
 import { afterDoorway, subscribeEntryArrival } from "./entryChannel";
 import { subscribeJourneyView, type JourneyView } from "./journeyChannel";
 import { subscribeSceneFocus } from "./sceneFocus";
-import { detailsPoint, workScreens, workStretchesFor } from "./workJourney";
+import { workScreens, workStretchesFor } from "./workJourney";
+import type { Wordmark } from "@/content/projects/wordmarks";
 import type { JourneyStops } from "./core/cameraJourney";
 import type { Environment, EnvironmentStats } from "./core/environment";
 import type { AnchorRects, ObstacleRect } from "./modules/particleField";
@@ -46,11 +47,16 @@ const WORK_START_SCREENS = 2.3;
 type SceneCanvasProps = Readonly<{
   /** Exposes stats for the development overlay. */
   onStats?: (stats: EnvironmentStats) => void;
-  /** How many projects stand in Selected Work, which sets the length of its stretch. */
-  workCount: number;
+  /**
+   * The featured projects' logos, in project order: they rise out of the lake
+   * on the Work page. Their number also sets the length of the Selected Work
+   * stretch in the journey.
+   */
+  workMarks: readonly (Wordmark | null)[];
 }>;
 
-export function SceneCanvas({ onStats, workCount }: SceneCanvasProps) {
+export function SceneCanvas({ onStats, workMarks }: SceneCanvasProps) {
+  const workCount = workMarks.length;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [active, setActive] = useState(false);
 
@@ -181,13 +187,12 @@ export function SceneCanvas({ onStats, workCount }: SceneCanvasProps) {
       };
     };
 
-    /** The offset the camera should stand at: the shown project's hold, or the page's scroll. */
+    /**
+     * The offset the camera should stand at: on the Work page the hero's rest
+     * at the lake, where the projects rise out of the water; otherwise the page's scroll.
+     */
     const journeyOffset = () => {
-      if (view?.kind === "work") {
-        const viewport = stableViewportHeight();
-        const stretches = workStretchesFor(sceneViewportForWidth(window.innerWidth));
-        return (WORK_START_SCREENS + detailsPoint(view.station, stretches)) * viewport;
-      }
+      if (view?.kind === "work") return 0;
       const y = window.scrollY;
       if (heroCut >= 0 && y < heroCut) return y;
       return heroCut >= 0 ? cutShift + y : descentEnd + y;
@@ -309,6 +314,10 @@ export function SceneCanvas({ onStats, workCount }: SceneCanvasProps) {
           root.style.setProperty("--arrival", (progress ?? 1).toFixed(4));
           root.toggleAttribute("data-arrived", progress === null || progress >= 0.97);
         },
+        onWorkMarkSettled: (settled) => {
+          // The Work page's role and way in come once the logo has risen.
+          root.toggleAttribute("data-work-mark-settled", settled);
+        },
         onCameraSettled: (settled) => {
           // Project details enter only once the camera is really at rest.
           root.toggleAttribute("data-camera-settled", settled);
@@ -367,8 +376,10 @@ export function SceneCanvas({ onStats, workCount }: SceneCanvasProps) {
         environment?.setFocus(rect);
       });
 
+      environment.setWorkMarks(workMarks);
       unsubscribeView = subscribeJourneyView((next) => {
         view = next;
+        environment?.setLake(next?.kind === "work" ? next.station : null);
         syncJourney();
       });
 
@@ -437,11 +448,12 @@ export function SceneCanvas({ onStats, workCount }: SceneCanvasProps) {
       delete root.dataset.journey;
       delete root.dataset.arrived;
       delete root.dataset.cameraSettled;
+      delete root.dataset.workMarkSettled;
       root.style.removeProperty("--scene-beacon-glow");
       root.style.removeProperty("--arrival");
       root.style.removeProperty("--journey-dip");
     };
-  }, [onStats, workCount]);
+  }, [onStats, workCount, workMarks]);
 
   return (
     <canvas

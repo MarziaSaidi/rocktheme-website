@@ -1,0 +1,505 @@
+import {
+  AdditiveBlending,
+  BackSide,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  DoubleSide,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  MeshPhysicalMaterial,
+  PerspectiveCamera,
+  PlaneGeometry,
+  PMREMGenerator,
+  Points,
+  PointsMaterial,
+  RingGeometry,
+  Scene,
+  ShaderMaterial,
+  SphereGeometry,
+  SRGBColorSpace,
+  Texture,
+  TextureLoader,
+  Vector3,
+  type Material,
+  type WebGLRenderer,
+} from "three";
+
+import type { Wordmark } from "@/content/projects/wordmarks";
+
+import type { CameraPose } from "../core/cameraJourney";
+
+/**
+ * The Work page's projects, rising out of the lake.
+ *
+ * Each project's own logo, exactly as its company draws it, stands in the
+ * water ahead of the hero camera. The one on show rises out of the lake to
+ * the middle of the frame, water running off it in drops that ring the
+ * surface, and hangs there; the lake's own mirror reflects it. Changing
+ * project sinks it back below the surface before the next one rises.
+ *
+ * Nothing of a logo is drawn below the water: the surface is its edge, in the
+ * view and in the mirror.
+ */
+export type WorkLogos = Readonly<{
+  setMarks: (marks: readonly (Wordmark | null)[]) => void;
+  /** Places the logos for the camera they are seen from (the hero's rest pose). */
+  place: (pose: CameraPose, aspect: number, narrow: boolean) => void;
+  /** Raises project `index`, sinking any other; null sinks them all. */
+  show: (index: number | null) => void;
+  update: (deltaSeconds: number) => void;
+  /** Whether the logo on show has finished rising. */
+  settled: () => boolean;
+  destroy: () => void;
+}>;
+
+/** How far ahead of the camera the logos stand on the water, in metres. */
+const DISTANCE = 22;
+/**
+ * Where the risen logo's middle settles, as a share of the frame's height
+ * from the top. A phone settles it lower, clear of the moon above it.
+ */
+const SETTLE_AT = { wide: 0.47, narrow: 0.53 } as const;
+/** Rising and sinking, in seconds; the next rises once the last is mostly down. */
+const RISE_SECONDS = 4.2;
+const SINK_SECONDS = 1.8;
+const NEXT_RISES_AFTER = 1.6;
+/** How strongly the logos keep their own colours under the moonlight. */
+const OWN_LIGHT = 0.55;
+
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3.2);
+const easeInOut = (t: number) => t * t * (3 - 2 * t);
+
+/** Every fragment below the water is discarded, in the view and in the mirror. */
+function aboveWater<T extends Material>(material: T): T {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying float vWaterY;")
+      .replace(
+        "#include <worldpos_vertex>",
+        "#include <worldpos_vertex>\nvWaterY = (modelMatrix * vec4(transformed, 1.0)).y;",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vWaterY;")
+      .replace("void main() {", "void main() {\n  if (vWaterY < 0.0) discard;");
+  };
+  return material;
+}
+
+/** The night sky as a reflection map, so the wet logos catch the moon and the lavender air. */
+function nightEnvironment(renderer: WebGLRenderer): Texture {
+  const scene = new Scene();
+  scene.add(
+    new Mesh(
+      new SphereGeometry(50, 32, 16),
+      new ShaderMaterial({
+        side: BackSide,
+        vertexShader:
+          "varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+        fragmentShader: /* glsl */ `
+          varying vec3 vD;
+          void main(){
+            float up = vD.y;
+            vec3 c = mix(vec3(0.05, 0.035, 0.09), vec3(0.22, 0.16, 0.36), smoothstep(-0.1, 0.35, up));
+            c = mix(c, vec3(0.08, 0.06, 0.13), smoothstep(0.35, 1.0, up));
+            c += vec3(0.55, 0.45, 0.85) * exp(-pow(up / 0.1, 2.0)) * 0.45;
+            c += vec3(0.30, 0.24, 0.46) * smoothstep(-0.2, 0.6, up) * 0.6;
+            vec3 moon = normalize(vec3(0.55, 0.42, -0.72));
+            c += vec3(1.0, 0.95, 1.0) * smoothstep(0.996, 0.999, dot(vD, moon)) * 6.0;
+            c += vec3(0.7, 0.6, 1.0) * pow(max(dot(vD, moon), 0.0), 60.0) * 0.6;
+            gl_FragColor = vec4(c, 1.0);
+          }`,
+      }),
+    ),
+  );
+  const generator = new PMREMGenerator(renderer);
+  const texture = generator.fromScene(scene, 0).texture;
+  generator.dispose();
+  return texture;
+}
+
+type Logo = {
+  root: Group;
+  face: MeshPhysicalMaterial;
+  body: MeshPhysicalMaterial;
+  plane: PlaneGeometry;
+  texture: Texture;
+  aspect: number;
+  share: Wordmark["share"];
+  width: number;
+  height: number;
+  /** Points on the letters' undersides, where water gathers and falls, in the logo's own units (0..1). */
+  undersides: [number, number][];
+  sunk: number;
+  rest: number;
+  y: number;
+  from: number;
+  to: number;
+  startAt: number;
+  duration: number;
+};
+
+export function createWorkLogos(
+  scene: Scene,
+  renderer: WebGLRenderer,
+  reducedMotion: boolean,
+): WorkLogos {
+  const root = new Group();
+  root.name = "work-logos";
+  scene.add(root);
+  const environment = nightEnvironment(renderer);
+  const loader = new TextureLoader();
+  let logos: (Logo | null)[] = [];
+  let shown: number | null = null;
+  let clock = 0;
+  let placedWith: {
+    eye: Vector3;
+    target: Vector3;
+    forward: Vector3;
+    fov: number;
+    aspect: number;
+    narrow: boolean;
+  } | null = null;
+  let destroyed = false;
+
+  // ------------------------------------------------------------------ water
+  const ringGeometry = new RingGeometry(0.94, 1, 96);
+  ringGeometry.rotateX(-Math.PI / 2);
+  type Ring = {
+    mesh: Mesh<RingGeometry, MeshBasicMaterial>;
+    age: number;
+    size: number;
+    strength: number;
+    speed: number;
+  };
+  const rings: Ring[] = [];
+  const ringPool: Mesh<RingGeometry, MeshBasicMaterial>[] = [];
+  const ripple = (x: number, z: number, size: number, strength: number, speed = 1) => {
+    if (reducedMotion) return;
+    const mesh =
+      ringPool.pop() ??
+      new Mesh(
+        ringGeometry,
+        new MeshBasicMaterial({
+          color: 0xd9ccf5,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          blending: AdditiveBlending,
+        }),
+      );
+    mesh.position.set(x, 0.004, z);
+    root.add(mesh);
+    rings.push({ mesh, age: 0, size, strength, speed });
+  };
+
+  const MAX_DROPS = 400;
+  const dropPositions = new Float32Array(MAX_DROPS * 3).fill(-999);
+  const dropGeometry = new BufferGeometry();
+  dropGeometry.setAttribute("position", new BufferAttribute(dropPositions, 3));
+  const drops = new Points(
+    dropGeometry,
+    new PointsMaterial({
+      color: 0xeee6ff,
+      size: 0.1,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+    }),
+  );
+  drops.frustumCulled = false;
+  root.add(drops);
+  const falling: { position: Vector3; speed: number }[] = [];
+
+  // ----------------------------------------------------------------- logos
+  const undersidesOf = (
+    image: HTMLImageElement | ImageBitmap,
+    aspect: number,
+  ): [number, number][] => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 400;
+    canvas.height = Math.max(1, Math.round(400 / aspect));
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return [];
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const alpha = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    const points: [number, number][] = [];
+    for (let x = 0; x < canvas.width; x += 2) {
+      for (let y = 0; y < canvas.height - 1; y += 1) {
+        const here = alpha[(y * canvas.width + x) * 4 + 3]!;
+        const below = alpha[((y + 1) * canvas.width + x) * 4 + 3]!;
+        if (here > 128 && below < 40) points.push([x / canvas.width, 1 - y / canvas.height]);
+      }
+    }
+    return points;
+  };
+
+  const build = (mark: Wordmark): Logo => {
+    const texture = loader.load(mark.src, (loaded) => {
+      if (destroyed) return;
+      logo.undersides = undersidesOf(loaded.image as HTMLImageElement, mark.aspect);
+    });
+    texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 8;
+    // Wet: a clear coat over the logo's own colours, catching the night sky.
+    const face = aboveWater(
+      new MeshPhysicalMaterial({
+        map: texture,
+        emissiveMap: texture,
+        emissive: new Color(0xffffff),
+        emissiveIntensity: OWN_LIGHT,
+        transparent: true,
+        alphaTest: 0.35,
+        roughness: 0.4,
+        clearcoat: 1,
+        clearcoatRoughness: 0.05,
+        envMap: environment,
+        envMapIntensity: 1.2,
+        side: DoubleSide,
+      }),
+    );
+    // A little body behind the face, so it is a thing standing in the water, not a sticker.
+    const body = aboveWater(
+      new MeshPhysicalMaterial({
+        map: texture,
+        transparent: true,
+        alphaTest: 0.35,
+        color: new Color(0x6d6478),
+        roughness: 0.5,
+        clearcoat: 0.6,
+        envMap: environment,
+        envMapIntensity: 0.8,
+      }),
+    );
+    const plane = new PlaneGeometry(1, 1);
+    plane.translate(0, 0.5, 0);
+    const group = new Group();
+    group.add(new Mesh(plane, face));
+    for (let layer = 1; layer <= 8; layer += 1) {
+      const slice = new Mesh(plane, body);
+      slice.position.z = -layer * 0.012;
+      group.add(slice);
+    }
+    group.visible = false;
+    root.add(group);
+    const logo: Logo = {
+      root: group,
+      face,
+      body,
+      plane,
+      texture,
+      aspect: mark.aspect,
+      share: mark.share,
+      width: 1,
+      height: 1,
+      undersides: [],
+      sunk: -1,
+      rest: 0,
+      y: -1,
+      from: -1,
+      to: -1,
+      startAt: 0,
+      duration: 1,
+    };
+    return logo;
+  };
+
+  const layout = (logo: Logo) => {
+    if (!placedWith) return;
+    const { eye, target, forward, fov, aspect, narrow } = placedWith;
+    const halfWidth = DISTANCE * Math.tan(Math.atan(Math.tan((fov * Math.PI) / 360) * aspect));
+    logo.width = 2 * halfWidth * (narrow ? logo.share.narrow : logo.share.wide);
+    logo.height = logo.width / logo.aspect;
+    // The point on the logo's plane that sits at the settle height on screen.
+    const probe = new PerspectiveCamera(fov, aspect, 0.1, 1000);
+    probe.position.copy(eye);
+    // Aimed where the hero camera really looks: it is tilted, not level.
+    probe.lookAt(target);
+    probe.updateMatrixWorld();
+    const settleAt = narrow ? SETTLE_AT.narrow : SETTLE_AT.wide;
+    const ray = new Vector3(0, 1 - 2 * settleAt, 0.5).unproject(probe).sub(eye).normalize();
+    const along = DISTANCE / Math.max(1e-3, ray.dot(forward));
+    const middle = eye.y + ray.y * along;
+    logo.rest = middle - logo.height / 2;
+    logo.sunk = -logo.height * 1.25;
+    const centre = eye.clone().addScaledVector(forward, DISTANCE);
+    logo.root.position.set(centre.x, logo.y, centre.z);
+    logo.root.lookAt(eye.x, logo.y, eye.z);
+    logo.root.scale.set(logo.width, logo.height, logo.height);
+  };
+
+  const move = (logo: Logo, to: number, duration: number, delay: number) => {
+    logo.from = logo.y;
+    logo.to = to;
+    logo.startAt = clock + delay;
+    logo.duration = duration;
+    logo.root.visible = true;
+  };
+
+  const dispose = (logo: Logo | null) => {
+    if (!logo) return;
+    root.remove(logo.root);
+    logo.plane.dispose();
+    logo.face.dispose();
+    logo.body.dispose();
+    logo.texture.dispose();
+  };
+
+  const scratch = new Vector3();
+
+  return {
+    setMarks: (marks) => {
+      logos.forEach(dispose);
+      logos = marks.map((mark) => (mark ? build(mark) : null));
+      logos.forEach((logo) => logo && layout(logo));
+    },
+
+    place: (pose, aspect, narrow) => {
+      const forward = new Vector3().subVectors(pose.target, pose.eye);
+      forward.y = 0;
+      forward.normalize();
+      placedWith = {
+        eye: pose.eye.clone(),
+        target: pose.target.clone(),
+        forward,
+        fov: pose.fov,
+        aspect,
+        narrow,
+      };
+      logos.forEach((logo) => {
+        if (!logo) return;
+        const oldRest = logo.rest;
+        const oldSunk = logo.sunk;
+        layout(logo);
+        // A rise or a sink under way carries on, towards the new heights.
+        const remap = (value: number) =>
+          value === oldRest ? logo.rest : value === oldSunk ? logo.sunk : value;
+        logo.from = remap(logo.from);
+        logo.to = remap(logo.to);
+        if (!logo.root.visible) logo.y = logo.from = logo.to = logo.sunk;
+        logo.root.position.y = logo.y;
+      });
+    },
+
+    show: (index) => {
+      if (index === shown) return;
+      const sinking = logos.some(
+        (logo, i) => logo && i !== index && logo.root.visible && logo.to !== logo.sunk,
+      );
+      logos.forEach((logo, i) => {
+        if (!logo || i === index) return;
+        if (logo.root.visible) {
+          if (reducedMotion) {
+            logo.y = logo.from = logo.to = logo.sunk;
+            logo.root.visible = false;
+          } else move(logo, logo.sunk, SINK_SECONDS, 0);
+        }
+      });
+      const next = index === null ? null : logos[index];
+      if (next) {
+        if (reducedMotion) {
+          next.y = next.from = next.to = next.rest;
+          next.root.visible = true;
+        } else move(next, next.rest, RISE_SECONDS, sinking ? NEXT_RISES_AFTER : 0.4);
+      }
+      shown = index;
+    },
+
+    settled: () => {
+      const logo = shown === null ? null : logos[shown];
+      return !!logo && logo.to === logo.rest && clock >= logo.startAt + logo.duration;
+    },
+
+    update: (deltaSeconds) => {
+      clock += deltaSeconds;
+      logos.forEach((logo, index) => {
+        if (!logo || !logo.root.visible) return;
+        const k = Math.min(1, Math.max(0, (clock - logo.startAt) / logo.duration));
+        const rising = logo.to > logo.from;
+        // Headed up (or already there, after a re-placement), or headed down.
+        const up = logo.to === logo.rest;
+        const previous = logo.y;
+        logo.y = logo.from + (logo.to - logo.from) * (rising ? easeOut(k) : easeInOut(k));
+        // Once up it hangs in the air with a slow breath, as if still carrying the water's weight.
+        const breath =
+          up && k >= 1 && !reducedMotion ? Math.sin(clock * 0.6) * logo.height * 0.03 : 0;
+        logo.root.position.y = logo.y + breath;
+        if (!up && k >= 1) logo.root.visible = false;
+        if (reducedMotion) return;
+        logo.root.updateMatrixWorld();
+
+        // Where it breaks the surface, rings spread along its length.
+        if (Math.abs(logo.y - previous) > 1e-5 && Math.random() < 0.55) {
+          scratch.set(Math.random() - 0.5, 0, (Math.random() - 0.5) * 0.12);
+          scratch.applyMatrix4(logo.root.matrixWorld).setY(0);
+          ripple(
+            scratch.x,
+            scratch.z,
+            logo.height * (0.25 + Math.random() * 0.35),
+            rising ? 0.55 : 0.35,
+            rising ? 1 : 0.7,
+          );
+        }
+        // Water running off: many drops as it surfaces, a slow drip once it hangs there.
+        if (index === shown && up && logo.undersides.length) {
+          const since = clock - logo.startAt;
+          const rate = since < 0 ? 0 : 2.5 + 110 * Math.exp(-Math.max(0, since - 1.2) / 1.8);
+          let count = rate * deltaSeconds;
+          while (count > 0) {
+            if (Math.random() < count && falling.length < MAX_DROPS) {
+              const [u, v] = logo.undersides[(Math.random() * logo.undersides.length) | 0]!;
+              scratch.set(u - 0.5, v, 0).applyMatrix4(logo.root.matrixWorld);
+              if (scratch.y > 0.02) falling.push({ position: scratch.clone(), speed: 0 });
+            }
+            count -= 1;
+          }
+        }
+      });
+
+      for (let i = falling.length - 1; i >= 0; i -= 1) {
+        const drop = falling[i]!;
+        drop.speed += 9.8 * deltaSeconds;
+        drop.position.y -= drop.speed * deltaSeconds;
+        if (drop.position.y <= 0) {
+          ripple(drop.position.x, drop.position.z, 0.45 + Math.random() * 0.3, 0.7, 0.8);
+          falling.splice(i, 1);
+        }
+      }
+      for (let i = 0; i < MAX_DROPS; i += 1) {
+        const drop = falling[i];
+        dropPositions[i * 3] = drop ? drop.position.x : 0;
+        dropPositions[i * 3 + 1] = drop ? drop.position.y : -999;
+        dropPositions[i * 3 + 2] = drop ? drop.position.z : 0;
+      }
+      dropGeometry.attributes.position!.needsUpdate = true;
+
+      for (let i = rings.length - 1; i >= 0; i -= 1) {
+        const ring = rings[i]!;
+        ring.age += deltaSeconds;
+        const radius = ring.size * (0.15 + ring.age * 1.4 * ring.speed);
+        ring.mesh.scale.set(radius, 1, radius);
+        ring.mesh.material.opacity =
+          ring.strength * Math.max(0, 1 - ring.age / 2.2) * Math.min(1, ring.age * 8);
+        if (ring.age > 2.2) {
+          root.remove(ring.mesh);
+          ringPool.push(ring.mesh);
+          rings.splice(i, 1);
+        }
+      }
+    },
+
+    destroy: () => {
+      destroyed = true;
+      logos.forEach(dispose);
+      logos = [];
+      rings.forEach((ring) => ring.mesh.material.dispose());
+      ringPool.forEach((mesh) => mesh.material.dispose());
+      ringGeometry.dispose();
+      dropGeometry.dispose();
+      (drops.material as PointsMaterial).dispose();
+      environment.dispose();
+      scene.remove(root);
+    },
+  };
+}
