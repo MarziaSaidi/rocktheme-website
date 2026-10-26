@@ -1,0 +1,97 @@
+/*
+ * The work, beside its logo (under it on a phone). Lit from above, so the
+ * frame's edge catches light along its top and the shadow falls away below,
+ * towards the water. Placed by the page (WorkIndex.module.css).
+ */
+.demo {
+  position: relative;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  pointer-events: none;
+}
+
+/* Clear of the header above and the water below. */
+.demo[data-device="phone"] {
+  height: clamp(16rem, 48svh, 32rem);
+}
+
+.demo[data-device="browser"] {
+  width: clamp(20rem, 38vw, 40rem);
+}
+
+@media (max-width: 767px) {
+  .demo[data-device="phone"] {
+    height: clamp(11rem, 30svh, 17rem);
+  }
+
+  .demo[data-device="browser"] {
+    width: min(100%, 24rem);
+  }
+}
+
+/* --------------------------------------------------------------- the frame */
+.screen {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: #0b0812;
+  /* A hairline of moonlight along the edge; a near shadow and a far one, into the dark. */
+  box-shadow:
+    0 0 0 1px rgb(214 200 244 / 0.16),
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 0.75rem 1.5rem -0.75rem rgb(0 0 0 / 0.7),
+    0 2.25rem 4.5rem -1.5rem rgb(8 4 16 / 0.9);
+}
+
+.demo[data-device="phone"] .screen {
+  height: 100%;
+  border-radius: var(--corner-x, 14%) / var(--corner-y, 6.5%);
+}
+
+.demo[data-device="browser"] .screen {
+  border-radius: 0.625rem;
+}
+
+/* a glass sheen across the top of the screen, as glass catches a light above it */
+.screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    168deg,
+    rgb(255 255 255 / 0.07) 0%,
+    rgb(255 255 255 / 0.02) 28%,
+    transparent 46%
+  );
+  pointer-events: none;
+}
+
+.media {
+  position: absolute;
+  top: var(--media-top, 0);
+  left: var(--media-left, 0);
+  width: var(--media-width, 100%);
+  height: auto;
+  display: block;
+}
+
+/* ------------------------------------------------------------ the playhead */
+.time {
+  position: relative;
+  display: block;
+  height: 1px;
+  margin-top: 0.75rem;
+  background: rgb(214 200 244 / 0.14);
+  overflow: hidden;
+}
+
+.head {
+  position: absolute;
+  inset: 0;
+  background: var(--color-text-moonlit);
+  transform-origin: left;
+  transform: scaleX(0);
+}

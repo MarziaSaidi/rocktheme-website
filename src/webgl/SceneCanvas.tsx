@@ -314,9 +314,10 @@ export function SceneCanvas({ onStats, workMarks }: SceneCanvasProps) {
           root.style.setProperty("--arrival", (progress ?? 1).toFixed(4));
           root.toggleAttribute("data-arrived", progress === null || progress >= 0.97);
         },
-        onWorkMarkSettled: (settled) => {
-          // The Work page's role and way in come once the logo has risen.
-          root.toggleAttribute("data-work-mark-settled", settled);
+        onWorkMarkSettled: (station) => {
+          // The Work page's role, way in and demo come once the logo has risen; the value says whose.
+          if (station === null) delete root.dataset.workMarkSettled;
+          else root.dataset.workMarkSettled = String(station);
         },
         onCameraSettled: (settled) => {
           // Project details enter only once the camera is really at rest.

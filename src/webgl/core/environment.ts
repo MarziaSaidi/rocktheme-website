@@ -127,8 +127,8 @@ export type EnvironmentOptions = Readonly<{
    * still even while the page scrolls within it. Project details wait for it.
    */
   onCameraSettled?: (settled: boolean) => void;
-  /** Called when the Work page's logo has risen out of the lake, and when it leaves. */
-  onWorkMarkSettled?: (settled: boolean) => void;
+  /** Called with the project whose logo has risen out of the lake, and with null when it leaves. */
+  onWorkMarkSettled?: (station: number | null) => void;
   /** Called if the Selected Work stone or its mountains cannot be loaded. */
   onMonolithFailure?: () => void;
   onContextLost?: () => void;
@@ -390,7 +390,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
   let lake = 0;
   let lakeTarget = 0;
   let lakeStation: number | null = null;
-  let shownMarkSettled = false;
+  let shownMarkSettled: number | null = null;
 
   /*
    * The rendered camera.
@@ -467,7 +467,9 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       },
       heroPose,
     );
-    workLogos.place(heroPose, width / height, viewport === "mobile");
+    // The page's gutter, as tokens.css has it: clamp(1.25rem, 4vw, 4rem).
+    const gutter = Math.min(64, Math.max(20, width * 0.04)) / width;
+    workLogos.place(heroPose, width / height, viewport === "mobile", gutter);
   };
   /*
    * The entry arrival. The page fades up out of the passage's black while
@@ -723,13 +725,13 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
      * keep their own light.
      */
     const along = state.arrival;
-    // On the Work page only the lake, the sky and the moon remain.
+    // On the Work page only the lake and the sky remain: the moon goes with the land.
     const land = 1 - smootherstep(lake);
     heroLandscape.setPresence(
       land,
       (along === null ? 0 : 1 - smootherstep((along - 0.74) / 0.2)) * land,
       along === null ? 0 : 1 - smootherstep((along - 0.45) / 0.4),
-      1,
+      land,
     );
     monolith.setRangePresence(land);
 
@@ -957,6 +959,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       lights.group,
       ...rocks.reflectionExclusions(),
       ...heroLandscape.reflectionExclusions(),
+      ...workLogos.reflectionExclusions(),
       // The range beyond stays out of the mirror: it would double its cost.
       ...aerialTerrain.reflectionExclusions(),
     ]);
