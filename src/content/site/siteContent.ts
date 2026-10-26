@@ -73,7 +73,10 @@ export const siteContent = {
       { label: "Background", items: [{ text: "Computer science" }] },
       {
         label: "This site",
-        items: [{ text: "Next.js, Three.js, GSAP" }, { note: "Set in Ivar Headline and PP Frama" }],
+        items: [
+          { text: "Next.js, Three.js, GSAP" },
+          { note: "Set in PP Frama and JetBrains Mono" },
+        ],
       },
     ],
   },

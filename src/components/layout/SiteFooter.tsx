@@ -1,6 +1,6 @@
-import { ActionContent } from "@/components/primitives/ActionContent";
 import { DisplayHeading } from "@/components/primitives/DisplayHeading";
-import { SwapGlyph } from "@/components/primitives/SwapGlyph";
+import { DotArrow } from "@/components/primitives/DotArrow";
+import { FrameButton } from "@/components/primitives/FrameButton";
 import { EnvironmentLayer } from "@/components/environment/EnvironmentLayer";
 import { pageLandmarkIds, sectionAnchors } from "@/config/sections";
 import { siteContent } from "@/content/site/siteContent";
@@ -44,15 +44,13 @@ export function SiteFooter() {
             sceneAnchor="heading"
           />
           <p className={styles.lead}>{contact.lead}</p>
-          <a
+          <FrameButton
             className={styles.primary}
-            data-action-button=""
             href={email.href}
+            label={contact.primaryLabel}
             data-contact-primary=""
             data-cursor="action"
-          >
-            <ActionContent text={contact.primaryLabel} arrow="↗" />
-          </a>
+          />
         </div>
 
         <div className={styles.conversation}>
@@ -63,9 +61,15 @@ export function SiteFooter() {
             data-scene-anchor="plane"
             data-cursor="action"
           >
+            {/* The frame's dashed edge, solid while pointed at. */}
+            <span className={styles.planeOutline} aria-hidden="true">
+              <svg>
+                <rect width="100%" height="100%" />
+              </svg>
+            </span>
             <span className={styles.planeLabel}>
               <DecodeText text={contact.planeLabel} replay />
-              <SwapGlyph direction="up-right">↗</SwapGlyph>
+              <DotArrow className={styles.planeDots} />
             </span>
             <svg
               className={styles.waveform}
@@ -105,7 +109,6 @@ export function SiteFooter() {
                     ? { target: "_blank", rel: "noreferrer noopener" }
                     : {})}
                 >
-                  {/* Manrope: colour answers, never weight, so the word never widens. */}
                   {link.label}
                 </a>
               </li>
@@ -114,8 +117,8 @@ export function SiteFooter() {
         </nav>
 
         <a className={styles.backToTop} href={`#${pageLandmarkIds.top}`}>
+          <DotArrow direction="up" className={styles.backDots} />
           {footer.backToTopLabel}
-          <SwapGlyph direction="up">↑</SwapGlyph>
         </a>
       </div>
     </footer>

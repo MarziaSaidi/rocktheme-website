@@ -1,18 +1,25 @@
 .section {
   position: relative;
   z-index: var(--layer-content);
-  padding: var(--section-spacing) var(--layout-gutter);
+  padding: var(--section-spacing) var(--frame-margin);
+}
+
+/* From column three, clear of the side navigation. */
+@media (min-width: 48rem) {
+  .section {
+    padding-inline-start: calc(var(--frame-margin) + 2 * var(--frame-pitch));
+  }
 }
 
 .label {
   margin: 0;
-  font-family: var(--font-technical);
-  font-size: var(--text-micro);
-  font-weight: 400;
+  font-family: var(--font-mono);
+  font-size: 0.65625rem;
+  font-weight: 700;
   line-height: 2;
-  letter-spacing: var(--tracking-micro);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-text-muted);
+  color: color-mix(in srgb, var(--color-text-primary) 50%, transparent);
 }
 
 .rows {
@@ -58,11 +65,12 @@
 }
 
 .year {
-  font-family: var(--font-technical);
-  font-size: var(--text-micro);
+  font-family: var(--font-mono);
+  font-size: 0.65625rem;
+  font-weight: 700;
   line-height: 2.2;
-  letter-spacing: var(--tracking-micro);
-  color: var(--color-text-muted);
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--color-text-primary) 50%, transparent);
 }
 
 @media (max-width: 767px) {

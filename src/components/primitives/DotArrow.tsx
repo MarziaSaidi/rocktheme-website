@@ -1,7 +1,7 @@
 /** Which way the dots point. */
-export type DotArrowDirection = "right" | "down" | "left";
+export type DotArrowDirection = "right" | "down" | "left" | "up";
 
-const TURN: Record<DotArrowDirection, number> = { right: 0, down: 90, left: 180 };
+const TURN: Record<DotArrowDirection, number> = { right: 0, down: 90, left: 180, up: 270 };
 
 /**
  * The frame's arrow: three small rounded dots, two stacked and one beside
