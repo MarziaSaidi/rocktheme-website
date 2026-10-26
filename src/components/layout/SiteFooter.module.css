@@ -295,6 +295,18 @@
 
 /* ------------------------------------------------------------- responsive */
 
+/* Between a tablet and a laptop the plane goes under the headline, so the headline keeps its width. */
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .inner {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .conversation {
+    max-width: 28rem;
+  }
+}
+
 @media (max-width: 63.99rem) {
   .inner {
     grid-template-columns: minmax(0, 1fr);

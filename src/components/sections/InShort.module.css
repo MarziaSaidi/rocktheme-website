@@ -7,7 +7,8 @@
 /* From column three, clear of the side navigation. */
 @media (min-width: 48rem) {
   .section {
-    padding-inline-start: calc(var(--frame-margin) + 2 * var(--frame-pitch));
+    padding-inline: calc(var(--frame-margin) + 2 * var(--frame-pitch))
+      calc(var(--frame-margin) + 3rem);
   }
 }
 

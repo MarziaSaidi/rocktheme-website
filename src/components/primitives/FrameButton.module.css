@@ -37,6 +37,15 @@
   }
 }
 
+/* Touch: the same button, tall enough for a finger (a phone's full-width one is taller still). */
+@media (pointer: coarse) {
+  .button {
+    --cell: 2.75rem;
+
+    height: 2.75rem;
+  }
+}
+
 /* --------------------------------------------------------------- outline */
 .outline {
   position: absolute;
