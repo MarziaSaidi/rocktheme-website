@@ -1,8 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-
-import { WeightLabel } from "@/components/primitives/WeightLabel";
+import { useSyncExternalStore, type CSSProperties } from "react";
 
 import styles from "./SoundToggle.module.css";
 import {
@@ -13,18 +11,21 @@ import {
   writeStoredPreference,
 } from "./soundStore";
 
+/** The dots of the wave, left to right. */
+const DOTS = Array.from({ length: 15 }, (_, index) => index);
+
 /**
- * Sound on/off control.
+ * Sound on/off control: the frame's round button.
  *
- * A real button with a real pressed state, an unambiguous text label, and a
- * waveform that only moves while sound is actually running. The waveform is
- * the visual equivalent the direction asks for: whenever the scene is making
- * sound, something on screen is visibly doing so.
+ * A real button with a real pressed state and a text label for assistive
+ * technology. Inside a dashed circle, a line of dots lies flat while sound is
+ * off and ripples as a wave only while sound is actually running: whenever
+ * the scene is making sound, something on screen is visibly doing so.
  *
  * Pressing it is the user gesture the engine needs, which is why enabling
  * happens here and nowhere automatic.
  */
-export function SoundToggle() {
+export function SoundToggle({ className }: Readonly<{ className?: string }>) {
   const state = useSyncExternalStore(subscribeSoundState, getSoundState, getServerSoundState);
 
   if (state.unsupported) {
@@ -40,24 +41,37 @@ export function SoundToggle() {
   return (
     <button
       type="button"
-      className={styles.toggle}
+      className={className ? `${styles.toggle} ${className}` : styles.toggle}
       onClick={toggle}
       data-sound-control=""
       aria-pressed={state.enabled}
       data-running={state.ready ? "" : undefined}
     >
-      <WeightLabel className={styles.label} text={`Sound ${state.enabled ? "on" : "off"}`} />
-      <span className={styles.waveform} aria-hidden="true">
-        <span />
-        <span />
-        <span />
-        <span />
-        <span />
-        <span />
-        <span />
-        <span />
-        <span />
-      </span>
+      <span className={styles.label}>Sound {state.enabled ? "on" : "off"}</span>
+      <svg
+        className={styles.mark}
+        viewBox="0 0 32 32"
+        fill="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <rect className={styles.dashed} x="0.5" y="0.5" width="31" height="31" rx="15.5" />
+        <rect className={styles.solid} x="0.5" y="0.5" width="31" height="31" rx="15.5" />
+        <g className={styles.wave}>
+          {DOTS.map((index) => (
+            <rect
+              key={index}
+              className={styles.dot}
+              x={8.2 + index * 1.04}
+              y="15.125"
+              width="1.75"
+              height="1.75"
+              rx="0.875"
+              style={{ "--dot": index } as CSSProperties}
+            />
+          ))}
+        </g>
+      </svg>
     </button>
   );
 }

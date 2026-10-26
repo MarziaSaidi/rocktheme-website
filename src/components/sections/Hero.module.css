@@ -81,42 +81,28 @@
   color: color-mix(in srgb, var(--color-text-primary) 92%, var(--color-text-moonlit));
 }
 
+/* The frame's cue at the foot of the first screen, in column eight. */
 .scroll {
-  composes: microStrong from "../../styles/type.module.css";
+  position: absolute;
+  inset-block-end: var(--frame-bottom);
+  inset-inline-start: calc(var(--frame-margin) + 7 * var(--frame-pitch));
+  z-index: var(--layer-content);
   display: inline-flex;
   align-items: center;
-  gap: 1.6em;
-  min-height: 2.75rem;
-  margin-block-start: clamp(1.5rem, 5vh, 3.5rem);
+  gap: 0.6875rem;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.65625rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--color-text-primary);
-  text-decoration: none;
-  letter-spacing: 0.18em;
 }
 
-/* A ring with a point at its centre: where the viewer is about to go in. */
-.scrollMark {
-  position: relative;
-  display: block;
-  flex: none;
-  width: 1.55em;
-  height: 1.55em;
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
-}
-
-.scrollMark::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 0.55em;
-  height: 0.55em;
-  margin: auto;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.scroll:hover .scrollMark::after {
-  background: var(--color-text-moonlit);
+.scrollDots {
+  width: 0.375rem;
+  height: 0.375rem;
 }
 
 /* ------------------------------------------------------------- desktop */
@@ -130,7 +116,7 @@
 @media (min-width: 64rem) {
   .inner {
     max-width: none;
-    padding-inline: 6vw var(--layout-gutter);
+    padding-inline: calc(var(--frame-margin) + 2 * var(--frame-pitch)) var(--frame-margin);
   }
 
   .statement {
@@ -192,16 +178,16 @@
     margin-block-start: 2.6vh;
     font-size: clamp(1rem, min(2.62vh, 1.42vw), 1.5rem);
   }
-
-  .scroll {
-    margin-block-start: 3.4vh;
-    font-size: clamp(0.75rem, min(1.6vh, 0.88vw), 0.875rem);
-  }
 }
 
 /* ------------------------------------------------------------- tablet */
 
 @media (max-width: 63.99rem) {
+  /* Clear of the side navigation at the left edge's middle. */
+  .inner {
+    padding-inline: calc(var(--frame-margin) + 2 * var(--frame-pitch)) var(--frame-margin);
+  }
+
   .statement {
     max-width: none;
   }
@@ -218,9 +204,18 @@
     padding-block-start: calc(var(--header-height) + var(--space-6));
   }
 
-  /* The header wraps to two rows on a phone; the headline clears both. */
+  .inner {
+    padding-inline: var(--frame-margin);
+  }
+
+  /* The frame's name stands in two rows at the top; the headline clears it. */
   .statement {
     padding-block-start: 3.25rem;
+  }
+
+  .scroll {
+    inset-inline-start: var(--frame-margin);
+    font-size: 0.75rem;
   }
 
   .headline {

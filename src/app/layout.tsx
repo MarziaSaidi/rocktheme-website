@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
+import { JetBrains_Mono } from "next/font/google";
 import localFont from "next/font/local";
+import { FrameSound } from "@/components/layout/FrameSound";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SkipLink } from "@/components/layout/SkipLink";
 import { WorldHandoff } from "@/components/cabin/WorldHandoff";
@@ -30,6 +32,14 @@ const displaySerif = localFont({
   adjustFontFallback: "Times New Roman",
 });
 
+// The frame's labels and buttons.
+const frameMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: "700",
+  variable: "--font-jetbrains",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: {
     default: "Marzia Saidi",
@@ -40,7 +50,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${readingSans.variable} ${displaySerif.variable}`}>
+    <html
+      lang="en"
+      className={`${readingSans.variable} ${displaySerif.variable} ${frameMono.variable}`}
+    >
       <head>
         {/*
          * The CSS stand-in environment only appears when the scene asks for it
@@ -60,6 +73,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <SkipLink />
           <SiteHeader />
           {children}
+          <FrameSound />
           <ScrollProgress variant="page" />
         </SiteEntry>
         {/* Carries the way into /my-world across the route change. */}

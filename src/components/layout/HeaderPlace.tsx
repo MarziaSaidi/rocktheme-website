@@ -1,0 +1,48 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import type { CSSProperties } from "react";
+
+import { FrameButton } from "@/components/primitives/FrameButton";
+import { siteContent } from "@/content/site/siteContent";
+
+import styles from "./SiteHeader.module.css";
+
+/**
+ * The header's words that change with the page. On the Work index and a case
+ * study, the role beside the name; over the index, "Index"; over the About
+ * page, "About me". A case study has the way back to the index at the top
+ * right.
+ */
+export function HeaderPlace() {
+  const pathname = usePathname();
+  const onIndex = pathname === "/";
+  const onStudy = pathname.startsWith("/work/");
+  const label = onIndex ? "Index" : pathname === "/about" ? "About me" : null;
+  const role = siteContent.role.split(" and ");
+
+  return (
+    <>
+      {onIndex || onStudy ? (
+        <p className={styles.role} style={{ "--nav-index": 1 } as CSSProperties}>
+          {role.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
+        </p>
+      ) : null}
+      {label ? (
+        <p key={label} className={styles.label} style={{ "--nav-index": 2 } as CSSProperties}>
+          {label}
+        </p>
+      ) : null}
+      {onStudy ? (
+        <FrameButton
+          className={styles.toIndex}
+          href="/"
+          label="To index"
+          style={{ "--nav-index": 4 } as CSSProperties}
+        />
+      ) : null}
+    </>
+  );
+}

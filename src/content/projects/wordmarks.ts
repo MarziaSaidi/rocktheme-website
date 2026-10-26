@@ -16,7 +16,7 @@ export const WORDMARKS: Readonly<Record<string, Wordmark>> = {
   "quill-and-pigeon": {
     src: "/images/projects/quill-and-pigeon/logo.png",
     aspect: 1600 / 180,
-    share: { wide: 0.39, narrow: 0.8 },
+    share: { wide: 0.3, narrow: 0.8 },
   },
   survue: {
     src: "/images/projects/survue/logo.png",

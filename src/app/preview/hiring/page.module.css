@@ -49,6 +49,7 @@
   background: white;
 }
 :global(body:has([data-reference-preview]) [data-site-header]),
+:global(body:has([data-reference-preview]) [data-frame-sound]),
 :global(body:has([data-reference-preview]) [data-scrollable]),
 :global(body:has([data-reference-preview]) [data-cursor-root]) {
   display: none;

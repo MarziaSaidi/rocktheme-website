@@ -47,8 +47,8 @@ export type WorkLogos = Readonly<{
   setMarks: (marks: readonly (Wordmark | null)[]) => void;
   /**
    * Places the logos for the camera they are seen from (the hero's rest pose).
-   * On a wide screen a logo's left edge sits on the page's gutter, `gutter`
-   * being its share of the width; on a phone it is centred.
+   * On a wide screen a logo's left edge sits on the frame's third column,
+   * `gutter` being its share of the width; on a phone it is centred.
    */
   place: (pose: CameraPose, aspect: number, narrow: boolean, gutter: number) => void;
   /** Raises project `index`, sinking any other; null sinks them all. */

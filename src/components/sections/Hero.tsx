@@ -1,4 +1,5 @@
 import { DisplayHeading } from "@/components/primitives/DisplayHeading";
+import { DotArrow } from "@/components/primitives/DotArrow";
 import { EnvironmentLayer } from "@/components/environment/EnvironmentLayer";
 import { sectionAnchors } from "@/config/sections";
 import { siteContent } from "@/content/site/siteContent";
@@ -43,6 +44,12 @@ export function Hero() {
             </p>
           </div>
         </div>
+
+        {/* The frame's cue; it leaves first, as the camera sets off. */}
+        <p className={styles.scroll} aria-hidden="true">
+          <DotArrow direction="down" className={styles.scrollDots} />
+          Scroll down
+        </p>
       </div>
     </section>
   );

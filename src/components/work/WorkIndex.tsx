@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -11,6 +10,7 @@ import {
 } from "react";
 
 import { EnvironmentLayer } from "@/components/environment/EnvironmentLayer";
+import { FrameButton } from "@/components/primitives/FrameButton";
 import type { Wordmark } from "@/content/projects/wordmarks";
 import { sectionAnchors } from "@/config/sections";
 import { siteContent } from "@/content/site/siteContent";
@@ -39,8 +39,6 @@ export type IndexProject = Readonly<{
 
 /** How long a change of project keeps further input waiting, in ms. */
 const SWAP_MS = 1500;
-
-const pad = (value: number) => String(value).padStart(2, "0");
 
 /*
  * Whether project `station`'s logo has risen: the scene names it on the
@@ -232,6 +230,7 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
         id={sectionAnchors["selected-work"]}
         className={styles.stage}
         data-scene-section="selected-work"
+        data-work-index=""
         aria-labelledby="work-title"
       >
         <EnvironmentLayer sectionId="selected-work" />
@@ -240,10 +239,8 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
           {siteContent.work.displayHeading}
         </h1>
 
+        {/* Its label, "Index", is the frame's (HeaderPlace). */}
         <div className={styles.index}>
-          <p className={styles.label} aria-hidden="true">
-            Index
-          </p>
           <ol className={styles.list} aria-label={siteContent.work.galleryLabel}>
             {projects.map((item, index) => (
               <li key={item.slug}>
@@ -253,8 +250,7 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
                   aria-current={index === current ? "true" : undefined}
                   onClick={() => go(index)}
                 >
-                  <span className={styles.name}>{item.title}</span>
-                  <span className={styles.year}>{item.year}</span>
+                  {item.title}
                 </button>
               </li>
             ))}
@@ -290,56 +286,50 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
               <span className={styles.hidden}>{project.title}: </span>
               {project.role} <span aria-hidden="true">·</span> {project.category}
             </p>
-            <Link
+            <FrameButton
               ref={ctaRef}
               className={styles.cta}
               href={project.href}
+              label={siteContent.work.viewLabel}
+              hiddenLabel={` — ${project.title}`}
+              fill
               onClick={() => rememberWorkReturn(project.slug)}
-            >
-              {siteContent.work.viewLabel}
-              <span className={styles.ctaHidden}> — {project.title}</span>
-              <span className={styles.arrow} aria-hidden="true">
-                →
-              </span>
-            </Link>
+            />
           </div>
           {project.demo ? <WorkDemo demo={project.demo} settled={settled} /> : null}
         </div>
 
         <canvas ref={dustCanvasRef} className={styles.dust} aria-hidden="true" />
 
-        <div className={styles.foot}>
-          <p className={styles.progress}>
-            <span className={styles.ticks} aria-hidden="true">
-              {projects.map((item, index) => (
-                <i key={item.slug} data-on={index === current ? "" : undefined} />
-              ))}
-            </span>
-            <span>
-              {pad(current + 1)} / {pad(count)}
-            </span>
-          </p>
-          <ul className={styles.links}>
-            <li>
-              <a href={siteContent.email.href}>{siteContent.email.label}</a>
+        {/* The frame's foot: the place in the index, then the ways to reach me. */}
+        <ol className={styles.pills} aria-label="Projects">
+          {projects.map((item, index) => (
+            <li key={item.slug}>
+              <button
+                type="button"
+                className={styles.pill}
+                aria-label={item.title}
+                aria-current={index === current ? "true" : undefined}
+                onClick={() => go(index)}
+              />
             </li>
-            <li>
-              <a href={siteContent.linkedIn.href} target="_blank" rel="noreferrer">
-                {siteContent.linkedIn.label}
-              </a>
-            </li>
-            <li>
-              <a href={siteContent.github.href} target="_blank" rel="noreferrer">
-                {siteContent.github.label}
-              </a>
-            </li>
-          </ul>
-          <p className={styles.cue} aria-hidden="true">
-            <span className={styles.cueWheel}>Scroll</span>
-            <span className={styles.cueTouch}>Swipe</span>
-            <i />
-          </p>
-        </div>
+          ))}
+        </ol>
+        <ul className={styles.links} aria-label="Profiles">
+          <li>
+            <a href={siteContent.linkedIn.href} target="_blank" rel="noreferrer">
+              {siteContent.linkedIn.label}
+            </a>
+          </li>
+          <li>
+            <a href={siteContent.github.href} target="_blank" rel="noreferrer">
+              {siteContent.github.label}
+            </a>
+          </li>
+        </ul>
+        <p className={styles.email}>
+          <a href={siteContent.email.href}>{siteContent.email.href.replace(/^mailto:/, "")}</a>
+        </p>
       </section>
     </DemoDustContext.Provider>
   );
