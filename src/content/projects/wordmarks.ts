@@ -13,7 +13,7 @@ export type Wordmark = Readonly<{
 export const WORDMARKS: Readonly<Record<string, Wordmark>> = {
   kairo: {
     src: "/images/projects/kairo/logo.png",
-    aspect: 1200 / 355,
+    aspect: 1280 / 504,
     share: { wide: 0.22, narrow: 0.58 },
   },
   "mission-control": {
