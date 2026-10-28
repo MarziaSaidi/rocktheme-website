@@ -131,14 +131,17 @@
 
 /*
  * To the right, starting on column eight under the index, so every project's
- * demo stands on the same line; its middle on the logo's middle, well clear
- * of the index above and of the water below.
+ * demo stands on the water horizon (74% with the desktop scene). Allow for
+ * the playhead below the screen so the screen itself meets the waterline.
  */
 .detail > figure {
   position: absolute;
-  top: var(--mark-middle);
+  bottom: calc(26svh - 0.75rem - 1px + 20px);
   left: calc(var(--frame-margin) + 7 * var(--frame-pitch));
-  translate: 0 -50%;
+}
+
+:global(html[data-scene-fallback]) .detail > figure {
+  bottom: calc(24svh - 0.75rem - 1px + 20px);
 }
 
 .words > * {
@@ -359,10 +362,12 @@
     text-align: center;
   }
 
-  .detail > figure {
+  .detail > figure,
+  :global(html[data-scene-fallback]) .detail > figure {
     order: 2;
     position: relative;
     top: auto;
+    bottom: auto;
     left: auto;
     translate: none;
   }
