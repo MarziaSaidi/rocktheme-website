@@ -1,3 +1,5 @@
+import { kairoProject } from "./records/kairo.project";
+import { missionControlProject } from "./records/mission-control.project";
 import { getCampusProject } from "./records/get-campus.project";
 import { newStartMobileProject } from "./records/new-start-mobile.project";
 import { qalinProject } from "./records/qalin.project";
@@ -13,6 +15,8 @@ import type { Project } from "./project.types";
  * Display order is always derived from each record's `order` field.
  */
 export const projectRegistry = [
+  kairoProject,
+  missionControlProject,
   qalinProject,
   relayProject,
   supportIqProject,

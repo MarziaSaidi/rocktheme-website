@@ -1,8 +1,6 @@
 /**
- * Each featured project's own logo, as its company publishes it (taken from
- * their websites), and how much of the screen's width it takes when it rises
- * out of the lake on the Work page. Kept free of three.js and React: the page
- * and the scene both read it.
+ * Each featured project's own wordmark and its share of the Work page.
+ * The page and the lake scene read the same metadata.
  */
 export type Wordmark = Readonly<{
   src: string;
@@ -13,6 +11,16 @@ export type Wordmark = Readonly<{
 }>;
 
 export const WORDMARKS: Readonly<Record<string, Wordmark>> = {
+  kairo: {
+    src: "/images/projects/kairo/logo.png",
+    aspect: 1200 / 355,
+    share: { wide: 0.22, narrow: 0.58 },
+  },
+  "mission-control": {
+    src: "/images/projects/mission-control/logo.png",
+    aspect: 1200 / 185,
+    share: { wide: 0.32, narrow: 0.78 },
+  },
   "quill-and-pigeon": {
     src: "/images/projects/quill-and-pigeon/logo.png",
     aspect: 1600 / 180,
