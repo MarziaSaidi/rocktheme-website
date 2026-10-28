@@ -13,6 +13,7 @@ import {
 } from "three";
 import { WebGPURenderer } from "three/webgpu";
 
+import { loadBuilder } from "./builder";
 import { createCollider } from "./collision";
 import { ARRIVAL, cabinFov, RIFT_ARRIVAL, WORLD_CAPTURE } from "./worldCapture";
 import { createExplorer } from "./explorer";
@@ -137,6 +138,10 @@ export async function mountCabinWorld({
   const mobile = window.matchMedia("(pointer: coarse), (max-width: 767px)").matches;
   performance.mark("cabin:renderer");
   const world = await buildScenery({ mobile, maxAnisotropy: renderer.getMaxAnisotropy() });
+  // Include the actor in the existing staged shader warm-up.
+  const builder = signal?.aborted
+    ? null
+    : await loadBuilder(world.scene, world.trees, groundHeight, mobile);
   performance.mark("cabin:assets");
   onMarziaTheme(world.marzia.theme);
   const camera = new PerspectiveCamera(56, 1, 0.08, 400);
@@ -393,6 +398,7 @@ export async function mountCabinWorld({
     const delta = Math.min(0.05, (now - last) / 1000);
     last = now;
     explorer.update(delta);
+    builder?.update(delta);
     if (descentAge >= 0) {
       if (frames === 0 && entry?.kind === "rift") startZoom = entry.zoom();
       // From the bridge picture's pose and zoom, easing into the arrival.
@@ -526,6 +532,7 @@ export async function mountCabinWorld({
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
+      builder?.dispose();
       world.dispose();
       // Disposing releases the WebGL context on purpose, which fires the
       // renderer's device-lost handler; that is not an error here.
