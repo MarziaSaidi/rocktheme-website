@@ -75,7 +75,12 @@ export function RippleHeading({ targetId, trigger }: RippleHeadingProps) {
       const onScroll = () => {
         if (Math.abs(window.scrollY - startY) > ENTRY_SCROLL_ABORT_PX) renderer?.finish();
       };
-      const onResize = () => renderer?.finish();
+      const startWidth = window.innerWidth;
+      const onResize = () => {
+        // Mobile toolbars change viewport height during a scroll. The overlay
+        // follows its container; only a width change invalidates the text layout.
+        if (trigger === "entry" || window.innerWidth !== startWidth) renderer?.finish();
+      };
       if (trigger === "entry") window.addEventListener("scroll", onScroll, { passive: true });
       window.addEventListener("resize", onResize);
 
@@ -114,6 +119,8 @@ export function RippleHeading({ targetId, trigger }: RippleHeadingProps) {
         start();
       }
     } else {
+      // A direct arrival can already have the heading in view on the first entry.
+      setState("pending");
       const observer = new IntersectionObserver(
         ([entry]) => {
           if (!entry || playing) return;
