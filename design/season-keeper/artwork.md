@@ -1,0 +1,8 @@
+# Seasonal mosaic artwork
+
+Generated with the built-in imagegen tool for the Season Keeper installation.
+
+Asset: `public/assets/cabin/season-keeper-atlas.png` (1536 × 1024 atlas; four 768 × 512 paintings). The installation samples the paintings into individual rounded 3D tiles, with 15,912 tiles on desktop and 9,360 on mobile. This is not an 8K raster asset; the geometry renders at the cabin renderer's current resolution.
+
+Prompt:
+Create a high quality texture atlas for a magical seasonal pixel mosaic installation. A perfectly edge-to-edge 2 by 2 grid of FOUR landscape paintings, no borders, no gutters, no labels, no text. Each quadrant has the EXACT SAME camera composition: lush forest branches framing left and right edges, distant layered blue mountains centered, a small amber-lit woodland cabin near lower middle, lake reflecting sunset, wildflower meadow foreground. TOP LEFT spring with pale pink blossoms, fresh green leaves, violet pink sunset. TOP RIGHT summer with rich emerald trees, white daisies, blue and peach sky. BOTTOM LEFT autumn with orange copper gold foliage, amber grass and purple dusk sky. BOTTOM RIGHT winter with snow-laden evergreen trees, snowy meadow and blue lavender dusk. Detailed atmospheric woodland digital painting, luminous nuanced colors, cozy magical mood, refined composition, dense natural detail. Match the user's original woodland mosaic reference in composition and beautiful pink blue sky with deep green forest. Paint full detailed images, do not draw mosaic tiles or grids within the paintings: physical square tiles will be created in code. All quadrants must completely fill their quarter to exact edges, without any spacing. Landscape overall canvas, four equally sized landscape quadrants.

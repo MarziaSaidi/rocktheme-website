@@ -71,6 +71,7 @@ const CLEARING = { x: -1, z: -5, radius: 32 } as const;
 /** How short of a clicked thing the walk stops, by what it is (metres). */
 const STOP_SHORT: Readonly<Record<string, number>> = {
   marzia: 3.4,
+  "season-watch": 6,
   cabin: 2,
   hall: 2,
   prop: 2,
@@ -514,6 +515,14 @@ export async function mountCabinWorld({
     goTo: (id) => {
       if (id === "spot") return;
       const place = standingFor(getStation(id));
+      // Leave room for the circular face and drifting tiles on narrow screens.
+      if (id === "seasons") {
+        const distance = Math.max(
+          7.2,
+          3.7 / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect),
+        );
+        place.position.z = -18 + distance;
+      }
       explorer.walkTo(place.position, place.face);
     },
     setMarziaTheme,

@@ -43,6 +43,7 @@ import { CABIN_PROP_IDS as PROP_IDS } from "./assets";
 import { buildFlames } from "./flames";
 import { buildNightSky } from "./nightSky";
 import { buildHall, buildHallSign } from "./hall";
+import { buildSeasonWatch } from "./seasonWatch";
 import { buildMarziaPanel } from "./marziaPanel";
 import { HALL, MARZIA, type Vec3 } from "./stations";
 import {
@@ -245,6 +246,8 @@ export async function buildScenery({ mobile, maxAnisotropy }: SceneryOptions): P
 
   // ------------------------------------------------------------ steel hall
   scene.add(buildHall(surfaces, keep), await buildHallSign(keep));
+  const seasonWatch = await buildSeasonWatch(keep, mobile);
+  scene.add(seasonWatch.group);
 
   // ------------------------------------------------------------ interior
   // A library: bookcases along the north and west walls, low under the windows.
@@ -338,9 +341,11 @@ export async function buildScenery({ mobile, maxAnisotropy }: SceneryOptions): P
     trees: firs.trunks,
     update: (camera, ms) => {
       fire.update(ms / 1000);
+
       // The particle word only works while it can be seen, as on the old site.
       viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       frustum.setFromProjectionMatrix(viewProjection);
+      seasonWatch.update(ms);
       if (frustum.intersectsSphere(marziaBounds)) {
         marzia.update(camera, ms);
         // The frame turns with the word, so the posts always stand around it.
