@@ -42,7 +42,7 @@ const STATIC_SEGMENTS: Segment[] = [
   [HALL.maxX, HALL.maxZ, HALL.maxX, HALL.minZ],
   [HALL.maxX, HALL.minZ, HALL.minX, HALL.minZ],
   [HALL.minX, HALL.minZ, HALL.minX, HALL.maxZ],
-  ...PLINTHS.flatMap(([x, z]) =>
+  ...PLINTHS.slice(1).flatMap(([x, z]) =>
     rect(x - PLINTH_SIZE / 2, z - PLINTH_SIZE / 2, x + PLINTH_SIZE / 2, z + PLINTH_SIZE / 2),
   ),
 ];

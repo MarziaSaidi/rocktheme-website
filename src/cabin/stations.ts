@@ -8,7 +8,7 @@
 export type Vec3 = readonly [number, number, number];
 
 export type StationId =
-  "arrival" | "marzia" | "porch" | "fire" | "desk" | "library" | "window" | "hall";
+  "arrival" | "marzia" | "porch" | "fire" | "desk" | "library" | "window" | "hall" | "seasons";
 
 export type Zone = "outside" | "inside";
 
@@ -115,6 +115,18 @@ export const STATIONS: readonly Station[] = [
     anchor: [-3, HALL.eave + 2.5, HALL.maxZ],
     yawLimit: 60,
     pitchLimit: 35,
+  },
+  {
+    id: "seasons",
+    label: "Season Keeper",
+    caption: "Four seasons, one little world",
+    zone: "outside",
+    mode: "look",
+    position: [-10.4, 1.8, -10.8],
+    target: [-10.4, 4.32, -18],
+    anchor: [-10.4, 6.5, -18],
+    yawLimit: 45,
+    pitchLimit: 25,
   },
   {
     id: "porch",

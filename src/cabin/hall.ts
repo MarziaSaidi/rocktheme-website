@@ -350,7 +350,7 @@ export function buildHall(surfaces: Surfaces, keep: Keep) {
   const plinthMaterial = keep(
     new MeshStandardMaterial({ color: "#c9c9cc", roughness: 0.62, metalness: 0 }),
   );
-  for (const [x, z] of PLINTHS) {
+  for (const [x, z] of PLINTHS.slice(1)) {
     const plinth = new Mesh(keep(new BoxGeometry(PLINTH_SIZE, 0.36, PLINTH_SIZE)), plinthMaterial);
     plinth.position.set(x, HALL.floor + 0.18 + 0.02, z);
     plinth.castShadow = true;
