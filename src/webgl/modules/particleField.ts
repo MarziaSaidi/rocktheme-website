@@ -9,6 +9,7 @@ import {
   ShaderMaterial,
 } from "three";
 
+import { responsiveTrailAnchors, trailScale } from "./trailScale";
 import { createCurlField } from "../core/noise";
 import { particleConfig, sceneColors } from "../sceneConfig";
 import type { ParticleConfig } from "../sceneTypes";
@@ -373,6 +374,7 @@ export function createParticleField(options: ParticleFieldOptions): ParticleFiel
   };
   const strandTables: StrandTable[] = [];
   let tablesDirty = true;
+  let trailTravelScale = 1;
 
   const tableFor = (slot: number): StrandTable => {
     let table = strandTables[slot];
@@ -410,17 +412,20 @@ export function createParticleField(options: ParticleFieldOptions): ParticleFiel
     const trail = config.trail;
     tablesDirty = false;
     if (!trail) return;
-    const widthScale = height / 900;
+    const pathAnchors = responsiveTrailAnchors(width, anchors);
+    const scale = trailScale(width, height, anchors);
+    const widthScale = scale.spread;
+    trailTravelScale = scale.travel;
 
     trail.strands.forEach((entry, slot) => {
       const table = tableFor(slot);
       const px: number[] = [];
       const py: number[] = [];
-      table.ready = entry.points.every((point) => anchors[point.anchor] !== undefined);
+      table.ready = entry.points.every((point) => pathAnchors[point.anchor] !== undefined);
       if (!table.ready) return;
 
       for (const point of entry.points) {
-        const rect = anchors[point.anchor]!;
+        const rect = pathAnchors[point.anchor]!;
         px.push(rect.x + rect.width * point.at[0]);
         py.push(rect.y + rect.height * point.at[1]);
       }
@@ -577,7 +582,7 @@ export function createParticleField(options: ParticleFieldOptions): ParticleFiel
       (Math.sin(phase) + Math.sin(phase * 0.43 + 1.7) * 0.6) * trail.wobble * width;
     if (escaped[index]) {
       // Drift away from the spine, on whichever side the particle started.
-      offset += Math.sign(lateral[index]! || 1) * age[index]! * 5;
+      offset += Math.sign(lateral[index]! || 1) * age[index]! * 5 * trailTravelScale;
     }
     out[0] = along[0]! + along[2]! * offset;
     out[1] = along[1]! + along[3]! * offset;
@@ -774,7 +779,7 @@ export function createParticleField(options: ParticleFieldOptions): ParticleFiel
       if (!table?.ready || table.length < 1) continue;
 
       age[index]! += step;
-      progress[index]! += (speed[index]! * step) / table.length;
+      progress[index]! += (speed[index]! * step * trailTravelScale) / table.length;
       if (progress[index]! > 1 || age[index]! > life[index]!) spawnTrail(index, false);
       if (!trailHome(index, elapsedSeconds, home)) continue;
       placed[index] = 1;

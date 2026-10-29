@@ -198,7 +198,12 @@ function lineFill(
 
 export function createRippleRenderer(heading: HTMLElement): RippleRenderer | null {
   const lines = [...heading.querySelectorAll<HTMLElement>("[data-line-index]")];
-  const parent = heading.parentElement;
+  let parent = heading.parentElement;
+  // Responsive grids can flatten wrappers. A display:contents element has no
+  // positioning box, so its canvas must belong to the next real container.
+  while (parent && getComputedStyle(parent).display === "contents") {
+    parent = parent.parentElement;
+  }
   if (lines.length === 0 || !parent) return null;
 
   const canvas = document.createElement("canvas");

@@ -1,6 +1,5 @@
 import { DisplayHeading } from "@/components/primitives/DisplayHeading";
 import { DotArrow } from "@/components/primitives/DotArrow";
-import { FrameButton } from "@/components/primitives/FrameButton";
 import { EnvironmentLayer } from "@/components/environment/EnvironmentLayer";
 import { pageLandmarkIds, sectionAnchors } from "@/config/sections";
 import { siteContent } from "@/content/site/siteContent";
@@ -44,13 +43,6 @@ export function SiteFooter() {
             sceneAnchor="heading"
           />
           <p className={styles.lead}>{contact.lead}</p>
-          <FrameButton
-            className={styles.primary}
-            href={email.href}
-            label={contact.primaryLabel}
-            data-contact-primary=""
-            data-cursor="action"
-          />
         </div>
 
         <div className={styles.conversation}>
