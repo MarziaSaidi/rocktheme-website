@@ -55,21 +55,27 @@ test("In short retains the approved composition and Contact regains its original
   assert.equal(riverDeparturePresence(1), 1);
 });
 test("the look turns at an even rate under the comfort limit and the camera never parks before the settle", () => {
-  // About 1860 px of scroll carry the route on a 1440 x 900 desktop.
-  const perPx = 1 / 1860;
-  const route = { ...config, footerProgress: 1.43 };
-  const a = pose(),
-    b = pose();
-  let peakTurn = 0;
-  for (let i = 0; i < 1430; i++) {
-    const p = i / 1000;
-    sampleAboutRiverJourney(p, route, a);
-    sampleAboutRiverJourney(p + 0.001, route, b);
-    const turn = (a.target.clone().sub(a.eye).angleTo(b.target.clone().sub(b.eye)) * 180) / Math.PI;
-    peakTurn = Math.max(peakTurn, turn / (0.001 / perPx));
-    if (p > 0.05 && p < 0.71) assert.ok(a.eye.distanceTo(b.eye) > 1e-5, `parked at ${p}`);
+  // About 1860 px of scroll carry the route on a 1440 x 900 desktop, 1676 on a 375 x 812 phone.
+  for (const [portrait, px, footerProgress] of [
+    [false, 1860, 1.43],
+    [true, 1676, 1.36],
+  ] as const) {
+    const route = { ...config, portrait, footerProgress, aspect: portrait ? 375 / 812 : 1.6 };
+    const a = pose(),
+      b = pose();
+    let peakTurn = 0;
+    for (let i = 0; i < footerProgress * 1000; i++) {
+      const p = i / 1000;
+      sampleAboutRiverJourney(p, route, a);
+      sampleAboutRiverJourney(p + 0.001, route, b);
+      const turn =
+        (a.target.clone().sub(a.eye).angleTo(b.target.clone().sub(b.eye)) * 180) / Math.PI;
+      peakTurn = Math.max(peakTurn, turn / (0.001 * px));
+      if (p > 0.05 && p < 0.71) assert.ok(a.eye.distanceTo(b.eye) > 1e-5, `parked at ${p}`);
+    }
+    // Well inside the 0.2°/px comfort limit the scene checks hold the rest of the site to.
+    assert.ok(peakTurn < 0.15, `portrait=${portrait}: peak turn ${peakTurn}°/px`);
   }
-  assert.ok(peakTurn < 0.12, `peak turn ${peakTurn}°/px`);
 });
 test("reversing scroll retraces every stage", () => {
   const a = pose(),

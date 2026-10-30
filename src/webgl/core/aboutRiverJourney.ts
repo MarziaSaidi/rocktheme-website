@@ -82,6 +82,8 @@ function frameView(
  * "In short" is read, and comes to rest only where it must reverse.
  */
 const LOOK_IN = [0.02, 0.47] as const;
+/** Narrow screens see less sideways, so the look turns a little sooner to find the moon. */
+const LOOK_IN_NARROW = [0, 0.36] as const;
 const LAND = 0.55;
 const SETTLE = 0.72;
 /** World units the push travels through the hold; the reference frame sits at its middle. */
@@ -137,7 +139,8 @@ export function sampleAboutRiverJourney(
     );
     const landing = (pushRate * LAND) / approach.getLength();
     const travel = glide(progress / LAND, 0, landing);
-    const look = glide((progress - LOOK_IN[0]) / (LOOK_IN[1] - LOOK_IN[0]));
+    const [lookFrom, lookTo] = config.portrait ? LOOK_IN_NARROW : LOOK_IN;
+    const look = glide((progress - lookFrom) / (lookTo - lookFrom));
     const fov = config.start.fov + (reference.fov + LENS_PUSH[0] - config.start.fov) * look;
     frameView(approach.getPointAt(travel), config.start, reference, look, fov, out);
   } else if (progress <= SETTLE) {
