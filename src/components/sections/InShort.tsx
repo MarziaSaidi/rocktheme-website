@@ -7,7 +7,13 @@ export function InShort() {
   const { inShort } = siteContent;
 
   return (
-    <section className={styles.section} data-scene-section="about" aria-labelledby="in-short-title">
+    <section
+      id="in-short"
+      className={styles.section}
+      data-river-reading=""
+      data-scene-section="about"
+      aria-labelledby="in-short-title"
+    >
       <h2 id="in-short-title" className={styles.label}>
         {inShort.label}
       </h2>

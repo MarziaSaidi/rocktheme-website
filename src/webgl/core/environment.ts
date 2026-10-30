@@ -1,9 +1,11 @@
+import { riverScenePresence } from "./aboutRiverJourney";
 import { emitSoundEvent } from "../../sound/soundEvents";
 import { subscribeExperienceEntry } from "../entryChannel";
 import {
   Color,
   Fog,
   Group,
+  Light,
   Mesh,
   PerspectiveCamera,
   Quaternion,
@@ -26,6 +28,7 @@ import {
   type ParticleField,
 } from "../modules/particleField";
 import { createReflectiveFloor, type ReflectiveFloor } from "../modules/reflectiveFloor";
+import { createWillowRiver } from "../modules/willowRiver";
 import { createHeroLandscape, type HeroLandscape } from "../modules/heroLandscape";
 import { createWorkLogos, type WorkLogos } from "../modules/workLogos";
 import type { Wordmark } from "@/content/projects/wordmarks";
@@ -209,7 +212,14 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     return null;
   }
 
-  const cappedRatio = () => Math.min(window.devicePixelRatio || 1, settings.pixelRatioCap);
+  // The About valley retains native detail even after the earlier flight
+  // has lowered the adaptive quality tier.
+  let riverDetail = false;
+  const cappedRatio = () =>
+    Math.min(
+      window.devicePixelRatio || 1,
+      riverDetail ? Math.max(1.25, settings.pixelRatioCap) : settings.pixelRatioCap,
+    );
 
   renderer.setPixelRatio(cappedRatio());
   renderer.setSize(width, height, false);
@@ -334,6 +344,12 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     weather.uniforms,
   );
   heroLandscape.resize(width);
+  const willowRiver = createWillowRiver(worldScene, () => {
+    if (options.reducedMotion) renderOnce(0);
+  });
+  willowRiver.resize(width, height, cappedRatio());
+  let riverProgress = 0;
+
   /*
    * The range beyond the range: real terrain and further peaks behind the
    * hero's mountains, for the climb into Selected Work. Below the haze
@@ -466,6 +482,10 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
         departures,
         descent,
         shots,
+        river:
+          stops.riverStart !== undefined
+            ? willowRiver.journey(rests.about, rests.contact)
+            : undefined,
       },
       heroPose,
     );
@@ -580,16 +600,23 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       shownScroll = stopsKnown
         ? nearestRest(targetScroll, stops, stations.length, workStretchesFor(viewport))
         : 0;
-    } else if (deltaSeconds === 0) {
-      shownScroll = targetScroll;
-      scrollVelocity = 0;
-    } else {
+    } else if (deltaSeconds > 0) {
       // Small fixed steps keep the spring stable through a dropped frame.
       let remaining = deltaSeconds;
       while (remaining > 0) {
         const step = Math.min(remaining, 1 / 120);
         const pull = SCROLL_SPRING * SCROLL_SPRING * (targetScroll - shownScroll);
         scrollVelocity += (pull - 2 * SCROLL_SPRING * scrollVelocity) * step;
+        if (
+          stops.riverStart !== undefined &&
+          stops.riverEnd !== undefined &&
+          shownScroll >= stops.riverStart
+        ) {
+          // A fling still follows the same single smoothed progress, at a
+          // bounded travel speed rather than rushing through the bend.
+          const travelLimit = (stops.riverEnd - stops.riverStart) * 0.2;
+          scrollVelocity = Math.max(-travelLimit, Math.min(travelLimit, scrollVelocity));
+        }
         shownScroll += scrollVelocity * step;
         remaining -= step;
       }
@@ -611,14 +638,31 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
         departures,
         descent,
         shots,
+        river:
+          stops.riverStart !== undefined
+            ? willowRiver.journey(rests.about, rests.contact)
+            : undefined,
       },
       pose,
     );
+
+    const riverRange = (stops.riverEnd ?? 0) - (stops.riverStart ?? 0);
+    const riverHeld =
+      riverRange > 0 && (options.reducedMotion ? targetScroll : shownScroll) >= stops.riverStart!;
+    riverProgress =
+      riverRange > 0 ? Math.min(1, Math.max(0, (shownScroll - stops.riverStart!) / riverRange)) : 0;
+    if (options.reducedMotion && riverRange > 0) {
+      riverProgress = targetScroll > stops.riverStart! + riverRange * 0.45 ? 1 : 0;
+    }
 
     if (state.arrival !== shownArrival) {
       shownArrival = state.arrival;
       options.onArrival?.(state.arrival);
     }
+
+    // Preserve the camera path and the solid landscape; no opacity fade.
+    willowRiver.setPresence(1);
+    willowRiver.setLighting(riverScenePresence(riverProgress));
 
     const moved = pose.eye.distanceTo(lastEye) + pose.target.distanceTo(lastTarget);
     lastEye.copy(pose.eye);
@@ -637,6 +681,10 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
         departures,
         descent,
         shots,
+        river:
+          stops.riverStart !== undefined
+            ? willowRiver.journey(rests.about, rests.contact)
+            : undefined,
       },
       destination,
     );
@@ -656,7 +704,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
      * periods of a minute or so, like a held camera breathing. It is gone by
      * the first 160 px of scroll, so it never touches the journey itself.
      */
-    if (!options.reducedMotion && state.arrival !== null) {
+    if (!riverHeld && !options.reducedMotion && state.arrival !== null) {
       const idle = Math.max(0, 1 - shownScroll / 160) * IDLE_DRIFT;
       pose.eye.x += Math.sin(elapsed * 0.11) * idle;
       pose.eye.y += Math.sin(elapsed * 0.083 + 1.3) * idle * 0.6;
@@ -664,7 +712,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       pose.target.y += Math.sin(elapsed * 0.095 + 0.4) * idle * 0.5;
     }
 
-    if (entryAge >= 0) {
+    if (entryAge >= 0 && !riverHeld) {
       // Ease-out: leaves at speed, as the doorway camera was moving, and stops.
       const remaining = Math.pow(1 - Math.min(1, entryAge / ENTRY_SETTLE_SECONDS), 3);
       pose.eye.addScaledVector(ENTRY_EYE_OFFSET, remaining);
@@ -679,7 +727,20 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
      */
     riftInput = readRiftInput();
     if (riftInput.cross && riftAtRest && !options.reducedMotion) rift.cross();
-    rift.steer(pose);
+    if (!riverHeld) rift.steer(pose);
+
+    // Both worlds share the renderer, water level and camera. Spatial
+    // placement reveals the valley; section boundaries never change layers.
+    view.layers.enable(1);
+    options.canvas.dataset.willowProgress = riverProgress.toFixed(3);
+    if (options.canvas.hasAttribute("data-willow-audit")) {
+      options.canvas.dataset.willowPose = JSON.stringify({
+        eye: pose.eye.toArray(),
+        target: pose.target.toArray(),
+        fov: pose.fov,
+        held: riverHeld,
+      });
+    }
 
     view.fov = pose.fov;
     view.aspect = width / height;
@@ -690,7 +751,10 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
      */
     const altitude = Math.min(1, Math.max(0, (pose.eye.y - 13) / 40));
     view.near = initialCamera.near + altitude * 0.9;
-    view.far = initialCamera.far + altitude * 2600;
+    view.far = Math.max(
+      initialCamera.far + altitude * 2600,
+      stops.riverEnd !== undefined ? 650 : 0,
+    );
     aerialTerrain.setViewer(pose.eye);
     if (worldScene.fog instanceof Fog) {
       const lift = altitude * altitude * (3 - 2 * altitude);
@@ -828,6 +892,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     portalRain.setQuality(next.tier);
     floor.setImpactBudget(next.tier === "high" ? 16 : next.tier === "medium" ? 8 : 4);
     renderer.setPixelRatio(cappedRatio());
+    willowRiver.resize(width, height, cappedRatio());
     renderer.setSize(width, height, false);
     rift.setViewport(width, height, cappedRatio());
     particles.setCount(particleCountFor(next, width * height));
@@ -896,6 +961,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     aerialTerrain.updateMist(sceneTime, options.reducedMotion);
     monolith.updateMist(sceneTime, options.reducedMotion);
     floor.update(deltaSeconds, sceneTime);
+    willowRiver.update(sceneTime, options.reducedMotion);
 
     const normalisedX = pointer && width > 0 ? (pointer.x / width) * 2 - 1 : 0;
     const normalisedY = pointer && height > 0 ? (pointer.y / height) * 2 - 1 : 0;
@@ -976,9 +1042,22 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
 
     // The floor must not sample itself, and the reflection is only for the
     // objects standing on the floor.
+    // Preserve the supplied composition's own lighting after relocation.
+    // Existing chapter lights keep their values outside this render pass.
+    const chapterLights: [Light, number][] = [];
+    if (riverProgress > 0) {
+      const gain = 1 - riverScenePresence(riverProgress);
+      worldScene.traverse((object) => {
+        if (object instanceof Light && object.layers.isEnabled(0)) {
+          chapterLights.push([object, object.intensity]);
+          object.intensity *= gain;
+        }
+      });
+    }
     renderer.info.reset();
     renderer.info.autoReset = false;
     floor.renderReflection(renderer, worldScene, view, [
+      willowRiver.group,
       bioDust.mesh,
       portalRain.mesh,
       floor.mesh,
@@ -1003,6 +1082,9 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     renderer.clear();
     if (isLit(passInput.view)) drawLit();
     else passes.draw(renderer, view, passInput.view, drawLit);
+    chapterLights.forEach(([light, intensity]) => {
+      light.intensity = intensity;
+    });
     drawFrontLayer();
     totalDrawCalls = renderer.info.render.calls;
 
@@ -1244,6 +1326,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       camera.aspect = width / height;
       applyCamera();
       viewport = sceneViewportForWidth(width);
+      willowRiver.resize(width, height, cappedRatio());
       rests = buildRests();
       rift.setViewer(rests.about.eye, viewport !== "desktop");
       rift.setViewport(width, height, cappedRatio());
@@ -1363,7 +1446,14 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     },
 
     setJourneyStops: (next) => {
+      const changedRiver = (next.riverEnd !== undefined) !== (stops.riverEnd !== undefined);
       stops = next;
+      if (changedRiver) {
+        riverDetail = next.riverEnd !== undefined;
+        applySettings(settings);
+        rests = buildRests();
+        shots = buildShots();
+      }
       if (!stopsKnown) shownScroll = targetScroll;
       stopsKnown = true;
       placeWorkLogos();
@@ -1396,6 +1486,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       particles.destroy();
       rocks.destroy();
       heroLandscape.destroy();
+      willowRiver.destroy();
       aerialTerrain.destroy();
       rift.destroy();
       bioDust.destroy();
