@@ -140,14 +140,30 @@ export function SceneCanvas({ onStats, workMarks }: SceneCanvasProps) {
       // The mountain stays beside the full bio story. Measure its flow box,
       // never its sticky text, so resize and return visits share the same stops.
       const aboutRest = about ? bioRestScroll(about, viewport) : viewport;
+      const reading = document.querySelector<HTMLElement>("[data-river-reading]");
+      const footer = document.getElementById(sectionAnchors.footer);
+      // Complete the valley departure before even the top of Contact enters.
+      // The reading section provides space for the gradual departure.
+      const footerEntry = footer
+        ? footer.getBoundingClientRect().top + window.scrollY - viewport
+        : end;
+      const riverEnd = Math.min(end, footerEntry - viewport * 0.18);
       const contact = Math.max(aboutRest, end);
+      const aboutLeave = about ? Math.min(contact, bioLeaveScroll(about, viewport)) : aboutRest;
+      // The same route begins while the previous section leaves and runs
+      // through both reading sections; neither boundary resets its progress.
+      const riverStart = reading
+        ? Math.max(aboutRest, reading.getBoundingClientRect().top + window.scrollY - viewport * 1.8)
+        : undefined;
       return {
         workStart: 0,
         workEnd: 0,
         descentEnd: 0,
         about: aboutRest,
-        aboutLeave: about ? Math.min(contact, bioLeaveScroll(about, viewport)) : aboutRest,
+        aboutLeave: riverStart ?? aboutLeave,
         contact,
+        riverStart,
+        riverEnd: reading ? Math.max((riverStart ?? aboutRest) + 1, riverEnd) : undefined,
       };
     };
 
@@ -156,14 +172,114 @@ export function SceneCanvas({ onStats, workMarks }: SceneCanvasProps) {
      * at the lake, where the projects rise out of the water; otherwise the page's scroll.
      */
     const journeyOffset = () => (view?.kind === "work" ? 0 : window.scrollY);
-    const followPage = () => environment?.setScroll(journeyOffset());
-
+    const memoryKey = "marzia-saidi:about-river-progress";
+    let measuredStops: JourneyStops | null = null;
+    let lastRiverProgress: number | null = null;
+    let measuredWidth = window.innerWidth;
+    let measuredHeight = stableViewportHeight();
+    let restoringProgress: number | null = null;
+    let restoreUntil = 0;
+    let restoringAnchor = ["#in-short", "#willow-river"].includes(window.location.hash);
+    if (window.location.hash === "#willow-river") {
+      window.history.replaceState(
+        window.history.state,
+        "",
+        window.location.pathname + window.location.search + "#in-short",
+      );
+    }
+    try {
+      const navigation = performance.getEntriesByType("navigation")[0] as
+        PerformanceNavigationTiming | undefined;
+      if (navigation?.type === "reload" || navigation?.type === "back_forward") {
+        const saved = window.sessionStorage.getItem(memoryKey);
+        if (saved !== null && Number.isFinite(Number(saved))) {
+          restoringProgress = Math.min(1, Math.max(0, Number(saved)));
+          restoringAnchor = false;
+        }
+      }
+    } catch {
+      /* Native restoration remains available when storage is blocked. */
+    }
+    const originalRestoration = window.history.scrollRestoration;
+    if (restoringProgress !== null) window.history.scrollRestoration = "manual";
+    let restorationStarted = false;
+    const readProgress = (scroll: number, stops: JourneyStops | null) => {
+      if (
+        !stops ||
+        stops.riverStart === undefined ||
+        stops.riverEnd === undefined ||
+        scroll < stops.riverStart ||
+        scroll > stops.riverEnd
+      )
+        return null;
+      return Math.min(
+        1,
+        Math.max(0, (scroll - stops.riverStart) / Math.max(1, stops.riverEnd - stops.riverStart)),
+      );
+    };
+    const followPage = () => {
+      environment?.setScroll(journeyOffset());
+      if (window.innerWidth === measuredWidth && stableViewportHeight() === measuredHeight) {
+        lastRiverProgress = readProgress(journeyOffset(), measuredStops);
+      }
+    };
+    const releaseRestoration = () => {
+      restoringProgress = null;
+      restoringAnchor = false;
+      restoreUntil = 0;
+    };
+    const saveProgress = () => {
+      try {
+        if (lastRiverProgress !== null && window.location.pathname === "/about")
+          window.sessionStorage.setItem(memoryKey, String(lastRiverProgress));
+        else window.sessionStorage.removeItem(memoryKey);
+      } catch {
+        /* Optional reload memory. */
+      }
+    };
     const syncJourney = () => {
-      environment?.setJourneyStops(measureStops());
+      const next = measureStops();
+      const resized =
+        window.innerWidth !== measuredWidth || stableViewportHeight() !== measuredHeight;
+      if (!restorationStarted && environment) {
+        restorationStarted = true;
+        restoreUntil = performance.now() + 2500;
+      }
+      if (resized && lastRiverProgress !== null) {
+        restoringProgress = lastRiverProgress;
+        restoreUntil = performance.now() + 800;
+      }
+      measuredWidth = window.innerWidth;
+      measuredHeight = stableViewportHeight();
+      measuredStops = next;
+      environment?.setJourneyStops(next);
+      if (
+        performance.now() < restoreUntil &&
+        next.riverStart !== undefined &&
+        next.riverEnd !== undefined
+      ) {
+        const anchor = document.querySelector<HTMLElement>("[data-river-reading]");
+        const desired =
+          restoringAnchor && anchor
+            ? anchor.getBoundingClientRect().top + window.scrollY - 70
+            : restoringProgress !== null
+              ? next.riverStart + restoringProgress * (next.riverEnd - next.riverStart)
+              : null;
+        if (desired !== null) {
+          window.scrollTo({ top: desired, behavior: "instant" });
+          environment?.cutTo(desired);
+        }
+      }
       followPage();
     };
+    window.addEventListener("pagehide", saveProgress);
+    window.addEventListener("beforeunload", saveProgress);
+    window.addEventListener("wheel", releaseRestoration, { passive: true });
+    window.addEventListener("touchstart", releaseRestoration, { passive: true });
+    window.addEventListener("keydown", releaseRestoration);
 
     const handleScroll = () => {
+      if (performance.now() > restoreUntil) releaseRestoration();
       if (view?.kind !== "work") followPage();
       scheduleObstacleSync();
     };
@@ -198,7 +314,8 @@ export function SceneCanvas({ onStats, workMarks }: SceneCanvasProps) {
         }
       });
       environment?.setSection(best);
-      if (document.hidden || bestVisible === 0) environment?.stop();
+      // Keep the continuous camera journey alive between DOM sections.
+      if (document.hidden) environment?.stop();
       else environment?.start();
     };
 
@@ -365,7 +482,13 @@ export function SceneCanvas({ onStats, workMarks }: SceneCanvasProps) {
         cancelAnimationFrame(obstacleFrame);
       }
 
+      window.history.scrollRestoration = originalRestoration;
       window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("pagehide", saveProgress);
+      window.removeEventListener("beforeunload", saveProgress);
+      window.removeEventListener("wheel", releaseRestoration);
+      window.removeEventListener("touchstart", releaseRestoration);
+      window.removeEventListener("keydown", releaseRestoration);
       document.removeEventListener("visibilitychange", handleVisibility);
       reducedMotionQuery.removeEventListener("change", scheduleObstacleSync);
 

@@ -1,17 +1,12 @@
+import { createLunarMoon } from "./lunarMoon";
 import {
-  AdditiveBlending,
   Box3,
-  CanvasTexture,
-  Color,
   DirectionalLight,
   Group,
   Mesh,
   MeshStandardMaterial,
   PointLight,
   Raycaster,
-  SRGBColorSpace,
-  Sprite,
-  SpriteMaterial,
   Vector3,
   type Material,
   type Object3D,
@@ -106,41 +101,6 @@ function normalise(model: Object3D, uniform: boolean): Vector3 | null {
   return new Vector3(size.x / size.y, 1, size.z / size.y);
 }
 
-/**
- * The moon: a hard-edged bright disc in a halo that falls off slowly, so the
- * sky round it reads as lit air rather than as a bulb.
- */
-function moonTexture(core: Color, halo: Color): CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  const size = 256;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const context = canvas.getContext("2d");
-  if (!context) return null;
-  const c = size / 2;
-  const rgb = (color: Color, alpha: number) =>
-    `rgba(${Math.round(color.r * 255)},${Math.round(color.g * 255)},${Math.round(color.b * 255)},${alpha})`;
-  const glow = context.createRadialGradient(c, c, 0, c, c, c);
-  glow.addColorStop(0, rgb(halo, 0.55));
-  glow.addColorStop(0.07, rgb(halo, 0.34));
-  glow.addColorStop(0.2, rgb(halo, 0.12));
-  glow.addColorStop(0.5, rgb(halo, 0.035));
-  glow.addColorStop(1, rgb(halo, 0));
-  context.fillStyle = glow;
-  context.fillRect(0, 0, size, size);
-  const disc = context.createRadialGradient(c, c, 0, c, c, size * 0.028);
-  disc.addColorStop(0, rgb(core, 1));
-  disc.addColorStop(0.8, rgb(core, 0.95));
-  disc.addColorStop(1, rgb(core, 0));
-  context.fillStyle = disc;
-  context.beginPath();
-  context.arc(c, c, size * 0.028, 0, Math.PI * 2);
-  context.fill();
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
-}
-
 export function createHeroLandscape(
   scene: Scene,
   config: HeroLandscapeConfig,
@@ -189,19 +149,8 @@ export function createHeroLandscape(
   moon.target = root;
   root.add(moon);
 
-  const moonMap = moonTexture(new Color(config.moon.color), new Color(config.moon.haloColor));
-  const moonMaterial = new SpriteMaterial({
-    map: moonMap,
-    color: new Color(1, 1, 1).multiplyScalar(config.moon.intensity),
-    blending: AdditiveBlending,
-    transparent: true,
-    depthWrite: false,
-    fog: false,
-  });
-  const moonDisc = new Sprite(moonMaterial);
-  moonDisc.scale.setScalar(config.moon.size);
-  // Drawn before the mist and horizon glow, so the air in front veils it.
-  moonDisc.renderOrder = 0;
+  const lunarMoon = createLunarMoon(config.moon);
+  const moonDisc = lunarMoon.group;
   root.add(moonDisc);
 
   const robotLight = new PointLight(config.robotLight.color, 0, 1, 2);
@@ -296,8 +245,7 @@ export function createHeroLandscape(
     robot.visible = ready.robot && ready.perch && nearPresence > 0.002;
     robotLight.intensity = config.robotLight.intensity * nearPresence;
     moon.intensity = config.moonlight.intensity * moonlightPresence;
-    moonMaterial.opacity = moonPresence;
-    moonDisc.visible = moonPresence > 0.002;
+    lunarMoon.setPresence(moonPresence);
   };
 
   // --------------------------------------------------------------------- loading
@@ -430,9 +378,8 @@ export function createHeroLandscape(
     destroy: () => {
       destroyed = true;
       flank.clear();
+      lunarMoon.destroy();
       disposeModel(root);
-      moonMap?.dispose();
-      moonMaterial.dispose();
       scene.remove(root);
       root.clear();
     },

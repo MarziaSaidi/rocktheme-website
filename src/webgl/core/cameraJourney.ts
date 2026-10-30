@@ -1,3 +1,4 @@
+import { sampleAboutRiverJourney, type AboutRiverJourney } from "./aboutRiverJourney";
 import { CatmullRomCurve3, Vector3 } from "three";
 
 import type { SectionId } from "@/config/sections";
@@ -53,8 +54,11 @@ export type JourneyStops = Readonly<{
   about: number;
   /** The camera sets off from the bio for Contact (defaults to `about`). */
   aboutLeave?: number;
-  /** End of the page: Contact. */
+  /** Contact rests here, before an optional final landscape. */
   contact: number;
+  /** Continuous river route from the previous About section through Contact. */
+  riverStart?: number;
+  riverEnd?: number;
 }>;
 
 export type JourneyRests = Readonly<{
@@ -70,6 +74,7 @@ export type JourneyWaypoints = Readonly<{
 }>;
 
 export type JourneyInput = Readonly<{
+  river?: AboutRiverJourney;
   scroll: number;
   stops: JourneyStops;
   /** Hero to the first stone's settle. The last keyframe is that settle. */
@@ -363,6 +368,19 @@ export function nearestRest(
  */
 export function evaluateJourney(input: JourneyInput, out: CameraPose): JourneyState {
   const { scroll, stops, arrival, rests, waypoints, stations, departures, shots } = input;
+  if (
+    input.river &&
+    stops.riverStart !== undefined &&
+    stops.riverEnd !== undefined &&
+    scroll >= stops.riverStart
+  ) {
+    const range = Math.max(1, stops.riverEnd - stops.riverStart);
+    const p = Math.max(0, (scroll - stops.riverStart) / range);
+    // Continue the same glide until Contact is fully in view.
+    const footerProgress = Math.max(1, (stops.contact - stops.riverStart) / range);
+    sampleAboutRiverJourney(p, { ...input.river, footerProgress }, out);
+    return { from: "about", to: "footer", blend: clamp01(p), arrival: null, revealed: 0 };
+  }
 
   // -------------------------------------------- hero → the bio, one shot
   if (shots?.fromHero && shots.fromHero.length > 1) {
