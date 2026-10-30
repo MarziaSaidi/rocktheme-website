@@ -15,8 +15,10 @@ type Passage = (typeof siteContent.statement.passages)[number];
  * The title as words the dust can land on. A line break in the content is a
  * real one; the title still reads, selects and copies as one sentence.
  */
-function titleWords({ title, accent }: Passage) {
-  return title.split("\n").map((line, row) => (
+function titleWords(passage: Passage) {
+  const accent = "accent" in passage ? passage.accent : "";
+  const accentLine = "accentLine" in passage ? passage.accentLine : -1;
+  return passage.title.split("\n").map((line, row) => (
     <Fragment key={row}>
       {row > 0 ? " " : null}
       <span className={styles.titleLine}>
@@ -25,7 +27,11 @@ function titleWords({ title, accent }: Passage) {
             <span
               className={styles.word}
               data-title-word=""
-              data-accent={accent && word.replace(/[.,;:!?’']+$/u, "") === accent ? "" : undefined}
+              data-accent={
+                row === accentLine || (accent && word.replace(/[.,;:!?’']+$/u, "") === accent)
+                  ? ""
+                  : undefined
+              }
             >
               {word}
             </span>
@@ -37,12 +43,26 @@ function titleWords({ title, accent }: Passage) {
   ));
 }
 
+/** "How I made this", and a dash for each of its three steps with this one lit. */
+function StepsLabel({ step }: { step: number }) {
+  return (
+    <p className={styles.steps} aria-hidden="true">
+      {siteContent.statement.stepsLabel}
+      <span className={styles.dashes}>
+        {[1, 2, 3].map((dash) => (
+          <span key={dash} className={styles.dash} data-on={dash <= step ? "" : undefined} />
+        ))}
+      </span>
+    </p>
+  );
+}
+
 /**
  * Personal statement.
  *
- * Three passages take turns beside the unchanged rift. Language briefly
- * resembles matter, becomes readable HTML, then leaves grains falling to water.
- * Without motion, all three passages stack in normal document order.
+ * Five beats take turns beside the mountain: the name, how it was made
+ * (drawn, built, lit, played on the mountain itself by RenderPasses), and
+ * the way in. Without motion, all five stack in normal document order.
  */
 export function Statement() {
   const { statement } = siteContent;
@@ -64,14 +84,12 @@ export function Statement() {
                   className={styles.passage}
                   data-bio-passage
                   data-moment={passage.moment}
+                  data-step={"step" in passage ? passage.step : undefined}
                 >
+                  {"step" in passage ? <StepsLabel step={passage.step} /> : null}
                   <Title id={index === 0 ? "about-title" : undefined} className={styles.title}>
                     {titleWords(passage)}
                   </Title>
-                  <div data-bio-copy>
-                    {passage.body ? <p className={styles.body}>{passage.body}</p> : null}
-                    {passage.aside ? <p className={styles.aside}>{passage.aside}</p> : null}
-                  </div>
                 </article>
               );
             })}

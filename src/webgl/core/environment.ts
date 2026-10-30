@@ -10,7 +10,6 @@ import {
   PerspectiveCamera,
   Quaternion,
   Scene,
-  ShaderMaterial,
   Vector3,
   WebGLRenderer,
 } from "three";
@@ -33,7 +32,8 @@ import { createHeroLandscape, type HeroLandscape } from "../modules/heroLandscap
 import { createWorkLogos, type WorkLogos } from "../modules/workLogos";
 import type { Wordmark } from "@/content/projects/wordmarks";
 import { createRift, type Rift } from "../modules/rift";
-import { createRenderPasses, screenPoint } from "../modules/renderPasses";
+import { createRenderPasses } from "../modules/renderPasses";
+import { applyBioShot } from "./bioShot";
 import { isLit, publishPassInfo, readPassInput } from "../renderPassChannel";
 import { createPortalRain } from "../modules/portalRain";
 import { createBioDust } from "../modules/bioDust";
@@ -721,6 +721,10 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       pose.target.y += Math.sin(elapsed * 0.095 + 0.4) * idle * 0.5;
     }
 
+    // The bio's story is directed: a small move for each of its beats.
+    const story = readPassInput().view.shot;
+    if (story !== null && !riverHeld && !options.reducedMotion) applyBioShot(pose, story);
+
     if (entryAge >= 0 && !riverHeld) {
       // Ease-out: leaves at speed, as the doorway camera was moving, and stops.
       const remaining = Math.pow(1 - Math.min(1, entryAge / ENTRY_SETTLE_SECONDS), 3);
@@ -1082,15 +1086,12 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     const passInput = readPassInput();
     if (passInput.prepare) passes.prepare();
 
-    const drawLit = () => {
-      renderer.render(worldScene, view);
-      renderer.clearDepth();
-      // Once the camera is on its way through, the drifting particles stay behind.
-      if (rift.departure() < 0.3) renderer.render(particles.scene, particles.camera);
-    };
     renderer.clear();
-    if (isLit(passInput.view)) drawLit();
-    else passes.draw(renderer, view, passInput.view, drawLit);
+    renderer.render(worldScene, view);
+    if (!isLit(passInput.view)) passes.draw(renderer, view, passInput.view.made);
+    renderer.clearDepth();
+    // Once the camera is on its way through, the drifting particles stay behind.
+    if (rift.departure() < 0.3) renderer.render(particles.scene, particles.camera);
     chapterLights.forEach(([light, intensity]) => {
       light.intensity = intensity;
     });
@@ -1098,16 +1099,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     totalDrawCalls = renderer.info.render.calls;
 
     if (passInput.prepare) {
-      publishPassInfo({
-        ready: passes.ready(),
-        riftPeak: screenPoint(passes.rock(), view, width, height, [0, 1.2, 0]),
-        portal: screenPoint(passes.portal(), view, width, height),
-        riftPoints: passes.points(),
-        triangles: passes.triangles(),
-        drawCalls: totalDrawCalls,
-        camera: { x: view.position.x, y: view.position.y, z: view.position.z, fov: view.fov },
-        waterShader: (floor.mesh.material as ShaderMaterial).fragmentShader,
-      });
+      publishPassInfo({ ready: passes.ready() });
     }
   };
 

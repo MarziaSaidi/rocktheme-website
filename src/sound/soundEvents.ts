@@ -21,8 +21,11 @@ export const SOUND_EVENTS = [
   "project:inactive",
   /** The statement's words have begun to light. */
   "statement:read",
-  /** The bio's world has moved to another render pass (drawn, built, lit). */
-  "statement:pass",
+  /** One step of the making has begun: the pen, the print, the light, the way in. */
+  "statement:draw",
+  "statement:build",
+  "statement:light",
+  "statement:inside",
   /** A case study is being opened. */
   "project:open",
   /** The contact plane or email link was activated. */

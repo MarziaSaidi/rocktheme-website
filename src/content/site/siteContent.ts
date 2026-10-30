@@ -79,32 +79,27 @@ export const siteContent = {
     ],
   },
   statement: {
-    /** Three connected thoughts; line breaks belong to the editorial composition. */
+    /**
+     * Five beats, one idea each. Line breaks belong to the editorial
+     * composition; `accent` is a word lit in moonlight, `accentLine` a whole
+     * line. `step` marks the three beats of "How I made this".
+     */
     passages: [
       {
-        moment: "thought",
-        title: "I have a habit of\nturning questions\ninto things.",
-        body: "",
-        aside: "",
-        accent: "",
-      },
-      {
-        moment: "possibilities",
-        title:
-          "Sometimes it's a prototype.\nSometimes it's a product.\nSometimes it's an entire world you can explore.",
-        body: "",
-        aside: "",
-        accent: "",
-      },
-      {
-        moment: "person",
+        moment: "hello",
         title: "I’m Marzia.\nI make ideas real.",
-        body: "I studied computer science, but I've always been drawn to the space where design meets engineering.",
-        aside: "",
-        /** One word of the title, lit in moonlight once it lands. */
-        accent: "real",
+        accentLine: 1,
+      },
+      { moment: "draw", step: 1, title: "First, I draw it.", accent: "draw" },
+      { moment: "build", step: 2, title: "Then I build it.", accent: "build" },
+      { moment: "light", step: 3, title: "Then I light it.", accent: "light" },
+      {
+        moment: "inside",
+        title: "Now it’s real.\nStep inside.",
+        accentLine: 1,
       },
     ],
+    stepsLabel: "How I made this",
   },
   contact: {
     displayLines: ["Let’s create", "the unexpected."],
