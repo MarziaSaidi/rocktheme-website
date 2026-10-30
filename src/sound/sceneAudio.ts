@@ -357,7 +357,17 @@ export function createSceneAudio(context: AudioContext, output: AudioNode) {
         void play("mainClick");
       } else if (event === "contact:open") void play("socialClick", { rate: randomRate() });
       else if (event === "statement:read") void play("tagline", { limit: 2 });
-      else if (event === "statement:pass") void play("tagline", { limit: 1, volume: 0.6 });
+      // Each step of the making has its own voice, from the site's own sounds:
+      // a light, high pen; a low machine for the print; a cold, slow light;
+      // and the portal's breath for the way in.
+      else if (event === "statement:draw")
+        void play("tagline", { limit: 1, rate: 1.26, volume: 0.5 });
+      else if (event === "statement:build")
+        void play("activate", { limit: 1, rate: 0.84, volume: 0.55 });
+      else if (event === "statement:light")
+        void play("tagline", { limit: 1, rate: 0.75, volume: 0.6 });
+      else if (event === "statement:inside")
+        void play("prespawn", { limit: 1, rate: 0.89, volume: 0.6 });
       // Entry already plays its dedicated recording at the sound-on gesture.
     },
     setReading: (value: boolean) => {

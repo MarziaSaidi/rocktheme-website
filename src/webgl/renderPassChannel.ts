@@ -1,28 +1,26 @@
 /**
  * The bio's render passes: the link between the page and the scene.
  *
- * While "Sometimes it's a prototype / a product / an entire world" is on
- * screen, the rift is shown the way it was made: drawn (its edges as lines),
- * built (its surfaces as the computer reads them), then lit. A seam sweeps
- * between two passes, and the visitor can hover a word to see its pass.
+ * While "First, I draw it / Then I build it / Then I light it" is told, the
+ * mountain is shown the way it was made, in place: a pen draws it down from
+ * the peak, it is printed as a hologram from the water up, then moonlight
+ * sweeps across from the moon's side and it is real again. One point of
+ * light, the maker's, carries all of it and finally goes into the rift.
  *
- * Page → scene: which pass sits each side of the seam, where the seam is,
- * whether it runs across or down, and whether to start preparing the passes.
- * Scene → page: what the annotations point at and count.
+ * Page → scene: how far through the making it is, and whether to start
+ * preparing the passes. Scene → page: whether the passes are ready.
  */
-export type RenderPass = "sketch" | "engine" | "light";
 
-export type PassView = Readonly<{
-  /** The pass before the seam (left, or top on a phone). */
-  first: RenderPass;
-  /** The pass after the seam. */
-  second: RenderPass;
-  /** The seam, 0 to 1 across (or down) the screen. */
-  split: number;
-  vertical: boolean;
-}>;
+/**
+ * `made` is how far through the making, 0 to 4: 0 to 1 the pen draws, 1 to
+ * 2 the hologram is printed, 2 to 3 the light sweeps, 3 to 4 the maker's
+ * light goes into the rift. 0 and 4 are both the plain lit world.
+ * `shot` is the story's progress for the camera (see bioShot), null when
+ * the story is not running.
+ */
+export type PassView = Readonly<{ made: number; shot: number | null }>;
 
-const LIT: PassView = { first: "light", second: "light", split: 1, vertical: false };
+const LIT: PassView = { made: 0, shot: null };
 let view: PassView = LIT;
 let prepare = false;
 
@@ -30,7 +28,7 @@ export function setPassView(next: PassView | null) {
   view = next ?? LIT;
 }
 
-/** The bio is near: build the passes a little each frame so the first sweep never stalls. */
+/** The bio is near: build the passes a little each frame so the first reveal never stalls. */
 export function preparePasses(next: boolean) {
   prepare = next;
 }
@@ -39,20 +37,11 @@ export function readPassInput() {
   return { view, prepare };
 }
 
-export const isLit = (pass: PassView) => pass.first === "light" && pass.second === "light";
+export const isLit = (pass: PassView) => pass.made <= 0 || pass.made >= 4;
 
 export type PassInfo = Readonly<{
   /** The passes are built and can be drawn. */
   ready: boolean;
-  /** Screen points, in CSS pixels, the annotations lead to; null while off screen. */
-  riftPeak: { x: number; y: number } | null;
-  portal: { x: number; y: number } | null;
-  riftPoints: number;
-  triangles: number;
-  drawCalls: number;
-  camera: { x: number; y: number; z: number; fov: number };
-  /** The water's own fragment shader, as the scene is running it. */
-  waterShader: string;
 }>;
 
 let info: PassInfo | null = null;

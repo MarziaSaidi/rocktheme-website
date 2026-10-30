@@ -1,19 +1,21 @@
 /**
  * How much scroll each beat of the bio gets.
  *
- * The story's progress (0 to 1) is not spread evenly over its height: every
- * beat gets a planned length, in screens, so nothing drags. Passage one reads
- * in a screen, each of the three render passes gets about a screen, the
- * pause before the name half a screen, and the name the rest.
+ * Five beats, one idea each: the name, then draw, build and light, then the
+ * way in. Every beat gets a planned length, in screens, so nothing drags:
+ * the name reads in just under a screen, each step of the making gets most
+ * of one (the change in the first half, a hold to look at it in the second),
+ * and the way in the rest.
  *
- * BioStory turns its passages on this progress and RenderPasses places its
- * stops on it, so the two can never drift apart.
+ * BioStory turns its passages on this progress and RenderPasses places the
+ * making on it, so the two can never drift apart.
  */
 
 /** Screens of scroll into the pinned story… */
-const SCREENS = [0, 1.0, 2.0, 3.0, 4.0, 4.5, 5.5] as const;
-/** …and the story progress reached at each. */
-const PROGRESS = [0, 0.32, 0.455, 0.555, 0.655, 0.67, 1] as const;
+const SCREENS = [0, 0.9, 1.75, 2.6, 3.45, 4.2] as const;
+/** …and the story progress reached at each: where each beat starts and ends. */
+export const BEATS = [0, 0.2, 0.4, 0.6, 0.8, 1] as const;
+const PROGRESS = BEATS;
 
 /** The story's height in viewport heights: its scroll plus the pinned screen. */
 export const STORY_SCREENS = SCREENS[SCREENS.length - 1]! + 1;

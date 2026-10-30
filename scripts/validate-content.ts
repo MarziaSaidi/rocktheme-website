@@ -511,10 +511,8 @@ function validateSiteContent(): void {
   siteContent.statement.passages.forEach((passage, index) => {
     const location = `site.statement.passages[${index}]`;
     validateRequiredString(passage.title, `${location}.title`);
-    if (passage.moment === "person") {
-      validateRequiredString(passage.body, `${location}.body`);
-    }
   });
+  validateRequiredString(siteContent.statement.stepsLabel, "site.statement.stepsLabel");
 
   validateStringArray(siteContent.contact.displayLines, "site.contact.displayLines");
   validateRequiredString(siteContent.contact.accessibleHeading, "site.contact.accessibleHeading");

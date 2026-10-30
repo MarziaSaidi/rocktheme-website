@@ -3,26 +3,22 @@
 import { useEffect } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SplitText } from "gsap/SplitText";
 
 import { emitSoundEvent } from "@/sound/soundEvents";
 
 import { createBioHandoff, type HandoffWord, type TitleSignature } from "./bioHandoff";
-import { storyProgress } from "./bioPacing";
+import { BEATS, storyProgress } from "./bioPacing";
 
 /** Where in the story each passage takes over, in story progress (see bioPacing). */
-const TURNS = [0.32, 0.67] as const;
-/** Of a passage's stretch of scroll, where the reading light starts and how long it takes. */
-const READING = { from: 0.04, span: 0.62 } as const;
+const TURNS = BEATS.slice(1, -1);
+/** The last beat invites the visitor in: the rift shows its press-and-hold cue. */
+const INVITE = BEATS.length - 2;
 /** Slack, as a share of the viewport, in deciding that the sticky stage is pinned. */
 const PINNED = 0.02;
 
 type Passage = {
   element: HTMLElement;
-  copy: HTMLElement;
   words: HandoffWord[];
-  splits: SplitText[];
-  sweep: string | null;
 };
 
 /**
@@ -30,16 +26,19 @@ type Passage = {
  * the reading light; time plays each hand-off, so a quick flick never leaves
  * lines half-way. The outgoing title disappears before the next arrival starts.
  *
- * Leaving, the quiet text goes first (aside, then body) and the title
- * crumbles into the water last. Arriving, the title streams out of the
- * rift and the copy rises after it. Scrolling back up rewinds: lines leave
- * downwards and arrive from above, and the dust takes the rift's other lane.
+ * Leaving, the title crumbles into the water. Arriving, it streams out of
+ * the rift. Scrolling back up rewinds, and the dust takes the rift's other
+ * lane. The story's beat is written on it as data-beat for the CSS.
+ *
+ * Between the three steps of "How I made this" only the words that change
+ * are printed anew; the words the lines share slide to their new places, so
+ * the line reads as one sentence with a changing verb.
  */
 export function BioStory() {
   useEffect(() => {
     const story = document.querySelector<HTMLElement>("[data-bio-story]");
     if (!story) return;
-    gsap.registerPlugin(ScrollTrigger, SplitText);
+    gsap.registerPlugin(ScrollTrigger);
     const media = gsap.matchMedia();
     let disposed = false;
 
@@ -63,43 +62,14 @@ export function BioStory() {
 
         const passages: Passage[] = [
           ...story.querySelectorAll<HTMLElement>("[data-bio-passage]"),
-        ].map((element) => {
-          const copy = element.querySelector<HTMLElement>("[data-bio-copy]")!;
-          const terms = new Set((element.dataset.emphasis ?? "").split(" ").filter(Boolean));
-          const sweep = element.dataset.sweep ?? null;
-          const index = () => {
-            const words = [...copy.querySelectorAll<HTMLElement>(".bio-word")];
-            copy.style.setProperty("--count", String(words.length));
-            words.forEach((word, i) => {
-              word.style.setProperty("--i", String(i));
-              const bare = (word.textContent ?? "").replace(/[.,;:!?’']+$/u, "");
-              if (terms.has(bare)) word.dataset.term = "";
-              if (bare === sweep) word.dataset.sweep = "";
-            });
-          };
-          const splits = [...copy.querySelectorAll<HTMLElement>("p")].map((paragraph) =>
-            SplitText.create(paragraph, {
-              type: "lines,words",
-              mask: "lines",
-              linesClass: "bio-line",
-              wordsClass: "bio-word",
-              autoSplit: true,
-              // A new width re-splits; the light's indices must follow the new words.
-              onSplit: () => requestAnimationFrame(index),
-            }),
-          );
-          index();
-          const words = [...element.querySelectorAll<HTMLElement>("[data-title-word]")].map(
-            (word) => ({
-              element: word,
-              signature: word.dataset.signature as TitleSignature | undefined,
-            }),
-          );
-          return { element, copy, words, splits, sweep };
-        });
-        const linesOf = (passage: Passage) => passage.splits.flatMap((split) => split.lines);
+        ].map((element) => ({
+          element,
+          words: [...element.querySelectorAll<HTMLElement>("[data-title-word]")].map((word) => ({
+            element: word,
+            signature: word.dataset.signature as TitleSignature | undefined,
+          })),
+        }));
         passages.forEach((passage) => {
-          gsap.set(linesOf(passage), { yPercent: 105, opacity: 0 });
           for (const { element } of passage.words) {
             element.dataset.dust = "in";
             element.style.setProperty("--dust", "0");
@@ -127,31 +97,10 @@ export function BioStory() {
           });
         };
 
-        const sweepWhenRead = (passage: Passage) => {
-          if (!passage.sweep) return;
-          const read = parseFloat(passage.copy.style.getPropertyValue("--read") || "0");
-          const count = passage.copy.querySelectorAll(".bio-word").length;
-          passage.copy.querySelectorAll<HTMLElement>(".bio-word[data-sweep]").forEach((word) => {
-            if (word.dataset.swept !== undefined) return;
-            const i = parseFloat(word.style.getPropertyValue("--i"));
-            if ((read * (count + 7) - i) / 2.5 < 1) return;
-            word.dataset.swept = "";
-            word.dataset.sweeping = "";
-            word.addEventListener("animationend", () => delete word.dataset.sweeping, {
-              once: true,
-            });
-          });
-        };
-
         const leave = (passage: Passage, direction: 1 | -1, onGone: () => void) => {
           delete passage.element.dataset.keep;
           handoff.cancel(passage);
-          const [body, aside] = passage.splits;
-          gsap.killTweensOf(linesOf(passage));
           gsap.killTweensOf(passage.words.map((word) => word.element));
-          const out = { yPercent: -105 * direction, opacity: 0, duration: 0.42, ease: "power2.in" };
-          gsap.to(aside?.lines ?? [], { ...out, stagger: 0.03 });
-          gsap.to(body?.lines ?? [], { ...out, stagger: 0.03, delay: 0.05 });
           const hide = () => {
             if (passage.element.dataset.keep === undefined) {
               delete passage.element.dataset.on;
@@ -159,12 +108,12 @@ export function BioStory() {
             }
           };
           const flew = handoff.crumble(passage, passage.words, {
-            start: clock() + 0.1,
+            start: clock(),
             direction,
             onDone: hide,
           });
           if (!flew) {
-            fillInPlace(passage, "out", 0.1);
+            fillInPlace(passage, "out", 0);
             gsap.delayedCall(0.9, hide);
           }
         };
@@ -172,37 +121,59 @@ export function BioStory() {
         const arrive = (passage: Passage, direction: 1 | -1, delay: number) => {
           passage.element.dataset.keep = "";
           handoff.cancel(passage);
-          const [body, aside] = passage.splits;
-          const lines = linesOf(passage);
-          gsap.killTweensOf(lines);
           gsap.killTweensOf(passage.words.map((word) => word.element));
-          gsap.set(lines, { yPercent: 105 * direction, opacity: 0 });
-          passage.copy.querySelectorAll<HTMLElement>("[data-swept]").forEach((word) => {
-            delete word.dataset.swept;
-            delete word.dataset.sweeping;
-          });
           gsap.delayedCall(delay, () => {
             if (passage.element.dataset.keep !== undefined) passage.element.dataset.on = "";
             emitSoundEvent("statement:read");
           });
           const flew = handoff.form(passage, passage.words, { start: clock() + delay, direction });
           if (!flew) fillInPlace(passage, "in", delay);
-          // The title first; the copy rises once the title can be read.
-          const rise = { yPercent: 0, opacity: 1, ease: "expo.out" };
-          gsap.to(body?.lines ?? [], {
-            ...rise,
-            duration: 0.95,
-            stagger: 0.07,
-            delay: delay + 1.0,
+        };
+
+        const isStep = (passage?: Passage) => passage?.element.dataset.step !== undefined;
+        const bare = (element: HTMLElement) => (element.textContent ?? "").trim();
+        /** One step's line becomes the next: shared words slide, the rest print in. */
+        const swap = (from: Passage, to: Passage) => {
+          handoff.cancel(from);
+          handoff.cancel(to);
+          const words = [...from.words, ...to.words].map((word) => word.element);
+          gsap.killTweensOf(words);
+          const before = from.words.map(({ element }) => element.getBoundingClientRect());
+          delete from.element.dataset.on;
+          delete from.element.dataset.keep;
+          for (const { element } of from.words) {
+            element.dataset.dust = "in";
+            element.style.setProperty("--dust", "0");
+            gsap.set(element, { x: 0 });
+          }
+          to.element.dataset.keep = "";
+          to.element.dataset.on = "";
+          let printed = 0;
+          to.words.forEach(({ element }, i) => {
+            const old = from.words[i];
+            if (old && bare(old.element) === bare(element)) {
+              delete element.dataset.dust;
+              element.style.setProperty("--dust", "1");
+              const dx = before[i]!.left - element.getBoundingClientRect().left;
+              gsap.fromTo(element, { x: dx }, { x: 0, duration: 0.7, ease: "expo.out" });
+            } else {
+              element.dataset.dust = "print";
+              gsap.fromTo(
+                element,
+                { "--dust": 0 },
+                {
+                  "--dust": 1,
+                  duration: 0.6,
+                  delay: 0.12 + printed++ * 0.08,
+                  ease: "power2.out",
+                  onComplete: () => {
+                    delete element.dataset.dust;
+                  },
+                },
+              );
+            }
           });
-          gsap.to(aside?.lines ?? [], {
-            ...rise,
-            duration: 0.9,
-            stagger: 0.06,
-            delay: delay + 1.18,
-          });
-          // Arriving with the passage already read (back up the page) still gets its light.
-          gsap.delayedCall(delay + 1.7, () => sweepWhenRead(passage));
+          emitSoundEvent("statement:read");
         };
 
         let active = -1;
@@ -219,7 +190,11 @@ export function BioStory() {
             displayed = passages[active];
             if (displayed) arrive(displayed, latestDirection, 0.05);
           };
-          if (displayed) {
+          const incoming = passages[active];
+          if (displayed && incoming && isStep(displayed) && isStep(incoming)) {
+            swap(displayed, incoming);
+            displayed = incoming;
+          } else if (displayed) {
             leaving = true;
             leave(displayed, direction, enterLatest);
           } else enterLatest();
@@ -233,17 +208,12 @@ export function BioStory() {
           // would ride up the page with the scroll, and one leaving after it
           // unpinned would be carried off before it had crumbled.
           const inScene = box.top <= viewport * PINNED && box.bottom >= viewport * (1 - PINNED);
-          const index = !inScene ? -1 : progress < TURNS[0] ? 0 : progress < TURNS[1] ? 1 : 2;
+          const turn = TURNS.findIndex((at) => progress < at);
+          const index = !inScene ? -1 : turn === -1 ? TURNS.length : turn;
+          if (index >= 0) story.dataset.beat = String(index);
+          else delete story.dataset.beat;
+          document.documentElement.toggleAttribute("data-rift-invite", index === INVITE);
           show(index, direction);
-          const passage = passages[index];
-          if (!passage) return;
-          const bounds = [0, ...TURNS, 1];
-          const from = bounds[index]!;
-          const to = bounds[index + 1]!;
-          const local = Math.min(1, Math.max(0, (progress - from) / (to - from)));
-          const read = Math.min(1, Math.max(0, (local - READING.from) / READING.span));
-          passage.copy.style.setProperty("--read", read.toFixed(4));
-          sweepWhenRead(passage);
         };
         trigger = ScrollTrigger.create({
           trigger: story,
@@ -262,11 +232,7 @@ export function BioStory() {
           gsap.ticker.remove(tick);
           handoff.destroy();
           passages.forEach((passage) => {
-            gsap.killTweensOf(linesOf(passage));
             gsap.killTweensOf(passage.words.map((word) => word.element));
-            passage.splits.forEach((split) => split.revert());
-            passage.copy.style.removeProperty("--read");
-            passage.copy.style.removeProperty("--count");
             delete passage.element.dataset.on;
             delete passage.element.dataset.keep;
             for (const { element } of passage.words) {
@@ -275,6 +241,8 @@ export function BioStory() {
               element.style.removeProperty("--dust");
             }
           });
+          delete story.dataset.beat;
+          document.documentElement.removeAttribute("data-rift-invite");
           delete story.dataset.motion;
         };
       });

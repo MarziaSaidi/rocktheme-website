@@ -42,62 +42,36 @@
   display: block;
   text-wrap: pretty;
 }
-.passage[data-moment="thought"] .titleLine:last-child {
-  margin-inline-start: 0.7em;
-}
-.passage[data-moment="possibilities"] {
-  margin-inline-start: clamp(1rem, 4vw, 4rem);
-  max-width: min(40vw, 36rem);
-}
-.passage[data-moment="possibilities"] .title {
-  font-size: clamp(2.75rem, 3.4vw, 3.1rem);
-}
-.passage[data-moment="possibilities"] .titleLine:not(:last-child) {
-  font-family: var(--font-body);
-  font-size: clamp(1.3rem, 1.8vw, 1.6rem);
-  letter-spacing: -0.025em;
-  line-height: 1.45;
-  margin-block-end: 0.45em;
-}
-.passage[data-moment="possibilities"] .titleLine:last-child {
-  margin-block-start: 0.5em;
-}
-.passage[data-moment="person"] {
-  max-width: min(43vw, 36rem);
-}
-.passage[data-moment="person"] .title {
-  font-size: clamp(1.65rem, 2.1vw, 2rem);
-  line-height: 1.3;
-  letter-spacing: -0.02em;
-  margin-block-end: 1.65rem;
-}
-.passage[data-moment="person"] .title {
-  font-size: clamp(2rem, 2.7vw, 2.55rem);
-  line-height: 1.2;
-}
-.passage[data-moment="person"] .titleLine:first-child {
-  font-size: clamp(2.8rem, 3.9vw, 3.6rem);
-  margin-block-end: 0.2em;
-}
 .word[data-accent] {
-  color: color-mix(in srgb, var(--color-text-moonlit) 70%, var(--color-text-primary));
+  color: color-mix(in srgb, var(--color-text-moonlit) 88%, var(--color-text-primary));
 }
-.body,
-.aside {
-  max-width: 46ch;
-  margin: 0;
-  font-size: clamp(1rem, 1.28vw, 1.15rem);
-  line-height: 1.6;
-  letter-spacing: -0.015em;
-  text-wrap: pretty;
-  color: var(--color-text-primary);
+/* "How I made this", with a dash per step: the only label in the story. */
+.steps {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  margin: 0 0 1.75rem;
+  font: 500 0.6875rem / 1 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
 }
-.aside {
-  margin-block-start: 1.15rem;
+.dashes {
+  display: flex;
+  gap: 0.375rem;
+}
+.dash {
+  width: 1.25rem;
+  height: 1px;
+  background: color-mix(in srgb, var(--color-text-secondary) 45%, transparent);
+  transition: background-color 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.dash[data-on] {
+  background: var(--color-text-moonlit);
 }
 .story[data-motion] {
   /* STORY_SCREENS in motion/bioPacing.ts: the beats' scroll plus the pinned screen. */
-  height: 650svh;
+  height: 520svh;
 }
 .story[data-motion] .stage {
   position: sticky;
@@ -116,6 +90,19 @@
   visibility: hidden;
 }
 .story[data-motion] .passage[data-on] {
+  visibility: visible;
+}
+/*
+ * The steps label stays put while the step titles hand over to each other:
+ * the three are drawn in the same place, and the one for the current beat
+ * shows even while its title is still forming.
+ */
+.story[data-motion] .steps {
+  visibility: hidden;
+}
+.story[data-beat="1"] .passage[data-moment="draw"] .steps,
+.story[data-beat="2"] .passage[data-moment="build"] .steps,
+.story[data-beat="3"] .passage[data-moment="light"] .steps {
   visibility: visible;
 }
 /* Original glyph masks: words become visible as their mountain grains land. */
@@ -152,9 +139,7 @@
   .section {
     padding-block: calc(var(--section-spacing) * 1.15 + 60svh) 60svh;
   }
-  .passage,
-  .passage[data-moment="possibilities"],
-  .passage[data-moment="person"] {
+  .passage {
     max-width: min(38rem, 78vw);
   }
   .story[data-motion] .stage {
@@ -165,37 +150,15 @@
   }
 }
 @media (max-width: 767px) {
-  .passage,
-  .passage[data-moment="possibilities"],
-  .passage[data-moment="person"] {
+  .passage {
     max-width: 100%;
-    margin-inline-start: 0;
   }
   .title {
-    font-size: clamp(2rem, 9.2vw, 2.7rem);
-    line-height: 1.15;
+    font-size: clamp(2rem, 9.6vw, 2.7rem);
+    line-height: 1.12;
   }
-  .passage[data-moment="possibilities"] .title {
-    font-size: clamp(1.9rem, 8.5vw, 2.55rem);
-  }
-  .passage[data-moment="possibilities"] .titleLine:not(:last-child) {
-    font-size: 1.08rem;
-  }
-  .passage[data-moment="person"] .title {
-    font-size: clamp(1.15rem, 4.8vw, 1.4rem);
-    line-height: 1.34;
-    margin-block-end: 1rem;
-  }
-  .passage[data-moment="person"] .titleLine:first-child {
-    font-size: 2rem;
-  }
-  .body,
-  .aside {
-    font-size: 1rem;
-    line-height: 1.5;
-  }
-  .aside {
-    margin-block-start: 0.8rem;
+  .steps {
+    margin-block-end: 1.1rem;
   }
   .story[data-motion] .inner {
     padding-block-start: max(5.5rem, 10svh);
