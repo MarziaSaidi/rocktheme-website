@@ -27,8 +27,10 @@ test("the route passes the crack before curving right without an intermediate st
     b = pose();
   sampleAboutRiverJourney(0, config, a);
   assert.ok(a.eye.distanceTo(new Vector3(...config.start.eye)) < 1e-9);
+  // Still facing the crack: the look has only begun to lead the turn.
   sampleAboutRiverJourney(0.12, config, a);
-  assert.ok(a.target.clone().sub(a.eye).z < 0.1);
+  const startLook = new Vector3(...config.start.target).sub(new Vector3(...config.start.eye));
+  assert.ok(a.target.clone().sub(a.eye).angleTo(startLook) < (5 * Math.PI) / 180);
   sampleAboutRiverJourney(0.3, config, a);
   assert.ok(a.eye.x > 18 && a.eye.z > 12);
   assert.ok(a.target.z > a.eye.z);
@@ -41,15 +43,33 @@ test("the route passes the crack before curving right without an intermediate st
 });
 test("In short retains the approved composition and Contact regains its original camera", () => {
   const result = pose();
-  sampleAboutRiverJourney(0.7, config, result);
+  // The middle of the push is the approved composition.
+  sampleAboutRiverJourney(0.635, config, result);
   assert.ok(result.eye.distanceTo(new Vector3(...toWorld(config.frame, [0, 5.5, 25]))) < 1e-9);
   assert.ok(result.target.distanceTo(new Vector3(...toWorld(config.frame, [0, 12, -30]))) < 1e-9);
-  assert.equal(result.fov, 43);
+  assert.ok(Math.abs(result.fov - 43) < 1e-9);
   sampleAboutRiverJourney(1, config, result);
   assert.ok(result.eye.distanceTo(new Vector3(...config.footer.eye)) < 1e-9);
   assert.ok(result.target.distanceTo(new Vector3(...config.footer.target)) < 1e-9);
   assert.equal(result.fov, 42);
   assert.equal(riverDeparturePresence(1), 1);
+});
+test("the look turns at an even rate under the comfort limit and the camera never parks before the settle", () => {
+  // About 1860 px of scroll carry the route on a 1440 x 900 desktop.
+  const perPx = 1 / 1860;
+  const route = { ...config, footerProgress: 1.43 };
+  const a = pose(),
+    b = pose();
+  let peakTurn = 0;
+  for (let i = 0; i < 1430; i++) {
+    const p = i / 1000;
+    sampleAboutRiverJourney(p, route, a);
+    sampleAboutRiverJourney(p + 0.001, route, b);
+    const turn = (a.target.clone().sub(a.eye).angleTo(b.target.clone().sub(b.eye)) * 180) / Math.PI;
+    peakTurn = Math.max(peakTurn, turn / (0.001 / perPx));
+    if (p > 0.05 && p < 0.71) assert.ok(a.eye.distanceTo(b.eye) > 1e-5, `parked at ${p}`);
+  }
+  assert.ok(peakTurn < 0.12, `peak turn ${peakTurn}°/px`);
 });
 test("reversing scroll retraces every stage", () => {
   const a = pose(),

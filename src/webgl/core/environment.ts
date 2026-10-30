@@ -1,4 +1,4 @@
-import { riverScenePresence } from "./aboutRiverJourney";
+import { riverHoldWeight, riverScenePresence } from "./aboutRiverJourney";
 import { emitSoundEvent } from "../../sound/soundEvents";
 import { subscribeExperienceEntry } from "../entryChannel";
 import {
@@ -706,6 +706,15 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
      */
     if (!riverHeld && !options.reducedMotion && state.arrival !== null) {
       const idle = Math.max(0, 1 - shownScroll / 160) * IDLE_DRIFT;
+      pose.eye.x += Math.sin(elapsed * 0.11) * idle;
+      pose.eye.y += Math.sin(elapsed * 0.083 + 1.3) * idle * 0.6;
+      pose.target.x += Math.sin(elapsed * 0.07 + 2.1) * idle;
+      pose.target.y += Math.sin(elapsed * 0.095 + 0.4) * idle * 0.5;
+    }
+    // The same breath while "In short" is read beside the willows, so the
+    // push settles into a held camera rather than a frozen render.
+    if (riverHeld && !options.reducedMotion) {
+      const idle = riverHoldWeight(riverProgress) * IDLE_DRIFT;
       pose.eye.x += Math.sin(elapsed * 0.11) * idle;
       pose.eye.y += Math.sin(elapsed * 0.083 + 1.3) * idle * 0.6;
       pose.target.x += Math.sin(elapsed * 0.07 + 2.1) * idle;
