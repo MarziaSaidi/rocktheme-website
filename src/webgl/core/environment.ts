@@ -1,4 +1,4 @@
-import { riverHoldWeight, riverScenePresence } from "./aboutRiverJourney";
+import { riverHoldWeight, riverProgressAt, riverScenePresence } from "./aboutRiverJourney";
 import { emitSoundEvent } from "../../sound/soundEvents";
 import { subscribeExperienceEntry } from "../entryChannel";
 import {
@@ -69,6 +69,7 @@ import { workStretchesFor } from "../workJourney";
 import {
   evaluateJourney,
   nearestRest,
+  riverStopsOf,
   smootherstep,
   type CameraPose,
   type JourneyRests,
@@ -650,7 +651,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     const riverHeld =
       riverRange > 0 && (options.reducedMotion ? targetScroll : shownScroll) >= stops.riverStart!;
     riverProgress =
-      riverRange > 0 ? Math.min(1, Math.max(0, (shownScroll - stops.riverStart!) / riverRange)) : 0;
+      riverRange > 0 ? Math.min(1, riverProgressAt(shownScroll, riverStopsOf(stops)!)) : 0;
     if (options.reducedMotion && riverRange > 0) {
       riverProgress = targetScroll > stops.riverStart! + riverRange * 0.45 ? 1 : 0;
     }

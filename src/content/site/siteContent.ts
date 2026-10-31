@@ -64,8 +64,13 @@ export const siteContent = {
       {
         label: "Selected work",
         items: [
-          { text: "Quill & Pigeon", note: "Design + Development Intern", year: "2025" },
-          { text: "Survue", note: "Founding Product Designer", year: "2024" },
+          {
+            text: "Quill & Pigeon",
+            note: "Design + Development Intern",
+            year: "2025",
+            href: "/work/quill-and-pigeon",
+          },
+          { text: "Survue", note: "Founding Product Designer", year: "2024", href: "/work/survue" },
         ],
       },
       { label: "Background", items: [{ text: "Computer science" }] },

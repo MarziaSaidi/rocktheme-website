@@ -91,6 +91,49 @@ const PUSH = 1.6;
 /** Lens change across the push, in degrees: wider on arrival, tighter as it settles. */
 const LENS_PUSH = [1.5, -0.5] as const;
 
+/** Scroll offsets of the river route; `hold` is the stretch "In short" is pinned for. */
+export type RiverStops = Readonly<{
+  start: number;
+  end: number;
+  hold?: readonly [number, number];
+}>;
+
+/**
+ * Where on the river route a scroll offset is. Without a hold, progress is
+ * even across the route. With one, the flight in fills the scroll before it,
+ * the push fills the hold, and the departure the scroll after it, so the
+ * camera lands as the facts arrive and leaves as they let go. The push takes
+ * over at the flight's own speed and spends most of its travel early, then
+ * settles for the rest of the hold. Beyond the end it runs on at the
+ * departure's rate, for the footer.
+ */
+export function riverProgressAt(scroll: number, stops: RiverStops) {
+  const { start, end, hold } = stops;
+  if (!hold || !(hold[0] > start && hold[1] > hold[0] && end > hold[1])) {
+    return Math.max(0, (scroll - start) / Math.max(1, end - start));
+  }
+  const [from, to] = hold;
+  if (scroll < from) return Math.max(0, (LAND * (scroll - start)) / (from - start));
+  if (scroll > to) return SETTLE + ((1 - SETTLE) * (scroll - to)) / (end - to);
+  const u = (scroll - from) / (to - from);
+  const landing = (LAND / (from - start)) * ((to - from) / (SETTLE - LAND));
+  const settle = landing > 1 ? 1 - Math.pow(1 - u, landing) : u;
+  return LAND + (SETTLE - LAND) * settle;
+}
+
+/** The scroll offset at a river progress: the inverse of riverProgressAt. */
+export function riverScrollAt(progress: number, stops: RiverStops) {
+  let low = stops.start;
+  let high = Math.max(stops.end, stops.start + 1);
+  while (riverProgressAt(high, stops) < progress) high += high - low;
+  for (let i = 0; i < 40; i++) {
+    const mid = (low + high) / 2;
+    if (riverProgressAt(mid, stops) < progress) low = mid;
+    else high = mid;
+  }
+  return (low + high) / 2;
+}
+
 /** Hold weight for the breathing drift: the push and its settle, not the flight. */
 export function riverHoldWeight(progress: number) {
   return ease((progress - 0.5) / 0.1) * (1 - ease((progress - SETTLE) / 0.08));

@@ -616,7 +616,8 @@ export function createWillowRiver(scene: Scene, onLoaded: () => void) {
       narrow = width / height < 1.2;
       aspect = width / height;
       placeTrees();
-      moon.group.position.set(narrow ? -9 : -15, narrow ? 50 : 38, -100);
+      // Portrait: low enough over the willows to leave a row of "In short" room above it.
+      moon.group.position.set(narrow ? -9 : -15, narrow ? 28 : 38, -100);
       moon.group.scale.setScalar(narrow ? 104 : 133);
       moon.group.getWorldPosition(moonWorld);
       (water.material as ShaderMaterial).uniforms.uResolution!.value.set(

@@ -8,6 +8,8 @@ import { createPointerSource } from "@/motion/pointerSource";
 
 import styles from "./SceneCanvas.module.css";
 import { bioLeaveScroll, bioRestScroll } from "./riftChannel";
+import { riverProgressAt, riverScrollAt } from "./core/aboutRiverJourney";
+import { riverStopsOf } from "./core/cameraJourney";
 import { afterDoorway, subscribeEntryArrival } from "./entryChannel";
 import { subscribeJourneyView, type JourneyView } from "./journeyChannel";
 import { subscribeSceneFocus } from "./sceneFocus";
@@ -155,6 +157,14 @@ export function SceneCanvas({ onStats, workMarks }: SceneCanvasProps) {
       const riverStart = reading
         ? Math.max(aboutRest, reading.getBoundingClientRect().top + window.scrollY - viewport * 1.8)
         : undefined;
+      // While "In short" is pinned, the camera's push by the willows lasts as
+      // long as the facts take to arrive. Without its motion there is no pin.
+      const pinned = document.querySelector<HTMLElement>("[data-river-hold]");
+      const pinBox = pinned?.getBoundingClientRect();
+      const riverHold =
+        pinBox && pinBox.height > viewport * 1.2
+          ? ([pinBox.top + window.scrollY, pinBox.bottom + window.scrollY - viewport] as const)
+          : undefined;
       return {
         workStart: 0,
         workEnd: 0,
@@ -164,6 +174,7 @@ export function SceneCanvas({ onStats, workMarks }: SceneCanvasProps) {
         contact,
         riverStart,
         riverEnd: reading ? Math.max((riverStart ?? aboutRest) + 1, riverEnd) : undefined,
+        riverHold,
       };
     };
 
@@ -212,10 +223,7 @@ export function SceneCanvas({ onStats, workMarks }: SceneCanvasProps) {
         scroll > stops.riverEnd
       )
         return null;
-      return Math.min(
-        1,
-        Math.max(0, (scroll - stops.riverStart) / Math.max(1, stops.riverEnd - stops.riverStart)),
-      );
+      return Math.min(1, riverProgressAt(scroll, riverStopsOf(stops)!));
     };
     const followPage = () => {
       environment?.setScroll(journeyOffset());
@@ -263,7 +271,7 @@ export function SceneCanvas({ onStats, workMarks }: SceneCanvasProps) {
           restoringAnchor && anchor
             ? anchor.getBoundingClientRect().top + window.scrollY - 70
             : restoringProgress !== null
-              ? next.riverStart + restoringProgress * (next.riverEnd - next.riverStart)
+              ? riverScrollAt(restoringProgress, riverStopsOf(next)!)
               : null;
         if (desired !== null) {
           window.scrollTo({ top: desired, behavior: "instant" });
