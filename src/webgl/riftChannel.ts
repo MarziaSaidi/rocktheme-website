@@ -132,13 +132,24 @@ export function getRiftAnchor() {
 export const BIO_DWELL = 0.55;
 
 /**
- * The camera and #about navigation arrive at the beginning of the bio story.
+ * How far into the story the camera lands, in viewport heights: the name
+ * forms while the mountain is still sliding in, and the camera settles under
+ * it. A portrait screen's turn crosses open water, so there the name comes
+ * sooner and fills it.
+ */
+const LANDING_LAG = { wide: 0.35, portrait: 0.7 } as const;
+
+/**
+ * The camera and #about navigation arrive a little way into the bio story.
  * Use its normal-flow box: a sticky heading moves relative to the document
  * during a visit. The heading measurement remains for older compositions.
  */
 export function bioRestScroll(about: HTMLElement, viewport: number) {
   const story = about.querySelector<HTMLElement>("[data-bio-story]");
-  if (story) return story.getBoundingClientRect().top + window.scrollY;
+  if (story) {
+    const lag = window.innerWidth / viewport < 1.2 ? LANDING_LAG.portrait : LANDING_LAG.wide;
+    return story.getBoundingClientRect().top + window.scrollY + lag * viewport;
+  }
   const thesis = about.querySelector<HTMLElement>("h2") ?? about;
   const top = thesis.getBoundingClientRect().top + window.scrollY;
   return top + thesis.offsetHeight / 2 - viewport / 2;
