@@ -19,13 +19,13 @@
 }
 
 /*
- * Desktop only: the runway holds the copy still while the camera starts its
- * arrival, until the copy has left with it (`--arrival` 0.22). Smaller layouts
- * are unchanged.
+ * Desktop only: the runway holds the copy still while the camera holds, and
+ * the copy leaves as the camera sets off (`--arrival` 0.26 to 0.41). Smaller
+ * layouts are unchanged.
  */
 @media (min-width: 64rem) {
   .hero {
-    height: calc(100dvh + 130svh);
+    height: calc(100dvh + 100svh);
   }
 
   .stage {
@@ -131,13 +131,15 @@
   /*
    * The copy leaves with the camera rather than with the page (`--arrival`,
    * the spring-smoothed progress of the arrival), in reverse hierarchy: the
-   * scroll cue first, then the lead, then the headline lines from the bottom
-   * up, each dropping back into its own mask. Transform and filter are used
-   * because the entrance keyframes still hold translate and opacity.
+   * scroll cue first, as soon as the visitor scrolls; the rest stays to be
+   * read while the camera holds (to 0.36) and goes as it sets off: the lead,
+   * then the headline lines from the bottom up, each dropping back into its
+   * own mask. Transform and filter are used because the entrance keyframes
+   * still hold translate and opacity.
    *
-   *   scroll cue  0.03  -> 0.09     CODE.   0.08 -> 0.17
-   *   lead        0.05  -> 0.13     TASTE&  0.11 -> 0.20
-   *   role        0.065 -> 0.145    CRAFT,  0.14 -> 0.22
+   *   scroll cue  0.03  -> 0.09     CODE.   0.29 -> 0.38
+   *   lead        0.26  -> 0.34     TASTE&  0.31 -> 0.40
+   *   role        0.275 -> 0.355    CRAFT,  0.33 -> 0.41
    */
   :global(:root[data-journey]) .scroll {
     --gone: clamp(0, (var(--arrival, 0) - 0.03) / 0.06, 1);
@@ -146,13 +148,13 @@
   }
 
   :global(:root[data-journey]) .lead {
-    --gone: clamp(0, (var(--arrival, 0) - 0.05) / 0.08, 1);
+    --gone: clamp(0, (var(--arrival, 0) - 0.26) / 0.08, 1);
     transform: translateY(calc(var(--gone) * var(--motion-small-travel)));
     filter: opacity(calc(1 - var(--gone)));
   }
 
   :global(:root[data-journey]) .role {
-    --gone: clamp(0, (var(--arrival, 0) - 0.065) / 0.08, 1);
+    --gone: clamp(0, (var(--arrival, 0) - 0.275) / 0.08, 1);
     transform: translateY(calc(var(--gone) * var(--motion-small-travel)));
     filter: opacity(calc(1 - var(--gone)));
   }
@@ -163,15 +165,15 @@
   }
 
   :global(:root[data-journey]) .headline [data-line-index="2"] {
-    --gone: clamp(0, (var(--arrival, 0) - 0.08) / 0.09, 1);
+    --gone: clamp(0, (var(--arrival, 0) - 0.29) / 0.09, 1);
   }
 
   :global(:root[data-journey]) .headline [data-line-index="1"] {
-    --gone: clamp(0, (var(--arrival, 0) - 0.11) / 0.09, 1);
+    --gone: clamp(0, (var(--arrival, 0) - 0.31) / 0.09, 1);
   }
 
   :global(:root[data-journey]) .headline [data-line-index="0"] {
-    --gone: clamp(0, (var(--arrival, 0) - 0.14) / 0.08, 1);
+    --gone: clamp(0, (var(--arrival, 0) - 0.33) / 0.08, 1);
   }
 
   .lead {
@@ -183,6 +185,16 @@
 /* ------------------------------------------------------------- tablet */
 
 @media (max-width: 63.99rem) {
+  /*
+   * The hero is not pinned here, so the cue would ride up the screen with
+   * the page: it leaves with the first scroll instead, as on a desktop.
+   */
+  :global(:root[data-journey]) .scroll {
+    --gone: clamp(0, (var(--arrival, 0) - 0.01) / 0.05, 1);
+    transform: translateY(calc(var(--gone) * var(--motion-small-travel)));
+    filter: opacity(calc(1 - var(--gone)));
+  }
+
   /* Clear of the side navigation at the left edge's middle. */
   .inner {
     padding-inline: calc(var(--frame-margin) + 2 * var(--frame-pitch)) var(--frame-margin);
