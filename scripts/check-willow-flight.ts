@@ -4,6 +4,8 @@ import { Vector3 } from "three";
 import {
   sampleAboutRiverJourney,
   riverDeparturePresence,
+  riverProgressAt,
+  riverScrollAt,
   type AboutRiverJourney,
 } from "../src/webgl/core/aboutRiverJourney";
 import type { CameraPose } from "../src/webgl/core/cameraJourney";
@@ -114,4 +116,28 @@ test("the camera keeps gliding until footer content is framed", () => {
   sampleAboutRiverJourney(1.36, route, result);
   assert.ok(result.eye.distanceTo(new Vector3(...config.footer.eye)) < 1e-9);
   assert.equal(riverDeparturePresence(1), 1);
+});
+
+test("the pinned facts stretch the push, never the flight or a jump", () => {
+  const even = { start: 1000, end: 3000 };
+  assert.equal(riverProgressAt(2000, even), 0.5);
+  const held = { start: 1000, end: 4600, hold: [2000, 3800] as const };
+  // The flight and the departure keep their scroll; the push fills the pin.
+  assert.ok(Math.abs(riverProgressAt(2000, held) - 0.55) < 1e-9);
+  assert.ok(Math.abs(riverProgressAt(3800, held) - 0.72) < 1e-9);
+  assert.equal(riverProgressAt(4600, held), 1);
+  // Onward, gapless, and the push takes over at the flight's own rate.
+  let last = 0;
+  for (let scroll = 1000; scroll <= 5000; scroll += 1) {
+    const p = riverProgressAt(scroll, held);
+    assert.ok(p >= last && p - last < 0.001, `scroll ${scroll}: ${last} → ${p}`);
+    last = p;
+  }
+  const before = riverProgressAt(2000, held) - riverProgressAt(1999, held);
+  const after = riverProgressAt(2001, held) - riverProgressAt(2000, held);
+  assert.ok(Math.abs(after / before - 1) < 0.01, `rate ${before} → ${after}`);
+  // A reload lands back on the same progress.
+  for (const p of [0.2, 0.6, 0.7, 0.9]) {
+    assert.ok(Math.abs(riverProgressAt(riverScrollAt(p, held), held) - p) < 1e-6);
+  }
 });

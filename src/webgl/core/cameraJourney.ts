@@ -1,4 +1,9 @@
-import { sampleAboutRiverJourney, type AboutRiverJourney } from "./aboutRiverJourney";
+import {
+  riverProgressAt,
+  sampleAboutRiverJourney,
+  type AboutRiverJourney,
+  type RiverStops,
+} from "./aboutRiverJourney";
 import { CatmullRomCurve3, Vector3 } from "three";
 
 import type { SectionId } from "@/config/sections";
@@ -59,7 +64,15 @@ export type JourneyStops = Readonly<{
   /** Continuous river route from the previous About section through Contact. */
   riverStart?: number;
   riverEnd?: number;
+  /** Where "In short" is pinned; the camera's push by the willows fills it. */
+  riverHold?: readonly [number, number];
 }>;
+
+/** The river route's stops, when the page has one. */
+export function riverStopsOf(stops: JourneyStops): RiverStops | null {
+  if (stops.riverStart === undefined || stops.riverEnd === undefined) return null;
+  return { start: stops.riverStart, end: stops.riverEnd, hold: stops.riverHold };
+}
 
 export type JourneyRests = Readonly<{
   about: PosePoint;
@@ -374,10 +387,10 @@ export function evaluateJourney(input: JourneyInput, out: CameraPose): JourneySt
     stops.riverEnd !== undefined &&
     scroll >= stops.riverStart
   ) {
-    const range = Math.max(1, stops.riverEnd - stops.riverStart);
-    const p = Math.max(0, (scroll - stops.riverStart) / range);
+    const river = riverStopsOf(stops)!;
+    const p = riverProgressAt(scroll, river);
     // Continue the same glide until Contact is fully in view.
-    const footerProgress = Math.max(1, (stops.contact - stops.riverStart) / range);
+    const footerProgress = Math.max(1, riverProgressAt(stops.contact, river));
     sampleAboutRiverJourney(p, { ...input.river, footerProgress }, out);
     return { from: "about", to: "footer", blend: clamp01(p), arrival: null, revealed: 0 };
   }
