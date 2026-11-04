@@ -201,9 +201,19 @@ export type ProjectSeo = Readonly<{
 }>;
 
 /** Project-specific facts shown in the persistent rail and mobile disclosure. */
+/**
+ * The cover's facts. They read as one ledger with the same labels on every
+ * case study (Role, Status, Timeline, Deliverables), so a reader who has seen
+ * one cover knows where to look on the next.
+ */
 export type CaseStudyInfo = Readonly<{
   timeline?: string;
-  timelineLabel?: string;
+  /** A quieter second line under the role, e.g. "Independent project". */
+  roleNote?: string;
+  /** What came of the work, e.g. "Shipped to production". `externalUrl` links from this row. */
+  status?: string;
+  /** What was designed and what was coded, one short phrase each. */
+  deliverables?: Readonly<{ design?: string; code?: string }>;
   company?: string;
   team?: string;
   responsibilities?: readonly string[];
