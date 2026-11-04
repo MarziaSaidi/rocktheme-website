@@ -605,18 +605,76 @@ function Lines({ text }: { text: string }) {
   );
 }
 
-/** The few facts a reader needs first; the rest of the story tells the rest. */
+/** The link that backs up the status: the live product, beside the claim it proves. */
+function StatusLink({ info }: { info: CaseStudyInfo }) {
+  if (!info.externalUrl) return null;
+  return (
+    <a
+      className={styles.proof}
+      href={info.externalUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-cursor="action"
+    >
+      <WeightLabel text={info.externalLabel ?? "View live project"} />
+      <SwapGlyph direction="up-right">↗</SwapGlyph>
+      <span className={styles.srOnly}> (opens in a new tab)</span>
+    </a>
+  );
+}
+
+/**
+ * The few facts a reader needs first, as a ledger read top to bottom: one fact
+ * per row, the same labels on every case study. A record without a status or
+ * deliverables keeps its platform and tools instead, so nothing it says is lost.
+ */
 function CoverFacts({ project, info }: { project: Project; info?: CaseStudyInfo }) {
-  const facts = [
-    ["Role", project.role.join(" + ")],
-    [info?.timelineLabel ?? "Timeline", info?.timeline ?? String(project.year)],
-    ["Platform", info?.platform],
-    ["Tools", info?.tools?.join(", ")],
-  ].filter((entry): entry is [string, string] => Boolean(entry[1]));
+  const ledger = Boolean(info?.status || info?.deliverables);
+  const deliverables = info?.deliverables;
+  const rows: [string, React.ReactNode][] = [
+    [
+      "Role",
+      <>
+        {project.role.join(" + ")}
+        {info?.roleNote ? <span className={styles.factNote}>{info.roleNote}</span> : null}
+      </>,
+    ],
+  ];
+  if (info?.status) {
+    rows.push([
+      "Status",
+      <span key="status" className={styles.factStatus}>
+        <span className={styles.statusText}>{info.status}</span>
+        <StatusLink info={info} />
+      </span>,
+    ]);
+  }
+  rows.push(["Timeline", info?.timeline ?? String(project.year)]);
+  if (!ledger && info?.platform) rows.push(["Platform", info.platform]);
+  if (!ledger && info?.tools?.length) rows.push(["Tools", info.tools.join(", ")]);
+  if (deliverables?.design || deliverables?.code) {
+    rows.push([
+      "Deliverables",
+      <span key="deliverables" className={styles.deliver}>
+        {deliverables.design ? (
+          <>
+            <span className={styles.deliverHead}>Design</span>
+            <span className={styles.deliverDetail}>{deliverables.design}</span>
+          </>
+        ) : null}
+        {deliverables.code ? (
+          <>
+            <span className={styles.deliverHead}>Code</span>
+            <span className={styles.deliverDetail}>{deliverables.code}</span>
+          </>
+        ) : null}
+      </span>,
+    ]);
+  }
 
   return (
     <dl className={styles.facts}>
-      {facts.map(([label, value], index) => (
+      {rows.map(([label, value], index) => (
         <div key={label} className={styles.fact} style={{ "--i": index } as React.CSSProperties}>
           <dt>{label}</dt>
           <dd>{value}</dd>
@@ -1063,7 +1121,7 @@ export function CaseStudyWorkspace({ project, stages, next: nextStudy }: CaseStu
         <p className={styles.coverLead}>{project.shortDescription}</p>
         <div className={styles.coverDetails}>
           <CoverFacts project={project} info={info} />
-          {info?.externalUrl ? (
+          {info?.externalUrl && !info.status ? (
             <a
               className={styles.coverAction}
               href={info.externalUrl}

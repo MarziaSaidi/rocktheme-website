@@ -23,10 +23,6 @@ const media = {
     "wireframe-pair.png",
     "Early Pair wireframe with Connect and Not My Device actions.",
   ),
-  wireReady: image(
-    "wireframe-ready.svg",
-    "Reconstructed low-fidelity Ready screen based on the final screen; not an original design artifact.",
-  ),
   wireHome: image(
     "wireframe-home.png",
     "Early Home wireframe with Gallery, Detection, and Settings destinations.",
@@ -34,10 +30,6 @@ const media = {
   wireDetection: image(
     "wireframe-detection.png",
     "Early Detection wireframe with road view and ride controls.",
-  ),
-  wireGallery: image(
-    "wireframe-gallery.svg",
-    "Reconstructed low-fidelity Gallery screen based on the final Gallery; not an original design artifact.",
   ),
   wireSettings: image(
     "wireframe-settings.png",
@@ -137,7 +129,7 @@ export const survueProject = {
   scenePlacement: "mid",
   accentBehavior: "project",
   shortDescription:
-    "A cycling safety app that pairs with a rear-facing smart device to help riders understand approaching traffic and capture what happens behind them.",
+    "I designed the app for a rear-facing bike device, so riders can read traffic behind them at a glance.",
   accentColor: "#F50B46",
   seo: {
     title: "Survue cycling safety app",
@@ -149,7 +141,12 @@ export const survueProject = {
     titleSignature: "approach",
     coverFlanks: [media.home, media.gallery],
     info: {
-      timeline: "September-December 2024",
+      timeline: "September–December 2024",
+      status: "App built from my design",
+      deliverables: {
+        design: "App structure, flows, UI, prototype",
+        code: "Settings section, in C#",
+      },
       responsibilities: [
         "Product design",
         "App structure and interaction flows",
@@ -171,7 +168,7 @@ export const survueProject = {
             eyebrow: "Founding product designer",
             title: "Make approaching traffic easier to interpret.",
             description:
-              "Survue connects a rear-facing device with a cycling app for vehicle awareness and recordings. As founding product designer, I shaped the app structure, interaction flows, components, and prototype using the founder's palette and Helvetica Neue typography. A rider cannot study a screen while moving. Traffic information needed to be understandable at a glance, without asking the rider to decode a new interface each time. My hypothesis: if the road view stays the same and only the vehicle's position and warning colour change, riders would read urgency faster than from a distance or a risk number.",
+              "Survue pairs a rear-facing device with a phone app that warns cyclists about traffic behind them. A rider can't study a screen while moving, so every warning has to read at a glance. As founding product designer, I shaped the app's structure, flows, components and prototype. My bet: if the road view stays fixed and only the car's position and colour change, riders read the danger faster than from a distance or a number.",
             decision: "Keep the road view familiar while the warning state changes.",
             supportingPoints: [
               "Before the ride → discover and pair the device",
@@ -197,7 +194,7 @@ export const survueProject = {
           {
             id: "complete-flow",
             eyebrow: "Decision / separate setup, ride, and review",
-            title: "Give each part of the ride its own place.",
+            title: "Split the app into before, during and after the ride.",
             description:
               "I mapped the experience from device setup through live detection to recordings. Pairing belongs before the ride; vehicle awareness is the main riding view; Gallery is a separate destination for reviewing captures. This structure keeps setup and review tasks out of the main detection screen.",
             decision:
@@ -210,12 +207,12 @@ export const survueProject = {
       },
       {
         id: "wireframes",
-        label: "Ride flow",
+        label: "Wireframes",
         stories: [
           {
             id: "whole-system",
             eyebrow: "Original wireframes",
-            title: "Establish the destinations before the visual system.",
+            title: "Map every screen before styling any of them.",
             description:
               "The original wireframes cover Welcome, Pair, Home, Detection, and Settings. They show the app's entry points and task structure before the final visual treatment. Detection and Gallery are separate destinations in the Home navigation.",
             visual: {
@@ -244,22 +241,6 @@ export const survueProject = {
               items: [item("Welcome", media.wireWelcome), item("Pair", media.wirePair)],
             },
           },
-          {
-            id: "retrospective-reference",
-            eyebrow: "Retrospective reference",
-            title: "Two explanatory reconstructions, shown separately.",
-            description:
-              "These Ready and Gallery wireframes were reconstructed from final screens to explain the flow. They are retrospective illustrations, not evidence of the original design process. The original wireframes appear separately in this section.",
-            caption: "Retrospective reconstructions of Ready and Gallery from final screens.",
-            visual: {
-              type: "sequence",
-              heading: "Retrospective illustrations",
-              items: [
-                item("Ready / reconstructed", media.wireReady),
-                item("Gallery / reconstructed", media.wireGallery),
-              ],
-            },
-          },
         ],
       },
       {
@@ -271,7 +252,7 @@ export const survueProject = {
             eyebrow: "Exploration / information versus interpretation",
             title: "Distance and risk each left a question unanswered.",
             description:
-              "I explored distance behind the cyclist and a large numeric risk level. Distance shows proximity but leaves the rider to interpret urgency. A risk number emphasizes urgency but loses vehicle location. These were design tradeoffs, not conclusions from a measured riding test.",
+              "I tried two first ideas: distance behind the rider, and a big numeric risk level. Distance shows how close a car is but leaves the rider to judge the danger. A risk number shows the danger but hides where the car is.",
             decision:
               "Combine a spatial reference with warning state instead of asking one number to explain both.",
             visual: {
@@ -297,11 +278,9 @@ export const survueProject = {
             title: "Change the warning. Keep the structure.",
             emphasis: "warning.",
             description:
-              "The final screens retain the road model across green, yellow, and red states. Vehicle position and warning color change within that familiar structure. This is the interface direction; it does not establish detection accuracy or how reliably cyclists understand it while riding.",
+              "The final screens keep the same road across green, yellow and red. Only the car's position and the warning colour change, so the rider never has to relearn the screen.",
             decision:
               "Preserve the spatial layout as urgency changes, rather than replacing the riding view with a different warning screen.",
-            caption:
-              "The red screen still reads Level Risk 1. Severity naming needs to be made consistent before release.",
             visual: {
               type: "sequence",
               heading: "Same road view · Changing warning state",
@@ -462,7 +441,7 @@ export const survueProject = {
       },
       {
         id: "final",
-        label: "Experience",
+        label: "Final screens",
         stories: [
           {
             id: "pairing",
@@ -496,27 +475,27 @@ export const survueProject = {
           {
             id: "settings",
             eyebrow: "Preferences / final interface",
-            title: "Keep preferences outside the detection view.",
+            title: "Settings, designed and built in C#.",
             description:
-              "Settings groups Theme, Sound, User Warnings, and Help. The expanded Theme screen shows how preferences are organized without adding those controls to the live road display.",
+              "I designed Settings and built it in C#: theme, sound, user warnings and Help. Keeping these controls here leaves the road view free of anything but the road.",
             visual: { type: "image", media: media.settings, fit: "contain", zoomable: true },
           },
         ],
       },
       {
         id: "delivery",
-        label: "Delivery",
+        label: "Outcome",
         stories: [
           {
             id: "whole-product",
-            eyebrow: "Delivery / evidence and next steps",
-            title: "A connected interface, with validation still to establish.",
+            eyebrow: "Outcome / what was built",
+            title: "What I delivered.",
             description:
-              "The final screen set and interaction prototype connect setup, detection, recordings, and settings. I designed the interface and prototype, and built the app's settings section in C#: theme settings, the sound toggle, user warnings, and Help. This case study does not establish a production release, hardware detection performance, or a measured safety outcome.",
+              "A full screen set and an interaction prototype covering pairing, the ride, recordings and settings, plus the settings section in C#. I presented the design to the founder, and the app was built from it.",
             outcome:
-              "An app structure, original wireframes, detection explorations, final UI, and an interaction prototype.",
+              "The app was built from this design. The founder and the team tested it and were happy with the direction.",
             constraint:
-              "The C# implementation described here covers settings; the other screens document design and prototype work. The next validation priorities are warning comprehension while riding, non-color cues, and connection-loss behavior. To test the hypothesis, I would measure how quickly and correctly riders name the warning level from a brief glance.",
+              "Next, I'd test whether riders can name the warning level from a one-second glance, and add cues that don't rely on colour alone.",
             supportingVideo: { media: prototype, label: "Watch the interaction prototype" },
             visual: {
               type: "sequence",
