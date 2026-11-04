@@ -60,7 +60,7 @@
 }
 
 .words {
-  font: 700 0.65625rem / 1 var(--font-mono);
+  font: 700 var(--text-frame) / 1 var(--font-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   text-shadow: 0 0 16px rgb(0 0 0 / 0.75);

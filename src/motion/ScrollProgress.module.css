@@ -23,12 +23,17 @@
   transition-duration: 200ms;
 }
 
+/*
+ * Down the middle of the outer margin, like the panel line in its gutter. At
+ * the frame margin it stood 5px inside the case-study text column (the page
+ * gutter is narrower), so tall covers ran into it on short screens.
+ */
 .page {
   --progress-length: 6.875rem;
 
   position: fixed;
   inset-block-end: calc(var(--frame-bottom) + 0.125rem);
-  inset-inline-start: var(--frame-margin);
+  inset-inline-start: calc(min(var(--frame-margin), var(--layout-gutter)) / 2 - 1px);
   z-index: var(--layer-navigation);
 }
 

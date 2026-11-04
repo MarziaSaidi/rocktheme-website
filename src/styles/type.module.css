@@ -12,7 +12,7 @@
 /* The frame's labels: small bold mono capitals. */
 .frameLabel {
   font-family: var(--font-mono);
-  font-size: 0.65625rem;
+  font-size: var(--text-frame);
   font-weight: 700;
   line-height: 1.4;
   letter-spacing: 0.04em;

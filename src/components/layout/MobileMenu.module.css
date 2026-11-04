@@ -124,7 +124,7 @@
   font-size: 2.75rem;
   line-height: 2.875rem;
   letter-spacing: -0.03em;
-  color: color-mix(in srgb, var(--color-text-primary) 50%, transparent);
+  color: var(--color-text-dim);
   text-decoration: none;
   transition:
     color var(--duration-interface) var(--ease-interface),
@@ -167,7 +167,7 @@
   line-height: 1;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--color-text-primary) 50%, transparent);
+  color: var(--color-text-dim);
   text-decoration: none;
 }
 
