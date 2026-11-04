@@ -44,6 +44,12 @@ export const kairoProject = {
   caseStudy: {
     storyPlayback: "manual",
     info: {
+      roleNote: "Independent project",
+      status: "Live prototype",
+      deliverables: {
+        design: "Interaction and demo flow",
+        code: "Full app in Next.js with Claude",
+      },
       platform: "Web",
       projectType: "Independent prototype · case-study draft",
       responsibilities: [
@@ -61,9 +67,9 @@ export const kairoProject = {
         stories: [
           {
             id: "live-experience",
-            title: "Describe a need. Evolve. Interact and refine.",
+            title: "Type what you need. Get a working demo.",
             description:
-              "I designed and engineered Kairo, an AI-powered experience engine that connects visitor intent with verified product capabilities to create personalized, functional interfaces. My focus spanned product strategy, interaction design, AI engineering and frontend development. This real interaction recording shows live generation, a working booking example and a follow-up refinement.",
+              "Kairo turns a visitor's description of their need into a working demo of a real product, with Calendly as the example. I designed and built it, from the idea to the code. The recording shows a demo being generated, booked and then changed.",
             visual: {
               type: "video",
               media: demo,
@@ -82,7 +88,8 @@ export const kairoProject = {
             id: "different-contexts",
             title: "What if software could introduce itself differently to everyone?",
             description:
-              "Static screenshots, feature lists and predefined demos explain the same product to every visitor. A dentist, a recruiter and a conservator may need the same scheduling product for completely different reasons. I wanted visitors to describe what they need and explore an interactive demonstration built around that context. Using Calendly as the reference product, I explored one underlying system that could support different workflows without a separately designed demo for every audience.",
+              "Product demos show every visitor the same thing. A dentist, a recruiter and a conservator might all need a scheduling tool, but for different reasons. Using Calendly, I built one system that turns each visitor's own words into a demo of their workflow, with no hand-made demo per audience.",
+            decision: "Start from the visitor's words, not from a list of features.",
             visual: { type: "image", media: poster, fit: "contain", zoomable: true },
           },
         ],
@@ -93,9 +100,10 @@ export const kairoProject = {
         stories: [
           {
             id: "grounded-composition",
-            title: "Make generated experiences useful and grounded.",
+            title: "The model picks the features. The code makes them work.",
             description:
-              "The challenge was making generated interfaces interactive and faithful to what the product can do. Claude selects from supported availability, invitee-question, reminder and collective-scheduling capabilities and returns a typed specification. Schema checks reject unknown capabilities and invalid calendar data. Application code computes available times and keeps the event, answers and reminders connected. The model composes the scenario; the application implements its behavior.",
+              "A generated demo is useless if it shows features the product doesn't have. Claude chooses only from Calendly's real capabilities (availability, invitee questions, reminders, group scheduling) and returns a typed spec. Schema checks reject anything else. The app's own code then works out the times and keeps the booking consistent.",
+            decision: "Let the model compose the scenario and keep the behaviour in code.",
             visual: {
               type: "image",
               media: image(
@@ -114,7 +122,7 @@ export const kairoProject = {
         stories: [
           {
             id: "refinement",
-            title: "Let the experience respond to a follow-up need.",
+            title: "Ask for a change. The demo keeps what still fits.",
             description:
               "After trying the generated piano-teaching demo, the visitor requests a 60-minute lesson with 30 minutes afterward. Kairo includes the earlier context when generating the revision. Duration and buffer change, while the student question and reminder remain. The revised example resets its selections so the visitor chooses a time that fits the new constraints.",
             visual: {
@@ -129,7 +137,7 @@ export const kairoProject = {
           },
           {
             id: "connected-confirmation",
-            title: "Carry the revised workflow through to its result.",
+            title: "Book it, with a clear note that it isn't real.",
             description:
               "The visitor selects a new time, supplies a student level, reviews a reminder and confirms the example. The confirmation retains those choices and explicitly states that no real booking or email was created.",
             visual: {
@@ -141,6 +149,22 @@ export const kairoProject = {
               fit: "contain",
               zoomable: true,
             },
+          },
+        ],
+      },
+      {
+        id: "outcome",
+        label: "Outcome",
+        stories: [
+          {
+            id: "result",
+            eyebrow: "Outcome / what was built",
+            title: "One system, a different demo for every visitor.",
+            description:
+              "Kairo generates a working, bookable demo from a sentence, and changes it on request without losing what the visitor already chose.",
+            outcome: "Live and working, designed and engineered end to end.",
+            constraint:
+              "So far I'm the only one who has tried it. Next, I'd test whether visitors who get a demo built for them understand the product faster than with a standard tour.",
           },
         ],
       },

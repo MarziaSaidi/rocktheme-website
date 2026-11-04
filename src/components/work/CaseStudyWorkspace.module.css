@@ -350,21 +350,26 @@
   gap: var(--space-8);
 }
 
-/* Facts as a ledger: one rule above, aligned columns. */
+/*
+ * Facts as a ledger, read top to bottom: one fact per row, the label column on
+ * the left, a hairline under each row. The rows stay tight enough that the
+ * ledger ends above the progress line on a 900px-tall desktop.
+ */
 .facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4) var(--space-12);
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
   width: 100%;
   margin: 0;
-  padding-block-start: var(--space-6);
   border-block-start: var(--rule);
 }
 
 .fact {
   display: grid;
-  gap: var(--space-2);
-  align-content: start;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  padding-block: 0.625rem;
+  border-block-end: 1px solid var(--color-line);
 }
 
 .fact dt,
@@ -379,12 +384,76 @@
   text-transform: uppercase;
 }
 
+/* The answer in each row carries the weight; any detail beside it stays quiet. */
 .fact dd {
-  max-width: 22ch;
   margin: 0;
   color: var(--color-text-primary);
   font-size: 0.9375rem;
+  font-weight: var(--weight-body-strong);
   line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.factNote,
+.deliverDetail {
+  display: block;
+  color: var(--color-text-secondary);
+  font-weight: var(--weight-body);
+}
+
+.factStatus {
+  display: flex;
+  gap: var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+/* A still moonlit dot marks the row a reader most needs to see. */
+.statusText {
+  display: inline-flex;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.statusText::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-text-moonlit);
+  transform: translateY(-1px);
+}
+
+/* Same voice as the site's other text links; a hairline under the label says "link". */
+.proof {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--color-text-primary);
+  font-family: var(--font-technical);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-signal);
+  letter-spacing: var(--tracking-micro);
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.proof > span:first-child {
+  padding-block-end: 0.2em;
+  border-block-end: 1px solid var(--color-line-strong);
+}
+
+.deliver {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.3rem var(--space-4);
+}
+
+.deliver .deliverDetail {
+  display: inline;
 }
 
 .coverAction {
@@ -950,6 +1019,78 @@
   transition-duration: var(--motion-press-in);
 }
 
+/* The full-size view: the image alone on the night, over the page. */
+.zoomDialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: var(--space-16) var(--layout-gutter) var(--space-8);
+  border: 0;
+  background: #000;
+  color: var(--color-text-primary);
+  cursor: zoom-out;
+}
+
+.zoomDialog[open] {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  animation: zoom-in 0.24s var(--ease-interface) both;
+}
+
+.zoomDialog::backdrop {
+  background: transparent;
+}
+
+/* As large as the screen allows, the whole image always in view. */
+.zoomImage {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: contain;
+}
+
+.zoomClose {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--layout-gutter);
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  border: 1px dashed var(--color-line-strong);
+  background: none;
+  color: var(--color-text-primary);
+  font-family: var(--font-technical);
+  font-size: var(--text-micro);
+  letter-spacing: var(--tracking-micro);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.zoomClose:focus-visible {
+  outline: 1px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@keyframes zoom-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zoomDialog[open] {
+    animation: none;
+  }
+}
+
+/* The page under the full-size view stays where it was. */
+:global(html[data-zoom-open]) {
+  overflow: hidden;
+}
+
 /* ------------------------------------------------------------- reading */
 
 /* Each wrapped line rises in turn; --line is counted after the copy wraps. */
@@ -1140,26 +1281,76 @@
     min-height: 0;
   }
 
+  /*
+   * On a phone the facts come straight after the lead, before the evidence,
+   * so role, status and what was built show on the first screen. The type
+   * steps down so the title fits one line and the ledger fits above the fold.
+   */
+  .cover {
+    gap: var(--space-5);
+  }
   .head {
     order: 1;
+    gap: var(--space-2);
   }
   .coverLead {
     order: 2;
-  }
-  .viewer {
-    order: 3;
+    max-width: 34ch;
+    font-size: 0.9375rem;
+    line-height: 1.5;
   }
   .coverDetails {
+    order: 3;
+  }
+  .viewer {
     order: 4;
   }
 
   .cover .title {
-    font-size: clamp(3.25rem, 17vw, 4.25rem);
+    max-width: none;
+    margin-block-start: 0;
+    font-size: 2rem;
+    line-height: 1;
+  }
+
+  .cover .playerBar,
+  .cover .playerBar * {
+    font-size: 0.6875rem;
   }
 
   .facts {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 6.25rem minmax(0, 1fr);
+  }
+  .fact dt {
+    font-size: 0.6875rem;
+  }
+  .fact dd {
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  .factStatus {
+    flex-direction: column;
+    gap: 0.45rem;
+    align-items: flex-start;
+  }
+
+  /* A 44px tap area around the small link, without moving anything. */
+  .proof {
+    padding-block: 0.85rem;
+    margin-block: -0.85rem;
+  }
+
+  .deliver {
+    grid-template-columns: 1fr;
+    row-gap: 0;
+  }
+  .deliver .deliverDetail {
+    display: block;
+    margin-block-end: 0.35rem;
+  }
+  .deliver .deliverDetail:last-child {
+    margin-block-end: 0;
   }
 
   .opener {
@@ -1902,6 +2093,8 @@
   .coverLead,
   .caption,
   .fact dt,
+  .factNote,
+  .deliverDetail,
   .eyebrow,
   .playerBar,
   .chapterNumber,

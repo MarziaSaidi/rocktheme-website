@@ -77,7 +77,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: color-mix(in srgb, var(--color-text-primary) 40%, transparent);
+  color: var(--color-text-dim);
   font-family: var(--font-technical);
   font-size: 1.3125rem;
   line-height: 1.48125rem;
@@ -160,6 +160,10 @@
 }
 
 .detail[data-settled] .words > :nth-child(2) {
+  transition-delay: 0.07s;
+}
+
+.detail[data-settled] .words > :nth-child(3) {
   transition-delay: 0.14s;
 }
 
@@ -192,10 +196,21 @@
 }
 
 /* What the work was: the frame's mono capitals. */
+/* What the project is, in one line, between the role and the way in. */
+.summary {
+  max-width: 32ch;
+  margin: calc(-1 * clamp(0.5rem, 1.4svh, 0.875rem)) 0 0;
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
 .role {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.65625rem;
+  font-size: var(--text-frame);
   font-weight: 700;
   line-height: 1.4;
   letter-spacing: 0.04em;
@@ -260,7 +275,7 @@
   padding: 0;
   list-style: none;
   font-family: var(--font-mono);
-  font-size: 0.65625rem;
+  font-size: var(--text-frame);
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.04em;
@@ -273,8 +288,11 @@
   gap: 0.46875rem;
 }
 
+/* An address reads as one in lowercase; untracked, it clears the sound button at 1024px. */
 .email {
   left: calc(var(--frame-margin) + 9 * var(--frame-pitch));
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .links a,
@@ -362,6 +380,12 @@
     text-align: center;
   }
 
+  .summary {
+    order: 1;
+    max-width: 30ch;
+    text-align: center;
+  }
+
   .detail > figure,
   :global(html[data-scene-fallback]) .detail > figure {
     order: 2;
@@ -379,6 +403,10 @@
   }
 
   .detail[data-settled] .words > :nth-child(2) {
+    transition-delay: 0.15s;
+  }
+
+  .detail[data-settled] .words > :nth-child(3) {
     transition-delay: 0.3s;
   }
 
@@ -410,6 +438,10 @@
 
   .role {
     font-size: 0.75rem;
+  }
+
+  .summary {
+    font-size: 0.875rem;
   }
 
   .pills {

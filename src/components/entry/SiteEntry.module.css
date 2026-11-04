@@ -72,7 +72,7 @@
   inset-inline-start: var(--frame-margin);
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.65625rem;
+  font-size: var(--text-frame);
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.04em;
@@ -116,7 +116,7 @@
   min-height: 2.75rem;
   padding: 0 0.5rem;
   font-family: var(--font-mono);
-  font-size: 0.65625rem;
+  font-size: var(--text-frame);
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.04em;

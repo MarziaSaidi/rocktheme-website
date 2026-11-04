@@ -26,6 +26,9 @@ caseStudy: {
     projectType: "Project type pending",
     externalUrl: "https://example.com",
     externalLabel: "View live project",
+    roleNote: "Independent project",
+    status: "Status pending",
+    deliverables: { design: "Design work pending", code: "Code work pending" },
   },
   stages: [
     {
@@ -96,7 +99,14 @@ There is no fixed navigation over the page: the chapter openers are the signpost
 
 `caseStudy.storyPlayback` is no longer read; nothing advances on a timer.
 
-`caseStudy.info.timelineLabel` optionally clarifies what a timeline represents (for example, "Internship"); other projects default to "Timeline".
+The cover's facts read as a ledger with the same four labels on every case study: Role, Status, Timeline, Deliverables.
+
+- `caseStudy.info.roleNote` adds a quieter second line under the role, for example "Independent project".
+- `caseStudy.info.status` says what came of the work, for example "Shipped to production". When it is set, `externalUrl` and `externalLabel` appear as a link at the end of the Status row instead of a separate button.
+- `caseStudy.info.deliverables` holds one short phrase each for `design` and `code`.
+- A record with neither a status nor deliverables still shows its platform and tools.
+
+On phones the facts come straight after the lead, before the cover's evidence.
 
 Reduced-motion mode scrolls without smoothing and shows content without transitions.
 

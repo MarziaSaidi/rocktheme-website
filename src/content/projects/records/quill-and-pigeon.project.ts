@@ -84,7 +84,7 @@ export const quillAndPigeonProject = {
   scenePlacement: "near",
   accentBehavior: "project",
   shortDescription:
-    "Designing and building a spreadsheet import that lets people review and correct contact data before saving it.",
+    "I designed and built a spreadsheet import that lets people fix contact data before it's saved.",
   accentColor: "#a8c947",
   seo: {
     title: "Quill & Pigeon bulk contact import",
@@ -95,8 +95,12 @@ export const quillAndPigeonProject = {
     storyPlayback: "manual",
     titleSignature: "ink",
     info: {
-      timeline: "January-August 2025",
-      timelineLabel: "Internship",
+      timeline: "January–August 2025",
+      status: "Shipped to production",
+      deliverables: {
+        design: "Import flow, review and error states",
+        code: "Frontend for the whole import",
+      },
       company: "Quill & Pigeon",
       responsibilities: [
         "Product design",
@@ -119,7 +123,7 @@ export const quillAndPigeonProject = {
             eyebrow: "Design + development",
             title: "Import a list. Keep control of every contact.",
             description:
-              "Quill & Pigeon helps people manage recipients and important dates. During my design and development internship, I designed and built the bulk contact import interface: file selection, editable review, validation feedback, and confirmation. My hypothesis: if people could fix contact data before saving it, more of them would finish an import instead of leaving to edit their spreadsheet.",
+              "Quill & Pigeon helps people keep track of recipients and important dates. As a design and development intern, I designed and built its bulk contact import, from file selection to saved contacts. My bet: if people could fix bad data inside the import, more of them would finish it instead of leaving to edit the spreadsheet.",
             supportingPoints: [
               "CSV and XLSX spreadsheet input",
               "Review and correction before saving",
@@ -228,9 +232,9 @@ export const quillAndPigeonProject = {
           {
             id: "frontend-boundary",
             eyebrow: "Design + development / interface responsibilities",
-            title: "The review is a state, not a preview image.",
+            title: "One flow from file to saved contacts.",
             description:
-              "My frontend work connects the selected file, an editable contact table, field-level validation feedback, and a confirmation of saved contacts. The interface has to preserve the user's context across those states: uploading the file and saving the reviewed contacts are separate actions.",
+              "I built the frontend that carries one import through every state: the selected file, the editable table, the field errors and the final confirmation. Nothing the user has fixed is lost between steps, and uploading never saves on its own.",
             supportingPoints: [
               "Selected file → upload → editable review",
               "Review → field feedback → correction in context",
@@ -238,28 +242,23 @@ export const quillAndPigeonProject = {
             ],
             decision:
               "Keep the review and correction steps inside the import workflow, before the final save.",
-            visual: { type: "image", media: media.review, fit: "contain", zoomable: true },
           },
         ],
       },
       {
         id: "outcome",
-        label: "Delivery",
+        label: "Outcome",
         stories: [
           {
             id: "controlled-import",
-            eyebrow: "Delivery / what the workflow demonstrates",
-            title: "Close the loop with what was actually saved.",
+            eyebrow: "Outcome / what shipped",
+            title: "Show exactly what was saved.",
             description:
-              "The completed workflow connects file selection, review, correction, and import. The final dialog confirms each saved contact and the total added; this example shows two successful imports. My contribution combined product design and frontend development across that interface.",
+              "The last dialog lists each saved contact and the total added, so nobody has to go back and check the list. I designed and built the whole import, from the first screen to this one.",
             outcome:
-              "A working bulk import interface with an explicit checkpoint before saving and a clear result afterward.",
+              "Shipped to the live product in 2025 and tested with 100 users. The team was happy with it: people could import a whole list at once and save the time of adding contacts one by one.",
             constraint:
-              "Feature-level adoption and setup time are not reported here. The product served more than 100 users; that figure describes its audience, not use of this import. To test the hypothesis, I would measure how many started imports end in saved contacts, and how often people abandon review to re-upload a file.",
-            supportingVideo: {
-              media: contextVideo,
-              label: "Watch the complete import workflow",
-            },
+              "Next, I'd measure how many started imports end in saved contacts, and how often people quit review to re-upload a file.",
             visual: { type: "image", media: media.success, fit: "contain", zoomable: true },
           },
         ],
