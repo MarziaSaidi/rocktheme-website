@@ -1019,6 +1019,78 @@
   transition-duration: var(--motion-press-in);
 }
 
+/* The full-size view: the image alone on the night, over the page. */
+.zoomDialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: var(--space-16) var(--layout-gutter) var(--space-8);
+  border: 0;
+  background: #000;
+  color: var(--color-text-primary);
+  cursor: zoom-out;
+}
+
+.zoomDialog[open] {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  animation: zoom-in 0.24s var(--ease-interface) both;
+}
+
+.zoomDialog::backdrop {
+  background: transparent;
+}
+
+/* As large as the screen allows, the whole image always in view. */
+.zoomImage {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: contain;
+}
+
+.zoomClose {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--layout-gutter);
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  border: 1px dashed var(--color-line-strong);
+  background: none;
+  color: var(--color-text-primary);
+  font-family: var(--font-technical);
+  font-size: var(--text-micro);
+  letter-spacing: var(--tracking-micro);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.zoomClose:focus-visible {
+  outline: 1px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@keyframes zoom-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zoomDialog[open] {
+    animation: none;
+  }
+}
+
+/* The page under the full-size view stays where it was. */
+:global(html[data-zoom-open]) {
+  overflow: hidden;
+}
+
 /* ------------------------------------------------------------- reading */
 
 /* Each wrapped line rises in turn; --line is counted after the copy wraps. */

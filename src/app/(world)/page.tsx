@@ -35,6 +35,7 @@ export default function Home() {
     year: String(project.year),
     role: project.role.join(" + "),
     category: project.category,
+    summary: project.shortDescription,
     href: getProjectRoute(project),
     wordmark: WORDMARKS[project.slug] ?? null,
     demo: demoOf(project),
