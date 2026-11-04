@@ -53,7 +53,7 @@
   position: absolute;
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.65625rem;
+  font-size: var(--text-frame);
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.04em;
@@ -63,7 +63,7 @@
 
 /* Dimmed by colour, not opacity: the entrance reveal animates opacity. */
 .label {
-  color: color-mix(in srgb, var(--color-text-primary) 50%, transparent);
+  color: var(--color-text-dim);
 }
 
 .wordmark {

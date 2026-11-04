@@ -234,7 +234,7 @@
   padding-inline: var(--frame-margin);
   padding-block: var(--space-6) calc(var(--frame-bottom) - 0.75rem);
   font-family: var(--font-mono);
-  font-size: 0.65625rem;
+  font-size: var(--text-frame);
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.04em;
@@ -244,7 +244,7 @@
 .copyright {
   grid-column: 3 / span 4;
   margin: 0;
-  color: color-mix(in srgb, var(--color-text-primary) 50%, transparent);
+  color: var(--color-text-dim);
 }
 
 .social {

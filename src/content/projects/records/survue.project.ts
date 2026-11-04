@@ -97,14 +97,6 @@ const prototype: VideoMedia = {
 
 const item = (label: string, screen: ImageMedia) => ({ label, media: screen });
 
-const foundationAsset = (name: string, alt: string, width: number, height: number): ImageMedia => ({
-  kind: "image",
-  src: `/images/projects/survue/foundations/${name}.png`,
-  alt,
-  width,
-  height,
-});
-
 export const survueProject = {
   id: "survue",
   slug: "survue",
@@ -299,10 +291,10 @@ export const survueProject = {
         stories: [
           {
             id: "color",
-            eyebrow: "Interface system / founder-defined palette",
-            title: "Apply the brand palette to interface roles.",
+            eyebrow: "Interface system / the founder's brand",
+            title: "Work inside the founder's brand.",
             description:
-              "The founder defined the colors and typography. I applied those foundations to the app's surfaces, controls, and vehicle-awareness states. Black and off-white anchor the themes; green represents safe passage, mustard yellow marks level-one risk, and red marks the red warning state.",
+              "The founder set the palette and Helvetica Neue. I turned them into interface rules: green, yellow and red for the three warning states, a filled red button for the main onboarding action, labelled icons in navigation, and a 4-point spacing scale.",
             decision:
               "Use the founder-directed red for onboarding actions while keeping its warning meaning explicit in the road view.",
             visual: {
@@ -315,125 +307,6 @@ export const survueProject = {
                 { label: "Safe passage", value: "#0FA958" },
                 { label: "Level-one risk", value: "#EAC234" },
                 { label: "Warning + onboarding", value: "#E4002B" },
-              ],
-            },
-          },
-          {
-            id: "typography",
-            eyebrow: "Typography / founder-defined family",
-            title: "Build hierarchy within Helvetica Neue.",
-            description:
-              "Helvetica Neue was the founder's chosen typeface. I used it across navigation, controls, and status messaging. The examples show how the same family supports a screen title, an action, and a warning without introducing another typeface.",
-            caption: "Helvetica Neue across screen titles, actions, and status messages.",
-            visual: {
-              type: "typography",
-              family: "Helvetica Neue",
-              examples: [
-                { label: "Screen title", text: "Automatic Recordings" },
-                { label: "Primary action", text: "Discover Survue" },
-                { label: "Status message", text: "A vehicle is approaching from behind" },
-              ],
-            },
-          },
-          {
-            id: "components",
-            eyebrow: "Components / actions and settings",
-            title: "Give actions and preferences distinct forms.",
-            description:
-              "The filled red onboarding button and outlined Not My Device action establish primary and secondary choices. Settings rows use the same rounded surface in collapsed and expanded states. The expanded Theme row reveals its control while retaining the parent label.",
-            decision:
-              "Keep the settings row recognizable when it expands, and distinguish the main onboarding action from its alternative.",
-            visual: {
-              type: "assets",
-              layout: "components",
-              items: [
-                item(
-                  "Primary onboarding action",
-                  foundationAsset(
-                    "primary-button",
-                    "Red Discover Survue button with forward arrow.",
-                    370,
-                    50,
-                  ),
-                ),
-                item(
-                  "Secondary device action",
-                  foundationAsset("ghost-button", "Outlined Not My Device button.", 370, 50),
-                ),
-                item(
-                  "Theme / collapsed",
-                  foundationAsset("theme-collapsed", "Collapsed Theme settings row.", 400, 80),
-                ),
-                item(
-                  "Theme / expanded",
-                  foundationAsset(
-                    "theme-expanded",
-                    "Expanded Theme row revealing Dark Mode and its toggle.",
-                    400,
-                    160,
-                  ),
-                ),
-                item(
-                  "Toggle / on",
-                  foundationAsset(
-                    "toggle",
-                    "Red toggle switch with white thumb on the right.",
-                    64,
-                    32,
-                  ),
-                ),
-              ],
-            },
-          },
-          {
-            id: "icons",
-            eyebrow: "Iconography / navigation and status",
-            title: "Pair recognizable symbols with clear labels.",
-            description:
-              "I selected icons through the Iconify Figma plugin for navigation and common actions, alongside ride and device-status symbols. Icons are paired with labels in navigation and settings to make their meaning clear.",
-            caption: "Navigation, media controls, and ride-status symbols used throughout Survue.",
-            visual: {
-              type: "assets",
-              layout: "icons",
-              items: [
-                item("Detection", foundationAsset("road", "Road navigation icon.", 36, 36)),
-                item("Settings", foundationAsset("settings", "Settings gear icon.", 36, 36)),
-                item("Gallery", foundationAsset("gallery", "Gallery icon.", 36, 36)),
-                item("Record", foundationAsset("record", "Record camera icon.", 36, 36)),
-                item("Play", foundationAsset("play", "Circular play icon.", 32, 32)),
-                item("Download", foundationAsset("download", "Download arrow icon.", 20, 20)),
-                item("Delete", foundationAsset("delete", "Delete bin icon.", 20, 20)),
-                item("Theme", foundationAsset("theme-icon", "Blue theme icon.", 24, 24)),
-                item("Sound", foundationAsset("sound", "Red sound icon.", 24, 24)),
-                item("Help", foundationAsset("help", "Green help icon.", 24, 24)),
-                item("Warning", foundationAsset("warning", "Yellow warning triangle.", 24, 24)),
-                item(
-                  "Red warning",
-                  foundationAsset("warning-red", "Red warning triangle.", 24, 24),
-                ),
-                item("Battery", foundationAsset("battery", "Green battery status symbol.", 32, 29)),
-                item("Cyclist", foundationAsset("cyclist", "White cyclist symbol.", 38, 44)),
-                item("Vehicle", foundationAsset("vehicle", "Red overhead vehicle symbol.", 58, 95)),
-              ],
-            },
-          },
-          {
-            id: "spacing",
-            eyebrow: "Spacing / mobile guideline",
-            title: "Use a small scale to separate related tasks.",
-            description:
-              "A 4-point spacing scale organizes the mobile interface. Smaller steps keep labels and controls related; larger steps separate groups and screen sections.",
-            caption:
-              "4, 8, 12, 16, 24, and 32 px: from closely related elements to distinct sections.",
-            visual: {
-              type: "spacing",
-              steps: [
-                { value: 4, label: "Tightly related text" },
-                { value: 8, label: "Icon and label" },
-                { value: 12, label: "Related controls" },
-                { value: 16, label: "Screen gutter and component padding" },
-                { value: 24, label: "Between groups" },
-                { value: 32, label: "Between sections" },
               ],
             },
           },
@@ -496,7 +369,6 @@ export const survueProject = {
               "The app was built from this design. The founder and the team tested it and were happy with the direction.",
             constraint:
               "Next, I'd test whether riders can name the warning level from a one-second glance, and add cues that don't rely on colour alone.",
-            supportingVideo: { media: prototype, label: "Watch the interaction prototype" },
             visual: {
               type: "sequence",
               heading: "The Survue interface",

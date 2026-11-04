@@ -30,6 +30,8 @@ export type IndexProject = Readonly<{
   year: string;
   role: string;
   category: string;
+  /** One line on what the project is, so a reader can choose without opening it. */
+  summary: string;
   href: string;
   /** The project's own logo, which the scene raises out of the lake; null shows the title instead. */
   wordmark: Wordmark | null;
@@ -286,6 +288,7 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
               <span className={styles.hidden}>{project.title}: </span>
               {project.role} <span aria-hidden="true">·</span> {project.category}
             </p>
+            <p className={styles.summary}>{project.summary}</p>
             <FrameButton
               ref={ctaRef}
               className={styles.cta}

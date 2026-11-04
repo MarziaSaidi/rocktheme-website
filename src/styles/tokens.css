@@ -130,7 +130,15 @@
   /* Dashed outlines: two on, two off, faint until hovered. */
   --frame-dash: 2 2;
   --frame-outline-opacity: 0.4;
-  --frame-dim: 0.5;
+  /*
+   * The frame's dimmed text. 56% white measures 5.9:1 on the night sky, over
+   * the 4.5:1 AA line for small text, and still reads as clearly quieter than
+   * the lit item beside it (40% measured 3.5:1).
+   */
+  --frame-dim: 0.56;
+  --color-text-dim: color-mix(in srgb, var(--color-text-primary) 56%, transparent);
+  /* The frame's small mono capitals; the case-study labels already use 12px. */
+  --text-frame: 0.75rem;
   --ease-frame: cubic-bezier(0.19, 1, 0.22, 1);
 
   /* --------------------------------------------------- Surfaces and depth */
