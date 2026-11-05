@@ -1253,7 +1253,7 @@
 
 @media (max-width: 47.99rem) {
   .workspace {
-    --gap-story: var(--space-16);
+    --gap-story: var(--space-20);
     --gap-chapter: var(--space-24);
 
     width: 100%;
@@ -1287,17 +1287,17 @@
    * steps down so the title fits one line and the ledger fits above the fold.
    */
   .cover {
-    gap: var(--space-5);
+    gap: var(--space-8);
   }
   .head {
     order: 1;
-    gap: var(--space-2);
+    gap: var(--space-4);
   }
   .coverLead {
     order: 2;
     max-width: 34ch;
     font-size: 0.9375rem;
-    line-height: 1.5;
+    line-height: 1.55;
   }
   .coverDetails {
     order: 3;
@@ -1321,6 +1321,9 @@
   .facts {
     grid-template-columns: 6.25rem minmax(0, 1fr);
   }
+  .fact {
+    padding-block: 0.875rem;
+  }
   .fact dt {
     font-size: 0.6875rem;
   }
@@ -1331,7 +1334,7 @@
 
   .factStatus {
     flex-direction: column;
-    gap: 0.45rem;
+    gap: var(--space-3);
     align-items: flex-start;
   }
 
@@ -1347,14 +1350,14 @@
   }
   .deliver .deliverDetail {
     display: block;
-    margin-block-end: 0.35rem;
+    margin-block: 0.125rem var(--space-3);
   }
   .deliver .deliverDetail:last-child {
     margin-block-end: 0;
   }
 
   .opener {
-    gap: var(--space-4);
+    gap: var(--space-6);
     padding-block-end: var(--space-12);
   }
 
@@ -1374,7 +1377,28 @@
   }
 
   .beat[data-layout="wide"] .fig {
-    margin-block-start: var(--space-8);
+    margin-block-start: var(--space-10);
+  }
+
+  /*
+   * Room to breathe between the parts of a story: eyebrow and headline stay
+   * a pair, then a clear step to the reading, the points and the notes.
+   */
+  .beat[data-layout="wide"] .copy,
+  .beat[data-layout="tall"] {
+    gap: var(--space-8);
+  }
+
+  .claim {
+    gap: var(--space-5);
+  }
+
+  .why {
+    gap: var(--space-8);
+  }
+
+  .points {
+    gap: var(--space-4);
   }
 
   .beat[data-layout="tall"] .copy {
@@ -1391,7 +1415,7 @@
 
   .notes {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-6);
+    gap: var(--space-8);
   }
 
   .storyDescription {

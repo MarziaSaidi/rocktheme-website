@@ -380,9 +380,11 @@
     text-align: center;
   }
 
+  /* Its own step below the role here, not tucked under it. */
   .summary {
     order: 1;
     max-width: 30ch;
+    margin: 0;
     text-align: center;
   }
 
