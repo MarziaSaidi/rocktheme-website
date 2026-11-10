@@ -16,10 +16,10 @@ export const WORDMARKS: Readonly<Record<string, Wordmark>> = {
     aspect: 1280 / 504,
     share: { wide: 0.22, narrow: 0.58 },
   },
-  "mission-control": {
-    src: "/images/projects/mission-control/logo.png",
-    aspect: 1200 / 185,
-    share: { wide: 0.32, narrow: 0.78 },
+  forma: {
+    src: "/images/projects/forma/logo.png",
+    aspect: 900 / 185,
+    share: { wide: 0.26, narrow: 0.62 },
   },
   "quill-and-pigeon": {
     src: "/images/projects/quill-and-pigeon/logo.png",

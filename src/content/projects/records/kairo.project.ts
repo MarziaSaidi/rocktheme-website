@@ -170,5 +170,5 @@ export const kairoProject = {
       },
     ],
   },
-  nextProjectSlug: "mission-control",
+  nextProjectSlug: "forma",
 } satisfies Project;
