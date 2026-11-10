@@ -1,5 +1,5 @@
 import { kairoProject } from "./records/kairo.project";
-import { missionControlProject } from "./records/mission-control.project";
+import { formaProject } from "./records/forma.project";
 import { getCampusProject } from "./records/get-campus.project";
 import { newStartMobileProject } from "./records/new-start-mobile.project";
 import { qalinProject } from "./records/qalin.project";
@@ -16,7 +16,7 @@ import type { Project } from "./project.types";
  */
 export const projectRegistry = [
   kairoProject,
-  missionControlProject,
+  formaProject,
   qalinProject,
   relayProject,
   supportIqProject,
