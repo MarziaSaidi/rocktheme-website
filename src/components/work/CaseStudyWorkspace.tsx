@@ -22,6 +22,7 @@ import type {
   CaseStudyInfo,
   CaseStudyStage,
   CaseStudyStory,
+  CaseStudyWorld,
   FocusRegion,
   ImageMedia,
   Project,
@@ -658,13 +659,13 @@ function CoverFacts({ project, info }: { project: Project; info?: CaseStudyInfo 
       <span key="deliverables" className={styles.deliver}>
         {deliverables.design ? (
           <>
-            <span className={styles.deliverHead}>Design</span>
+            <span className={styles.srOnly}>Design: </span>
             <span className={styles.deliverDetail}>{deliverables.design}</span>
           </>
         ) : null}
         {deliverables.code ? (
           <>
-            <span className={styles.deliverHead}>Code</span>
+            <span className={styles.srOnly}>Code: </span>
             <span className={styles.deliverDetail}>{deliverables.code}</span>
           </>
         ) : null}
@@ -880,7 +881,16 @@ function Evidence({ story }: { story: CaseStudyStory }) {
         data-portrait={ratio !== undefined && ratio < 1 ? "" : undefined}
         style={ratio ? ({ "--ar": ratio } as React.CSSProperties) : undefined}
       >
-        <StoryVisualView visual={visual} />
+        <div
+          className={styles.plate}
+          data-board={
+            visual && ["palette", "typography", "assets", "spacing"].includes(visual.type)
+              ? "true"
+              : undefined
+          }
+        >
+          <StoryVisualView visual={visual} />
+        </div>
       </div>
       {story.caption || zoom ? (
         <figcaption className={styles.figCaption}>
@@ -941,9 +951,6 @@ function StoryBeat({
 
   const claim = (
     <div className={styles.claim}>
-      <p className={styles.eyebrow}>
-        <Lines text={story.eyebrow ?? stage.label} />
-      </p>
       <h3 className={styles.storyTitle} data-story-title="">
         <Lines text={story.title} />
       </h3>
@@ -960,13 +967,55 @@ function StoryBeat({
       data-layout={layout}
       aria-label={`${stage.label}: ${story.title}`}
     >
-      {layout === "pair" && !onCover ? <Evidence story={story} /> : null}
       <div className={styles.copy}>
         {claim}
         <Reasoning story={story} />
       </div>
-      {layout === "pair" || onCover ? null : <Evidence story={story} />}
+      {onCover ? null : <Evidence story={story} />}
     </article>
+  );
+}
+
+const HEX = /^#[0-9a-f]{3,8}$/i;
+
+/**
+ * The app's colours for the whole page, the site frame included: set on the
+ * root only while this case study is on screen, so moving to the next one
+ * never leaves the last one's light behind. Without authored colours the page
+ * derives them from the project's accent (see `.workspace` in the stylesheet).
+ */
+function WorldStyle({ slug, hue, world }: { slug: string; hue: string; world?: CaseStudyWorld }) {
+  const entries: [string, string | undefined][] = [
+    ["--world-hue", hue],
+    ["--world-base", world?.base],
+    ["--world-glow", world?.glow],
+    ["--world-glow-soft", world?.glowSoft],
+    ["--world-accent", world?.accent],
+    ["--world-plate", world?.plate],
+  ];
+  const vars = entries
+    .filter((entry): entry is [string, string] => Boolean(entry[1] && HEX.test(entry[1])))
+    .map(([name, value]) => `${name}:${value}`)
+    .join(";");
+  if (!/^[a-z0-9-]+$/.test(slug)) return null;
+  return <style>{`:root:has([data-case-world="${slug}"]){${vars}}`}</style>;
+}
+
+/**
+ * The weather behind the page: the app's colour as two soft lights on its dark
+ * base, broken up by a still mist so it reads as air, not a gradient.
+ */
+function WorldSky() {
+  return (
+    <div className={styles.sky} aria-hidden="true">
+      <svg className={styles.mist} preserveAspectRatio="none">
+        <filter id="case-world-mist" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.0035" numOctaves="4" seed="7" />
+          <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 1.05" />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#case-world-mist)" />
+      </svg>
+    </div>
   );
 }
 
@@ -1151,7 +1200,10 @@ export function CaseStudyWorkspace({ project, stages, next: nextStudy }: CaseStu
       ref={articleRef}
       className={styles.workspace}
       aria-label={`${project.title} case study`}
+      data-case-world={project.slug}
     >
+      <WorldStyle slug={project.slug} hue={project.accentColor} world={project.caseStudy.world} />
+      <WorldSky />
       <section className={styles.cover} data-cover="" aria-label={project.title}>
         <header className={styles.head}>
           <Link className={styles.back} href={sectionHref("selected-work")}>
@@ -1160,6 +1212,9 @@ export function CaseStudyWorkspace({ project, stages, next: nextStudy }: CaseStu
             </SwapGlyph>
             <WeightLabel text={siteContent.work.displayHeading} />
           </Link>
+          <p className={styles.meta}>
+            {project.category} · {project.year}
+          </p>
           <h1 className={styles.title}>
             <span className={styles.titleMask}>
               <span className={styles.titleInner}>{project.title}</span>
@@ -1182,7 +1237,7 @@ export function CaseStudyWorkspace({ project, stages, next: nextStudy }: CaseStu
             </a>
           ) : null}
         </div>
-        <div className={styles.viewer}>
+        <div className={`${styles.viewer} ${styles.plate}`}>
           <CoverMedia
             visual={stages[0]?.stories[0]?.visual}
             flanks={project.caseStudy.coverFlanks}
@@ -1199,15 +1254,10 @@ export function CaseStudyWorkspace({ project, stages, next: nextStudy }: CaseStu
           aria-labelledby={`${item.id}-title`}
         >
           <header className={styles.opener} data-opener="">
-            <p className={styles.chapterNumber}>
-              <b>
-                {twoDigits(stageIndex + 1)} / {total}
-              </b>
-            </p>
             <h2 id={`${item.id}-title`} className={styles.chapterTitle}>
-              <span className={styles.titleMask}>
-                <span className={styles.titleInner}>{item.label}</span>
-              </span>
+              <span className={styles.chapterNumber}>{twoDigits(stageIndex + 1)}</span>
+              <span className={styles.srOnly}> of {total}, </span>
+              {item.label}
             </h2>
           </header>
           <div

@@ -75,38 +75,58 @@ Set `zoomable: true` on a wide image to provide a full-size link beneath the vie
 
 ## Page composition
 
-Each stage is a chapter. It opens with its number (for example `03 / 06`) on a gold rule and its label set large in the display face.
+The page is set like a quiet editorial page: one reading column (40rem) for the words, and the evidence opening out below it (up to 70rem) on a panel. Type stays small and calm. Each story has one large line, its headline in the display face. Everything else is body text or 13px labels in sentence case.
 
-A story is composed from the shape of its evidence; content never chooses the layout except for pairs:
+Each stage is a chapter. It opens with a small label: its number in the app's accent, in the display face, then its name.
 
-- **Wide** (landscape images and videos, code, and sequences of more than three screens): the eyebrow and title on the left, the description and notes on the right, then the evidence across the page. Evidence never grows taller than the window, and a long sequence runs to the window's edge.
-- **Tall** (portrait images and videos, comparisons, sequences of up to three screens, and the palette, type, asset and spacing sheets): the copy holds still on the left while the evidence sits on the right.
-- **Pair**: set `layout: "pair"` on a stage with exactly two stories to show them side by side, staggered, as two states of one step. The validator rejects a pair stage without exactly two stories.
+Every story reads the same way: the headline, the reasoning, any points, and the notes, then the evidence below. The story's eyebrow is no longer shown, because the chapter label says where the reader is. A `pair` stage shows its two stories one after the other, with their shots a little narrower.
 
-Decision, constraint and outcome are set as notes under one rule. A caption and the full-size link share a ruled line beneath the evidence. The first story's evidence is not repeated when the cover already shows it. The page ends with the next case study, set large.
+Decision, constraint and outcome are set as notes under one hairline, two to a row at most. A caption and the full-size link share one quiet line beneath the panel. The first story's evidence is not repeated when the cover already shows it. The page ends with the next case study.
 
-Every phone screen on the page stands at one height (`--device-h`), whatever the layout and however many screens there are. A row of screens longer than its space becomes a filmstrip: the next screen peeks in at the edge, the strip snaps screen by screen, and it can be swiped, scrolled with a trackpad, dragged with a mouse, moved with its arrow buttons, or moved with the arrow keys once focused. A counter and a progress line show which screens are in view.
+## The app's colours
 
-Palette, typography, asset and spacing visuals are set as spec sheets: each part near its own size on a dot-grid canvas only as large as its contents. Icons sit at their own size in small tiles, components near their on-phone size, and spacing as a ruler drawn at four times scale.
+Each case study takes the colours of the app it is about, sampled from its own screens:
 
-Spacing follows one scale: 8, 16, 24, 32, 48, 64, 96 and 160 px, on a 12-column grid.
+```ts
+caseStudy: {
+  world: {
+    base: "#090606",     // the page's dark base, tinted toward the app
+    glow: "#e4002b",     // the app's colour, glowing behind the page
+    glowSoft: "#5a0614", // a second, softer light low on the other side
+    accent: "#ff6f82",   // title, chapter numbers, status dot, link rules, the site frame
+    plate: "#140c0d",    // the panel each screenshot sits on
+  },
+},
+```
+
+- The page stays dark for every app, light apps included. The app shows in the glow, the accent and the panel.
+- `accent` must reach at least 4.5:1 on `base`. Body text passes everywhere over the glow. Small labels use 64% white so they stay at about 4.5:1 or better.
+- Without `world`, all five colours are derived from `accentColor`.
+- The colours are set on the root only while that case study is on screen (`:root:has([data-case-world="slug"])`), so the site frame takes the accent and nothing carries over to the next page.
+- The weather behind the page is two radial lights and a still SVG mist (`WorldSky`), fixed behind the content. It does not move.
+
+Every phone screen on the page stands at one height (`--device-h`), whatever the layout and however many screens there are. A row of screens longer than its panel becomes a filmstrip: the next screen peeks in at the panel's edge, the strip snaps screen by screen, and it can be swiped, scrolled with a trackpad, dragged with a mouse, moved with its arrow buttons, or moved with the arrow keys once focused. A counter and a progress line show which screens are in view.
+
+Screenshots, videos and filmstrips sit on the panel. Palette, typography, asset and spacing visuals are set as spec sheets: each part near its own size on a dot-grid canvas only as large as its contents. Icons sit at their own size in small tiles, components near their on-phone size, and spacing as a ruler drawn at four times scale.
+
+Spacing follows one scale: 8, 16, 24, 32, 48, 64, 96 and 160 px.
 
 ## Story behavior
 
-The case study reads top to bottom: the cover, then every story of every stage. On desktop each story's evidence stays in view beside its copy; on phones the evidence sits above the copy. A story's copy and evidence arrive the first time it scrolls into view.
+The case study reads top to bottom: the cover, then every story of every stage. On every screen size the evidence follows its copy. A story's copy and evidence arrive the first time it scrolls into view.
 
 There is no fixed navigation over the page: the chapter openers are the signposts, and the site's progress line shows how far along the reader is. The left and right arrow keys scroll one story back or on.
 
 `caseStudy.storyPlayback` is no longer read; nothing advances on a timer.
 
-The cover's facts read as a ledger with the same four labels on every case study: Role, Status, Timeline, Deliverables.
+The cover shows the project's category and year, its title in the app's accent, the lead, and four facts two by two with the same labels on every case study: Role, Status, Timeline, Deliverables. The cover's video or image sits below on its panel.
 
 - `caseStudy.info.roleNote` adds a quieter second line under the role, for example "Independent project".
 - `caseStudy.info.status` says what came of the work, for example "Shipped to production". When it is set, `externalUrl` and `externalLabel` appear as a link at the end of the Status row instead of a separate button.
 - `caseStudy.info.deliverables` holds one short phrase each for `design` and `code`.
 - A record with neither a status nor deliverables still shows its platform and tools.
 
-On phones the facts come straight after the lead, before the cover's evidence.
+On every screen size the facts come straight after the lead, before the cover's evidence.
 
 Reduced-motion mode scrolls without smoothing and shows content without transitions.
 

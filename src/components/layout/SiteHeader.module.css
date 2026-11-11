@@ -35,6 +35,11 @@
   );
 }
 
+/* On a case study the frame takes the app's accent (CaseStudyWorkspace sets it). */
+:global(body:has([data-case-study-page])) .header {
+  color: var(--case-accent, var(--color-text-primary));
+}
+
 :global(body:has([data-case-study-page])) .scrim,
 :global(body:has([data-work-index])) .scrim {
   background: none;
@@ -227,7 +232,7 @@
 
   /* Case-study copy scrolls under the header on a phone; keep it legible. */
   :global(body:has([data-case-study-page])) .header {
-    background: #000;
+    background: var(--case-base, #000);
     height: calc(var(--frame-row) + 2.25rem);
   }
 }

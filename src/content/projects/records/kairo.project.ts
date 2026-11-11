@@ -43,6 +43,14 @@ export const kairoProject = {
   },
   caseStudy: {
     storyPlayback: "manual",
+    // The app's own ice blue, sampled from its screens.
+    world: {
+      base: "#070a12",
+      glow: "#386ccb",
+      glowSoft: "#a9c4ee",
+      accent: "#9fbcf3",
+      plate: "#0e1320",
+    },
     info: {
       roleNote: "Independent project",
       status: "Live prototype",

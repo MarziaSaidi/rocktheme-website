@@ -47,6 +47,14 @@ export const formaProject = {
   },
   caseStudy: {
     storyPlayback: "manual",
+    // The app's own deep teal on sage, sampled from its screens.
+    world: {
+      base: "#070d0c",
+      glow: "#166d63",
+      glowSoft: "#9cc7b6",
+      accent: "#8fd6c4",
+      plate: "#0f1817",
+    },
     info: {
       timeline: "Designed spring 2023 · built 2026",
       roleNote: "Google UX Design certificate, final project",
