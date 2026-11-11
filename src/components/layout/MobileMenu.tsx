@@ -89,11 +89,9 @@ export function MobileMenu({ toggleClassName, toggleStyle }: MobileMenuProps) {
         aria-label={open ? "Close menu" : "Open menu"}
         onClick={() => setOpen((value) => !value)}
       >
-        <svg className={styles.icon} viewBox="0 0 56 56" fill="none" aria-hidden="true">
-          <rect className={styles.square} x="0.5" y="0.5" width="55" height="55" />
-          <line className={styles.line} x1="20" y1="23.5" x2="36" y2="23.5" />
-          <line className={styles.line} x1="20" y1="27.5" x2="36" y2="27.5" />
-          <line className={styles.line} x1="20" y1="31.5" x2="36" y2="31.5" />
+        <svg className={styles.icon} viewBox="0 0 44 44" fill="none" aria-hidden="true">
+          <line className={styles.line} x1="20" y1="19" x2="42" y2="19" />
+          <line className={styles.line} x1="20" y1="25" x2="42" y2="25" />
         </svg>
       </button>
 

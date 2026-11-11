@@ -224,16 +224,28 @@
     display: none;
   }
 
+  /*
+   * The lines sit level with the middle of the two-line name (24px tall) and
+   * end on the frame's margin; the 44px tap area reaches past them.
+   */
   .menu {
     position: absolute;
-    inset-block-start: calc(var(--frame-top) - 0.0625rem);
-    inset-inline-end: var(--frame-margin);
+    inset-block-start: calc(var(--frame-top) - 0.625rem);
+    inset-inline-end: calc(var(--frame-margin) - 0.125rem);
   }
 
-  /* Case-study copy scrolls under the header on a phone; keep it legible. */
+  /*
+   * Case-study copy scrolls under the header on a phone. The page's own base
+   * holds behind the name, then fades out, so there is no hard edge between
+   * the header and the app's light.
+   */
   :global(body:has([data-case-study-page])) .header {
-    background: var(--case-base, #000);
-    height: calc(var(--frame-row) + 2.25rem);
+    height: calc(var(--frame-row) + 3.5rem);
+    background: linear-gradient(
+      to bottom,
+      var(--case-base, #000) 62%,
+      color-mix(in srgb, var(--case-base, #000) 0%, transparent)
+    );
   }
 }
 
