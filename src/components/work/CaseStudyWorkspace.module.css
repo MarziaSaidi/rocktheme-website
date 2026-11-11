@@ -1,33 +1,88 @@
 /*
- * The case study on black, read by scrolling. The cover,
- * then each stage as a chapter: a numbered opener in the display face and
- * its stories, each composed for its evidence (wide, tall, or a pair).
+ * The case study, read by scrolling, in the light of the app it is about.
+ * The page sits on the app's dark base with its colour glowing behind like
+ * weather; the title and the small marks take the app's accent. One reading
+ * column carries the words, and the evidence opens out below it on a panel.
  *
- * One spacing scale throughout: 8 · 16 · 24 · 32 · 48 · 64 · 96 · 160 px,
- * tight inside a group and generous between them, on a 12-column grid.
+ * One spacing scale throughout: 8 · 16 · 24 · 32 · 48 · 64 · 96 · 160 px.
+ * Type stays quiet: one display line per story, everything else small.
  */
+
+/*
+ * The app's colours (WorldStyle in the component sets --world-*). Without
+ * authored colours each one is derived from the project's accent.
+ */
+:global(:root:has([data-case-world])) {
+  --case-base: var(--world-base, color-mix(in oklab, var(--world-hue, #000) 8%, #070707));
+  --case-glow: var(--world-glow, var(--world-hue, #333));
+  --case-glow-soft: var(--world-glow-soft, color-mix(in oklab, var(--world-hue, #222) 45%, #000));
+  --case-accent: var(--world-accent, color-mix(in oklab, var(--world-hue, #fff) 55%, #fff));
+  --case-plate: var(--world-plate, color-mix(in oklab, var(--world-hue, #000) 7%, #121212));
+
+  background: var(--case-base);
+}
+
 .workspace {
-  --plane-rim: 0 0 0 1px var(--color-plane-rim);
-  --plane-drop: 0 2.5rem 5rem -1.25rem rgb(0 0 0 / 0.9);
-  --rule: 1px solid var(--color-line);
+  --plane-rim: 0 0 0 1px rgb(255 255 255 / 8%);
+  --plane-drop: 0 2rem 4rem -1.5rem rgb(0 0 0 / 0.7);
+  --rule: 1px solid color-mix(in srgb, var(--color-text-primary) 10%, transparent);
   /*
-   * Long reading on black: a soft white a step above secondary, never pure
-   * white, so letters stay crisp instead of glowing (about 16:1 on #000).
+   * Long reading: a soft white a step above secondary, never pure white, so
+   * letters stay crisp instead of glowing.
    */
   --color-reading: color-mix(in srgb, var(--color-text-secondary) 50%, var(--color-text-primary));
-  --grid-gap: var(--space-6);
-  --gap-story: var(--space-24);
-  --gap-chapter: calc(var(--space-20) * 2);
+  /* Small labels: 64% keeps them at 4.5:1 or better over the brightest glow. */
+  --color-quiet: color-mix(in srgb, var(--color-text-primary) 64%, transparent);
+  --col: 40rem;
+  --wide: 70rem;
+  --gap-story: 10rem;
+  --gap-chapter: 12.5rem;
   /* Every phone on the page stands at this one height. */
   --device-h: min(52dvh, 28.75rem);
-  /* From the grid to the window's edge, for evidence that runs off it. */
-  --bleed: calc((100vw - min(calc(100vw - var(--layout-gutter) * 2), 96rem)) / 2);
+  --plate-pad: var(--space-10);
 
   position: relative;
-  width: min(calc(100vw - var(--layout-gutter) * 2), 96rem);
+  width: min(calc(100vw - var(--layout-gutter) * 2), var(--wide));
   margin-inline: auto;
   color: var(--color-text-primary);
   isolation: isolate;
+}
+
+/* ------------------------------------------------------------- the sky */
+
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 42% 38% at 82% 22%,
+      color-mix(in srgb, var(--case-glow) 58%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 30% 22% at 70% 8%,
+      color-mix(in srgb, var(--case-glow) 30%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 38% 30% at 6% 96%,
+      color-mix(in srgb, var(--case-glow-soft) 48%, transparent),
+      transparent 72%
+    ),
+    var(--case-base);
+}
+
+/* A still mist over the light, so it reads as air rather than a gradient. */
+.mist {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.9;
+  mix-blend-mode: multiply;
 }
 
 /* The copy scrolls away under the site header, not through its links. */
@@ -37,30 +92,167 @@
   inset: 0 0 auto;
   z-index: var(--layer-navigation);
   height: calc(var(--header-height) + var(--space-6));
-  background: linear-gradient(180deg, #000 72%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--case-base) 88%, transparent) 55%,
+    transparent
+  );
   pointer-events: none;
 }
 
+/* ------------------------------------------------------------- cover */
+
 .cover {
   display: grid;
-  grid-template-columns: minmax(0, 32rem) minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(0, 1fr);
-  grid-template-areas:
-    "head viewer"
-    "lead viewer"
-    "details viewer";
-  column-gap: clamp(2.5rem, 5.3vw, 5.5rem);
-  row-gap: var(--space-8);
-  height: calc(100dvh - var(--header-height) - var(--space-16));
-  min-height: 34rem;
+  justify-items: stretch;
+  padding-block-start: clamp(var(--space-16), 12dvh, 8.5rem);
 }
 
-.chapterNumber b {
-  color: var(--color-highlight);
-  font-family: var(--font-technical);
-  font-size: var(--text-micro);
-  font-weight: 400;
-  letter-spacing: var(--tracking-micro);
+.head,
+.coverLead,
+.coverDetails {
+  width: 100%;
+  max-width: var(--col);
+  margin-inline: auto;
+}
+
+.head {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+}
+
+.meta {
+  margin: 0;
+  color: var(--color-quiet);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.title {
+  margin: 0;
+  color: var(--case-accent);
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 2rem + 3.2vw, 4.5rem);
+  font-weight: var(--weight-display);
+  line-height: 1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.coverLead {
+  margin-block: var(--space-8) 0;
+  color: var(--color-reading);
+  font-size: 1.25rem;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-wrap: pretty;
+}
+
+.coverDetails {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-8);
+  margin-block-start: var(--space-12);
+}
+
+.viewer {
+  position: relative;
+  container-type: inline-size;
+  min-width: 0;
+  margin-block-start: var(--space-24);
+}
+
+/* Facts, two by two: a quiet label over each answer, no rules. */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8) var(--space-16);
+  width: 100%;
+  margin: 0;
+}
+
+.fact {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.fact dt {
+  margin: 0;
+  color: var(--color-quiet);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.fact dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.factNote,
+.deliverDetail {
+  display: block;
+  color: var(--color-reading);
+}
+
+.factStatus {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+
+/* A still dot in the app's colour marks the row a reader most needs to see. */
+.statusText {
+  display: inline-flex;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.statusText::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--case-accent);
+  transform: translateY(-1px);
+}
+
+/* The proof, as a plain link: the app's colour under the words. */
+.proof {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--color-text-primary);
+  font-size: 0.9375rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.proof > span:first-child {
+  text-decoration: underline;
+  text-decoration-color: var(--case-accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+.deliver {
+  display: grid;
+  gap: 0;
+}
+
+.deliver .deliverDetail:first-of-type {
+  color: var(--color-text-primary);
+}
+
+.coverAction {
+  text-decoration: none;
 }
 
 /* ------------------------------------------------------------- chapters */
@@ -70,50 +262,32 @@
   scroll-margin-top: var(--header-height);
 }
 
-.opener,
-.end,
-.beat[data-layout="wide"] .copy,
-.beat[data-layout="tall"],
-.chapterStories[data-layout="pair"] {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--grid-gap);
-}
-
-/* A chapter opens in the cover's own display face: the number on a gold rule, the name large. */
+/* A chapter opens with its number in the app's colour and its name, small. */
 .opener {
-  align-items: end;
-  padding-block-end: var(--space-16);
-}
-
-.chapterNumber {
-  grid-column: 1 / span 2;
-  align-self: start;
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding-block-start: var(--space-6);
-  color: var(--color-text-muted);
-  font-family: var(--font-technical);
-  font-size: var(--text-micro);
-  letter-spacing: var(--tracking-micro);
-  text-transform: uppercase;
-  border-block-start: 1px solid var(--color-highlight);
-}
-
-.chapterTitle,
-.endTitle {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(4rem, 9vw, 8.5rem);
-  font-weight: var(--weight-display);
-  line-height: 0.9;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
+  width: 100%;
+  max-width: var(--col);
+  margin-inline: auto;
+  padding-block-end: var(--space-6);
 }
 
 .chapterTitle {
-  grid-column: 3 / -1;
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  margin: 0;
+  color: var(--color-quiet);
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: var(--weight-body);
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+.chapterNumber {
+  color: var(--case-accent);
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-variant-numeric: lining-nums;
 }
 
 /* ------------------------------------------------------------- stories */
@@ -125,6 +299,15 @@
 
 .chapterStories > .beat + .beat {
   margin-block-start: var(--gap-story);
+}
+
+/* Every story reads the same way: the words in one column, then the evidence. */
+.copy {
+  display: grid;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: var(--col);
+  margin-inline: auto;
 }
 
 .claim {
@@ -140,102 +323,52 @@
   min-width: 0;
 }
 
-/* Wide: the claim and its reasoning read across, then the evidence spans the page. */
-.beat[data-layout="wide"] .copy {
-  row-gap: var(--space-6);
-  align-items: start;
+.beat .fig {
+  margin-block-start: var(--space-24);
 }
 
-.beat[data-layout="wide"] .claim {
-  grid-column: 1 / span 5;
-}
-
-.beat[data-layout="wide"] .why {
-  grid-column: 7 / -1;
-  padding-block-start: var(--space-8);
-}
-
-.beat[data-layout="wide"] .fig {
-  margin-block-start: var(--space-12);
-}
-
-/* Tall: phone screens run on the right while the copy holds still on the left. */
-.beat[data-layout="tall"] {
-  align-items: start;
-}
-
-.beat[data-layout="tall"] .copy {
-  grid-column: 1 / span 4;
-  position: sticky;
-  top: calc(var(--header-height) + var(--space-12));
-  display: grid;
-  gap: var(--space-6);
-}
-
-.beat[data-layout="tall"] .fig {
-  grid-column: 6 / -1;
-}
-
-.beat[data-layout="tall"] .notes,
-.beat[data-layout="pair"] .notes {
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
-}
-
-/* Pair: two states of one step, staggered so they read in order. */
-.chapterStories[data-layout="pair"] {
-  align-items: start;
-}
-
-.chapterStories[data-layout="pair"] > .beat:first-child {
-  grid-column: 1 / span 6;
-}
-
-.chapterStories[data-layout="pair"] > .beat:last-child {
-  grid-column: 7 / -1;
-  margin-block-start: var(--gap-chapter);
-}
-
-.beat[data-layout="pair"] .copy {
-  display: grid;
-  gap: var(--space-6);
-  margin-block-start: var(--space-8);
-}
-
-.beat[data-layout="pair"] .storyTitle {
-  font-size: clamp(1.625rem, 2.2vw, 2.125rem);
+/* Two states of one step, one after the other, the shots a little narrower. */
+.beat[data-layout="pair"] .fig {
+  max-width: 52rem;
+  margin-inline: auto;
 }
 
 /* ------------------------------------------------------------- next case study */
 
 .end {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
-  margin-block-start: var(--gap-chapter);
-  padding-block: var(--space-24);
+  gap: var(--space-4) var(--space-8);
+  width: 100%;
+  max-width: var(--col);
+  margin: var(--gap-chapter) auto 0;
+  padding-block: var(--space-24) var(--space-32);
   color: inherit;
   text-decoration: none;
-  border-block-start: var(--rule);
 }
 
 .endLabel {
-  grid-column: 1 / span 3;
-  padding-block-end: var(--space-4);
-  color: var(--color-text-muted);
-  font-family: var(--font-technical);
-  font-size: var(--text-micro);
-  letter-spacing: var(--tracking-micro);
-  text-transform: uppercase;
+  grid-column: 1 / -1;
+  color: var(--color-quiet);
+  font-size: 0.8125rem;
+  line-height: 1.5;
 }
 
 .endTitle {
-  grid-column: 4 / span 8;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 1.8rem + 2.4vw, 3.5rem);
+  font-weight: var(--weight-display);
+  line-height: 1;
+  letter-spacing: -0.01em;
 }
 
 .endGlyph {
-  grid-column: 12;
   justify-self: end;
-  width: 3.5rem;
-  margin-block-end: var(--space-6);
+  width: 2.5rem;
+  margin-block-end: var(--space-2);
+  color: var(--case-accent);
 }
 
 .endGlyph svg {
@@ -249,15 +382,7 @@
   outline-offset: var(--space-2);
 }
 
-/* ------------------------------------------------------------- head */
-
-.head {
-  grid-area: head;
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
-  min-width: 0;
-}
+/* ------------------------------------------------------------- back link */
 
 .back {
   display: inline-flex;
@@ -296,13 +421,10 @@
   height: auto;
 }
 
-/*
- * Above a phone the frame's "To index" (HeaderPlace) is the way back, and the
- * frame's name stands where this link was: it keeps its place, unseen.
- */
+/* Above a phone the frame's "To index" (HeaderPlace) is the way back. */
 @media (min-width: 48rem) {
   .back {
-    visibility: hidden;
+    display: none;
   }
 }
 
@@ -312,152 +434,20 @@
   height: auto;
 }
 
-.title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.75rem, 2.4vw, 2.25rem);
-  font-weight: var(--weight-display);
-  line-height: 0.92;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
-  text-wrap: balance;
-}
-
-.cover .title {
-  max-width: 5.6em;
-  margin-block-start: var(--space-4);
-  font-size: clamp(3.5rem, 7.6vw, 7rem);
-}
-
-/* ------------------------------------------------------------- cover */
-
-.coverLead {
-  grid-area: lead;
-  max-width: 30ch;
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--text-lead);
-  line-height: 1.48;
-  letter-spacing: 0;
-  text-wrap: pretty;
-}
-
-.coverDetails {
-  grid-area: details;
-  display: grid;
-  align-content: start;
-  justify-items: start;
-  gap: var(--space-8);
-}
+/* ------------------------------------------------------------- the panel */
 
 /*
- * Facts as a ledger, read top to bottom: one fact per row, the label column on
- * the left, a hairline under each row. The rows stay tight enough that the
- * ledger ends above the progress line on a 900px-tall desktop.
+ * Every piece of evidence sits on a panel a step above the base, so a white
+ * screenshot reads as a screen on a desk instead of a hole in the night.
  */
-.facts {
-  display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr);
-  width: 100%;
-  margin: 0;
-  border-block-start: var(--rule);
-}
-
-.fact {
-  display: grid;
-  grid-template-columns: subgrid;
-  grid-column: 1 / -1;
-  align-items: baseline;
-  padding-block: 0.625rem;
-  border-block-end: 1px solid var(--color-line);
-}
-
-.fact dt,
-.eyebrow,
-.playerBar {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-family: var(--font-technical);
-  font-size: var(--text-micro);
-  line-height: var(--leading-micro);
-  letter-spacing: var(--tracking-micro);
-  text-transform: uppercase;
-}
-
-/* The answer in each row carries the weight; any detail beside it stays quiet. */
-.fact dd {
-  margin: 0;
-  color: var(--color-text-primary);
-  font-size: 0.9375rem;
-  font-weight: var(--weight-body-strong);
-  line-height: 1.4;
-  text-wrap: pretty;
-}
-
-.factNote,
-.deliverDetail {
-  display: block;
-  color: var(--color-text-secondary);
-  font-weight: var(--weight-body);
-}
-
-.factStatus {
-  display: flex;
-  gap: var(--space-4);
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-/* A still moonlit dot marks the row a reader most needs to see. */
-.statusText {
-  display: inline-flex;
-  gap: 0.55rem;
-  align-items: center;
-}
-
-.statusText::before {
-  content: "";
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-text-moonlit);
-  transform: translateY(-1px);
-}
-
-/* Same voice as the site's other text links; a hairline under the label says "link". */
-.proof {
-  display: inline-flex;
-  flex: none;
-  gap: var(--space-2);
-  align-items: center;
-  color: var(--color-text-primary);
-  font-family: var(--font-technical);
-  font-size: var(--text-micro);
-  font-weight: var(--weight-signal);
-  letter-spacing: var(--tracking-micro);
-  text-decoration: none;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.proof > span:first-child {
-  padding-block-end: 0.2em;
-  border-block-end: 1px solid var(--color-line-strong);
-}
-
-.deliver {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.3rem var(--space-4);
-}
-
-.deliver .deliverDetail {
-  display: inline;
-}
-
-.coverAction {
-  text-decoration: none;
+.plate {
+  position: relative;
+  padding: var(--plate-pad);
+  background: var(--case-plate);
+  border-radius: 1rem;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 5%),
+    0 2rem 4rem -2rem rgb(0 0 0 / 0.6);
 }
 
 .coverMedia {
@@ -484,7 +474,7 @@
   background: linear-gradient(160deg, #3a3940 0%, #17161b 38%, #121115 70%, #2a2930 100%);
   border-radius: 13% / 6%;
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--brand-lavender) 26%, transparent),
+    inset 0 0 0 1px rgb(255 255 255 / 12%),
     var(--plane-drop);
   filter: brightness(0.6) blur(0.4px);
 }
@@ -527,7 +517,10 @@
   gap: var(--space-4);
   align-items: center;
   justify-content: space-between;
-  color: var(--color-text-secondary);
+  margin: 0;
+  color: var(--color-quiet);
+  font-size: 0.8125rem;
+  line-height: 1.5;
 }
 
 .playerToggle {
@@ -539,8 +532,6 @@
   color: var(--color-text-primary);
   font: inherit;
   font-variant-numeric: tabular-nums;
-  letter-spacing: inherit;
-  text-transform: inherit;
   background: none;
   border: 0;
   cursor: pointer;
@@ -565,7 +556,7 @@
   position: relative;
   height: 1px;
   margin-block-end: var(--space-3);
-  background: color-mix(in srgb, var(--brand-lavender) 30%, transparent);
+  background: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
 }
 
 .playerTrack::before {
@@ -573,7 +564,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: calc(var(--played, 0) * 100%);
-  background: var(--color-text-primary);
+  background: var(--case-accent);
 }
 
 .screen {
@@ -608,14 +599,9 @@
 /* ------------------------------------------------------------- viewer */
 
 .viewer {
-  grid-area: viewer;
-  position: relative;
-  container-type: inline-size;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-width: 0;
-  min-height: 0;
 }
 
 .fig {
@@ -633,6 +619,14 @@
 .visualFrame[data-kind="image"],
 .visualFrame[data-kind="video"] {
   max-width: min(100%, calc((100dvh - var(--header-height) - 12.5rem) * var(--ar, 1.6)));
+  margin-inline: auto;
+}
+
+/* Design-system sheets bring their own canvas, so they need no panel. */
+.plate[data-board] {
+  padding: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .visualFrame[data-kind="image"][data-portrait] {
@@ -644,14 +638,13 @@
 }
 
 /* Caption and full-size link share one ruled line beneath the evidence. */
+/* Caption and full-size link on one quiet line beneath the panel. */
 .figCaption {
   display: flex;
   gap: var(--space-8);
   align-items: baseline;
   justify-content: space-between;
   margin-block-start: var(--space-4);
-  padding-block-start: var(--space-2);
-  border-block-start: var(--rule);
 }
 
 .figCaption .caption {
@@ -719,7 +712,7 @@
 
 .focus rect {
   fill: none;
-  stroke: rgb(183 147 210 / 0.75);
+  stroke: var(--case-accent);
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
 }
@@ -764,35 +757,19 @@
   min-width: 0;
 }
 
-.beat[data-layout="wide"] .strip {
-  margin-inline: calc(var(--bleed) * -1);
-}
-
-.stripHead,
-.beat[data-layout="wide"] .stripBar {
-  padding-inline: 0;
-}
-
-.beat[data-layout="wide"] .stripHead,
-.beat[data-layout="wide"] .stripBar {
-  padding-inline: var(--bleed);
-}
-
 .stripHead {
   display: flex;
   gap: var(--space-8);
   justify-content: space-between;
   margin-block-end: var(--space-6);
-  color: var(--color-text-muted);
-  font-family: var(--font-technical);
-  font-size: var(--text-micro);
-  line-height: var(--leading-micro);
-  letter-spacing: var(--tracking-micro);
-  text-transform: uppercase;
+  color: var(--color-quiet);
+  font-size: 0.8125rem;
+  line-height: 1.5;
 }
 
 .stripTrack {
   display: flex;
+  justify-content: safe center;
   column-gap: var(--space-8);
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -802,11 +779,6 @@
 
 .stripTrack::-webkit-scrollbar {
   display: none;
-}
-
-.beat[data-layout="wide"] .stripTrack {
-  padding-inline: var(--bleed);
-  scroll-padding-inline: var(--bleed);
 }
 
 .strip[data-overflow] .stripTrack {
@@ -834,12 +806,9 @@
 }
 
 .stripItem figcaption {
-  color: var(--color-text-secondary);
-  font-family: var(--font-technical);
-  font-size: var(--text-micro);
-  letter-spacing: var(--tracking-micro);
+  color: var(--color-quiet);
+  font-size: 0.8125rem;
   text-align: center;
-  text-transform: uppercase;
 }
 
 .device {
@@ -850,7 +819,7 @@
   background: linear-gradient(160deg, #3a3940 0%, #17161b 38%, #121115 70%, #2a2930 100%);
   border-radius: 13% / 6%;
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--brand-lavender) 26%, transparent),
+    inset 0 0 0 1px rgb(255 255 255 / 12%),
     var(--plane-drop);
 }
 
@@ -872,15 +841,13 @@
 
 .stripCount {
   color: var(--color-text-primary);
-  font-family: var(--font-technical);
-  font-size: var(--text-micro);
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
-  letter-spacing: var(--tracking-micro);
   white-space: nowrap;
 }
 
 .stripCount span {
-  color: var(--color-text-muted);
+  color: var(--color-quiet);
 }
 
 .stripProgress {
@@ -990,8 +957,8 @@
 .caption {
   max-width: 34em;
   margin: var(--space-4) 0 0;
-  color: var(--color-text-secondary);
-  font-size: 0.875rem;
+  color: var(--color-quiet);
+  font-size: 0.8125rem;
   line-height: 1.55;
   letter-spacing: 0;
   text-wrap: pretty;
@@ -1004,13 +971,10 @@
   align-self: flex-start;
   min-height: 2.75rem;
   margin-block-start: var(--space-2);
-  color: var(--color-text-secondary);
-  font-family: var(--font-technical);
-  font-size: var(--text-micro);
-  font-weight: var(--weight-signal);
-  letter-spacing: var(--tracking-micro);
+  color: var(--color-quiet);
+  font-size: 0.8125rem;
   text-decoration: none;
-  text-transform: uppercase;
+  white-space: nowrap;
   transition: scale var(--motion-press-out) var(--motion-ease-interface);
 }
 
@@ -1030,7 +994,7 @@
   margin: 0;
   padding: var(--space-16) var(--layout-gutter) var(--space-8);
   border: 0;
-  background: #000;
+  background: var(--case-base, #000);
   color: var(--color-text-primary);
   cursor: zoom-out;
 }
@@ -1109,12 +1073,14 @@
   white-space: nowrap;
 }
 
+/* The one large line of a story: the display face, regular, sentence case. */
 .storyTitle {
   margin: 0;
-  font-size: clamp(2rem, 3vw, 2.75rem);
-  font-weight: var(--weight-title);
-  line-height: 1.04;
-  letter-spacing: -0.035em;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.6rem + 1.2vw, 2.5rem);
+  font-weight: var(--weight-display);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
@@ -1123,7 +1089,7 @@
  * and untightened letters, since light text on black already reads heavier.
  */
 .storyDescription {
-  max-width: 31em;
+  max-width: 36em;
   margin: 0;
   color: var(--color-reading);
   font-size: 1.125rem;
@@ -1153,8 +1119,8 @@
 .points li::before {
   position: absolute;
   inset-inline-start: 0;
-  content: "•";
-  color: var(--color-accent);
+  content: "–";
+  color: var(--color-quiet);
 }
 
 .metric,
@@ -1165,11 +1131,12 @@
 }
 
 /* Decision, constraint and outcome as annotations: one rule, side by side. */
+/* Decision, constraint and outcome as annotations under one hairline, two at most per row. */
 .notes {
   display: grid;
-  grid-template-columns: repeat(var(--notes, 2), minmax(0, 1fr));
-  gap: var(--space-8);
-  margin: 0;
+  grid-template-columns: repeat(min(var(--notes, 2), 2), minmax(0, 1fr));
+  gap: var(--space-6) var(--space-8);
+  margin: var(--space-2) 0 0;
   padding-block-start: var(--space-6);
   border-block-start: var(--rule);
 }
@@ -1181,12 +1148,9 @@
 }
 
 .notes dt {
-  color: var(--brand-lavender);
-  font-family: var(--font-technical);
-  font-size: var(--text-micro);
-  line-height: var(--leading-micro);
-  letter-spacing: var(--tracking-micro);
-  text-transform: uppercase;
+  color: var(--color-quiet);
+  font-size: 0.8125rem;
+  line-height: 1.5;
 }
 
 /* The same light as the paragraphs, so the reading leads and the notes follow. */
@@ -1238,23 +1202,14 @@
   text-transform: uppercase;
 }
 
-/* ------------------------------------------------------------- tablets */
-
-@media (max-width: 74.99rem) {
-  .cover {
-    grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
-  }
-  .beat[data-layout="tall"] .copy {
-    grid-column: 1 / span 5;
-  }
-}
-
 /* ------------------------------------------------------------- phones */
 
 @media (max-width: 47.99rem) {
   .workspace {
-    --gap-story: var(--space-20);
-    --gap-chapter: var(--space-24);
+    --gap-story: var(--space-24);
+    --gap-chapter: 8rem;
+    --device-h: 22.5rem;
+    --plate-pad: var(--space-4);
 
     width: 100%;
     padding: var(--space-4) var(--layout-gutter) 0;
@@ -1264,78 +1219,29 @@
     height: calc(var(--header-height-phone) + var(--space-3));
   }
 
-  .cover,
-  .opener,
-  .end,
-  .beat[data-layout="wide"] .copy,
-  .beat[data-layout="tall"],
-  .chapterStories[data-layout="pair"] {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-6);
+  .cover {
+    padding-block-start: var(--space-12);
   }
 
-  .cover {
-    height: auto;
-    min-height: 0;
+  .title {
+    font-size: 2.75rem;
   }
 
-  /*
-   * On a phone the facts come straight after the lead, before the evidence,
-   * so role, status and what was built show on the first screen. The type
-   * steps down so the title fits one line and the ledger fits above the fold.
-   */
-  .cover {
-    gap: var(--space-8);
-  }
-  .head {
-    order: 1;
-    gap: var(--space-4);
-  }
   .coverLead {
-    order: 2;
-    max-width: 34ch;
-    font-size: 0.9375rem;
-    line-height: 1.55;
+    margin-block-start: var(--space-6);
+    font-size: 1.0625rem;
   }
+
   .coverDetails {
-    order: 3;
-  }
-  .viewer {
-    order: 4;
-  }
-
-  .cover .title {
-    max-width: none;
-    margin-block-start: 0;
-    font-size: 2rem;
-    line-height: 1;
-  }
-
-  .cover .playerBar,
-  .cover .playerBar * {
-    font-size: 0.6875rem;
+    margin-block-start: var(--space-10);
   }
 
   .facts {
-    grid-template-columns: 6.25rem minmax(0, 1fr);
-  }
-  .fact {
-    padding-block: 0.875rem;
-  }
-  .fact dt {
-    font-size: 0.6875rem;
-  }
-  .fact dd {
-    font-size: 0.875rem;
-    line-height: 1.45;
+    gap: var(--space-6);
   }
 
-  .factStatus {
-    flex-direction: column;
-    gap: var(--space-3);
-    align-items: flex-start;
+  .viewer {
+    margin-block-start: var(--space-16);
   }
 
   /* A 44px tap area around the small link, without moving anything. */
@@ -1344,96 +1250,29 @@
     margin-block: -0.85rem;
   }
 
-  .deliver {
-    grid-template-columns: 1fr;
-    row-gap: 0;
-  }
-  .deliver .deliverDetail {
-    display: block;
-    margin-block: 0.125rem var(--space-3);
-  }
-  .deliver .deliverDetail:last-child {
-    margin-block-end: 0;
+  .beat .fig {
+    margin-block-start: var(--space-12);
   }
 
-  .opener {
-    gap: var(--space-6);
-    padding-block-end: var(--space-12);
-  }
-
-  .chapterNumber {
-    align-self: stretch;
-  }
-
-  .chapterTitle,
-  .endTitle {
-    font-size: clamp(2.25rem, 11.5vw, 4rem);
-    overflow-wrap: normal;
-    hyphens: none;
-  }
-
-  .beat[data-layout="wide"] .why {
-    padding: 0;
-  }
-
-  .beat[data-layout="wide"] .fig {
-    margin-block-start: var(--space-10);
-  }
-
-  /*
-   * Room to breathe between the parts of a story: eyebrow and headline stay
-   * a pair, then a clear step to the reading, the points and the notes.
-   */
-  .beat[data-layout="wide"] .copy,
-  .beat[data-layout="tall"] {
-    gap: var(--space-8);
-  }
-
-  .claim {
-    gap: var(--space-5);
-  }
-
-  .why {
-    gap: var(--space-8);
-  }
-
-  .points {
-    gap: var(--space-4);
-  }
-
-  .beat[data-layout="tall"] .copy {
-    position: static;
-  }
-
-  .chapterStories[data-layout="pair"] {
-    gap: var(--gap-story);
-  }
-
-  .chapterStories[data-layout="pair"] > .beat:last-child {
-    margin: 0;
-  }
-
-  .notes {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-8);
+  .storyTitle {
+    font-size: 1.875rem;
   }
 
   .storyDescription {
     font-size: 1.0625rem;
   }
 
-  .figCaption {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
+  .notes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
   }
 
-  .figCaption .zoomLink {
-    margin: 0;
+  .plate {
+    border-radius: 0.75rem;
   }
 
-  .endGlyph {
-    justify-self: start;
+  .end {
+    padding-block: var(--space-16) var(--space-24);
   }
 
   .plane {
@@ -1480,27 +1319,8 @@
     padding-inline: 18%;
   }
 
-  .workspace {
-    --device-h: 22.5rem;
-  }
-
-  /* On a phone every strip runs to the screen's edge, so the next screen peeks in. */
-  .strip {
-    margin-inline: calc(var(--layout-gutter) * -1);
-  }
-
-  .stripHead,
-  .stripBar,
-  .beat[data-layout="wide"] .stripHead,
-  .beat[data-layout="wide"] .stripBar {
-    padding-inline: var(--layout-gutter);
-  }
-
-  .stripTrack,
-  .beat[data-layout="wide"] .stripTrack {
+  .stripTrack {
     column-gap: var(--space-4);
-    padding-inline: var(--layout-gutter);
-    scroll-padding-inline: var(--layout-gutter);
   }
 
   .stripHead span + span {
@@ -1903,7 +1723,7 @@
 
 /* The correction, ruled in botanical once the title is written: the page's one green moment. */
 .beat[data-signature="ink"] .storyTitle .word[data-emphasis] {
-  background-image: linear-gradient(var(--color-accent), var(--color-accent));
+  background-image: linear-gradient(var(--case-accent), var(--case-accent));
   background-repeat: no-repeat;
   background-position: 0 92%;
   background-size: 0 1px;
@@ -1993,15 +1813,15 @@
   }
 
   33% {
-    color: color-mix(in srgb, var(--color-text-moonlit) 45%, var(--color-text-primary));
+    color: color-mix(in srgb, var(--case-accent) 45%, var(--color-text-primary));
   }
 
   66% {
-    color: color-mix(in srgb, var(--color-text-moonlit) 80%, var(--color-text-primary));
+    color: color-mix(in srgb, var(--case-accent) 80%, var(--color-text-primary));
   }
 
   100% {
-    color: var(--color-text-moonlit);
+    color: var(--case-accent);
   }
 }
 
@@ -2024,7 +1844,7 @@
   }
 
   .beat[data-signature="approach"] .storyTitle .word[data-emphasis] {
-    color: var(--color-text-moonlit);
+    color: var(--case-accent);
   }
 }
 
@@ -2045,13 +1865,19 @@
   color: transparent;
   background-image: linear-gradient(
     to top,
-    color-mix(in srgb, var(--color-text-moonlit) 92%, var(--color-text-primary)) 0%,
-    color-mix(in srgb, var(--color-text-moonlit) 45%, var(--color-text-primary))
+    color-mix(in srgb, var(--case-accent) 92%, var(--color-text-primary)) 0%,
+    color-mix(in srgb, var(--case-accent) 45%, var(--color-text-primary))
       calc(var(--title-rest) * 72%),
     var(--color-text-primary) calc(var(--title-rest) * 100% + min(var(--title-rest) * 5, 1) * 22%)
   );
   -webkit-background-clip: text;
   background-clip: text;
+}
+
+/* On the cover the title simply stands in the app's own colour. */
+.cover .titleInner {
+  color: var(--case-accent);
+  background: none;
 }
 
 /*

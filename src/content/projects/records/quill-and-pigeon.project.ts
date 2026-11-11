@@ -94,6 +94,14 @@ export const quillAndPigeonProject = {
   caseStudy: {
     storyPlayback: "manual",
     titleSignature: "ink",
+    // The app's own plum, sampled from its screens.
+    world: {
+      base: "#0c090e",
+      glow: "#602f81",
+      glowSoft: "#3a1d52",
+      accent: "#c9a7e6",
+      plate: "#17121b",
+    },
     info: {
       timeline: "January–August 2025",
       status: "Shipped to production",

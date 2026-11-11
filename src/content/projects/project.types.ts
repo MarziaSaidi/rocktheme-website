@@ -306,6 +306,19 @@ export type CaseStudyStory = Readonly<{
   emphasis?: string;
 }>;
 
+export type CaseStudyWorld = Readonly<{
+  /** The page's dark base, tinted toward the app. */
+  base: `#${string}`;
+  /** The app's colour, glowing behind the page like weather. */
+  glow: `#${string}`;
+  /** A second, softer light that sits low on the other side. */
+  glowSoft: `#${string}`;
+  /** Title, chapter numbers, status dot and link rules. At least 4.5:1 on the base. */
+  accent: `#${string}`;
+  /** The panel each screenshot sits on, a step above the base. */
+  plate: `#${string}`;
+}>;
+
 export type CaseStudyStage = Readonly<{
   id: string;
   label: string;
@@ -346,6 +359,13 @@ export type Project = Readonly<{
     info?: CaseStudyInfo;
     /** Screens that stand behind the cover's media, as on the Selected Work card. */
     coverFlanks?: readonly ImageMedia[];
+    /**
+     * The app's own colours, sampled from its screens, that light the case
+     * study: a dark base, the glow behind the page, the accent for its title
+     * and marks, and the panel the evidence sits on. Without it the page
+     * derives all five from `accentColor`.
+     */
+    world?: CaseStudyWorld;
   }>;
   nextProjectSlug: string;
 }>;

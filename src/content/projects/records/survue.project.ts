@@ -131,6 +131,14 @@ export const survueProject = {
   caseStudy: {
     storyPlayback: "manual",
     titleSignature: "approach",
+    // The app's own signal red, sampled from its screens.
+    world: {
+      base: "#090606",
+      glow: "#e4002b",
+      glowSoft: "#5a0614",
+      accent: "#ff6f82",
+      plate: "#140c0d",
+    },
     coverFlanks: [media.home, media.gallery],
     info: {
       timeline: "September–December 2024",

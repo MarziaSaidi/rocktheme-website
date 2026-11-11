@@ -25,6 +25,7 @@ export type {
   CaseStudyInfo,
   CaseStudyStage,
   CaseStudyStory,
+  CaseStudyWorld,
   FocusRegion,
   ImageMedia,
   Project,
