@@ -6,6 +6,7 @@ import { InShort } from "@/components/sections/InShort";
 import { RiftControl } from "@/components/sections/RiftControl";
 import { Statement } from "@/components/sections/Statement";
 import { pageLandmarkIds } from "@/config/sections";
+import { ChapterRail } from "@/motion/ChapterRail";
 import { PageJourney } from "@/webgl/PageJourney";
 
 export const metadata: Metadata = {
@@ -24,6 +25,7 @@ export default function About() {
       </main>
       <SiteFooter />
       <RiftControl />
+      <ChapterRail />
       <PageJourney />
     </div>
   );
