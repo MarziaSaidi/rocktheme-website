@@ -1,0 +1,188 @@
+/*
+ * The About page's chapter rail, in the right margin. All white: the beat in view
+ * bright and a little larger, the rest dim, the lines between them thin and
+ * dimmer still. No names.
+ */
+.rail {
+  --stop: 1.375rem;
+  --segment: clamp(1.5rem, 4.5svh, 2.5rem);
+
+  position: fixed;
+  top: 50%;
+  right: calc(min(var(--frame-margin), var(--layout-gutter)) / 2 - var(--stop) / 2);
+  z-index: var(--layer-navigation);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  translate: 0 -50%;
+  opacity: 0;
+  filter: blur(6px);
+  pointer-events: none;
+  transition:
+    opacity 700ms var(--ease-frame),
+    filter 700ms var(--ease-frame);
+}
+
+.rail[data-shown] {
+  opacity: 1;
+  filter: none;
+  pointer-events: auto;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stop {
+  display: grid;
+  place-items: center;
+  width: var(--stop);
+  height: var(--stop);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+}
+
+.mark {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.5;
+  filter: drop-shadow(0 0 0.8px rgb(8 6 14 / 0.7)) drop-shadow(0 1px 4px rgb(8 6 14 / 0.4));
+  transition:
+    opacity 450ms var(--ease-frame),
+    color 450ms var(--ease-frame),
+    scale 600ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    translate 600ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 450ms var(--ease-frame);
+}
+
+.mark path {
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 0;
+}
+
+.stop[data-state="passed"] .mark {
+  opacity: 0.65;
+}
+
+.stop[data-state="current"] .mark {
+  stroke-width: 1.4px;
+  opacity: 1;
+  scale: 1.15;
+  filter: drop-shadow(0 0 0.8px rgb(8 6 14 / 0.6)) drop-shadow(0 0 6px rgb(255 255 255 / 0.55))
+    drop-shadow(0 1px 5px rgb(8 6 14 / 0.35));
+}
+
+/* Arriving at a beat, its drawing is drawn in again, stroke after stroke. */
+.stop[data-state="current"] .mark path {
+  animation: draw 1.4s cubic-bezier(0.65, 0, 0.35, 1) both;
+  animation-delay: calc(var(--k) * 0.22s);
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* Under the pointer: moonlit, lifted a pixel. */
+@media (hover: hover) and (pointer: fine) {
+  .stop:hover .mark {
+    color: var(--color-text-moonlit);
+    opacity: 1;
+    translate: 0 -1px;
+    scale: 1.08;
+    filter: drop-shadow(0 0 0.8px rgb(8 6 14 / 0.5))
+      drop-shadow(0 0 4px color-mix(in srgb, var(--color-text-moonlit) 90%, transparent))
+      drop-shadow(0 0 10px color-mix(in srgb, var(--color-text-moonlit) 55%, transparent));
+  }
+
+  .stop[data-state="current"]:hover .mark {
+    scale: 1.2;
+  }
+}
+
+.stop:focus-visible {
+  outline: 1px solid #fff;
+  outline-offset: 2px;
+}
+
+.stop:focus-visible .mark {
+  opacity: 1;
+}
+
+/* The line between two stops. */
+.segment {
+  width: 1px;
+  height: var(--segment);
+  margin-block: 0.25rem;
+  background: #fff;
+  opacity: 0.35;
+  filter: drop-shadow(0 0 0.8px rgb(8 6 14 / 0.6));
+  transition:
+    opacity 500ms var(--ease-frame),
+    background 500ms var(--ease-frame);
+}
+
+.segment[data-state="passed"] {
+  opacity: 0.6;
+}
+
+.segment[data-state="live"] {
+  opacity: 0.8;
+  background: linear-gradient(#fff, rgb(255 255 255 / 0.4));
+}
+
+/*
+ * Desktop: its outer edge half the frame margin in from the screen's edge,
+ * and its foot at 45% of the height, so it ends above the contact card (whose
+ * top sits at 48-55% of the screen) instead of running down beside it.
+ */
+@media (min-width: 64rem) {
+  .rail {
+    top: 45%;
+    right: calc(var(--frame-margin) / 2);
+    translate: 0 -100%;
+  }
+}
+
+/* Upright phones and tablets: a little higher, clear of the contact card below. */
+@media (max-width: 1023px) and (orientation: portrait) {
+  .rail {
+    top: 44%;
+  }
+}
+
+@media (max-width: 767px) {
+  .rail {
+    --stop: 1.375rem;
+    --segment: clamp(1.25rem, 3.5svh, 1.75rem);
+
+    right: 0.375rem;
+  }
+
+  .segment {
+    margin-block: 0;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stop[data-state="current"] .mark path {
+    animation: none;
+  }
+
+  .rail {
+    filter: none;
+  }
+}

@@ -57,6 +57,7 @@ html[data-custom-cursor] summary {
   border-radius: 50%;
   transition:
     border-color 220ms var(--motion-ease-interface),
+    opacity 220ms var(--motion-ease-interface),
     scale var(--motion-cursor-duration) var(--motion-ease-interface);
   /* Both, so the size change stays on the compositor with the position. */
   will-change: translate, scale;
@@ -74,6 +75,16 @@ html[data-custom-cursor] summary {
 /* Over an important action: tighter still, at full gold. */
 [data-cursor-root][data-cursor-target="action"] [data-cursor-ring] {
   scale: var(--motion-cursor-action);
+}
+
+/* Over a control that lights up under the pointer (the chapter rail): no ring, no dot. */
+[data-cursor-root][data-cursor-target="bare"] [data-cursor-ring] {
+  opacity: 0;
+  scale: 0.6;
+}
+
+[data-cursor-root][data-cursor-target="bare"] [data-cursor-dot] {
+  opacity: 0;
 }
 
 /* Over the hero headline while its mass field answers (HeroField.tsx). */

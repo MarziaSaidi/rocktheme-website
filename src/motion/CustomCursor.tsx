@@ -27,14 +27,17 @@ import { createPointerSource } from "./pointerSource";
 const INTERACTIVE_SELECTOR =
   'a[href], button, [role="button"], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
 const ACTION_SELECTOR = '[data-cursor="action"]';
+/** Controls that answer the pointer themselves: the ring steps aside. */
+const BARE_SELECTOR = '[data-cursor="bare"]';
 
-type CursorTarget = "action" | "link" | null;
+type CursorTarget = "action" | "link" | "bare" | null;
 
 /** Ring easing per frame. Low enough to feel weighted, high enough to track. */
 const RING_EASE = 0.22;
 
 function targetOf(element: Element | null): CursorTarget {
   if (!element) return null;
+  if (element.closest(BARE_SELECTOR)) return "bare";
   if (element.closest(ACTION_SELECTOR)) return "action";
   if (element.closest(INTERACTIVE_SELECTOR)) return "link";
   return null;
