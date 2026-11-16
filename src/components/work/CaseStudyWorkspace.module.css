@@ -118,10 +118,6 @@
   width: 100%;
 }
 
-.coverLead {
-  max-width: 46rem;
-}
-
 .head {
   display: grid;
   gap: var(--space-4);
@@ -306,8 +302,8 @@
 }
 
 /*
- * Every story reads the same way: the words in a reading column on the shared
- * left edge, its notes beside them on wide screens, then the evidence.
+ * Every story reads the same way: the words across the content width on the
+ * shared left edge, its notes beneath them, then the evidence.
  */
 .copy {
   display: grid;
@@ -318,7 +314,6 @@
 .copyText {
   display: grid;
   gap: var(--space-6);
-  max-width: var(--col);
   min-width: 0;
 }
 
@@ -1131,7 +1126,7 @@
 }
 
 .storyDescription {
-  max-width: 36em;
+  max-width: none;
   margin: 0;
   color: var(--color-reading);
   font-size: 1.125rem;
@@ -1150,7 +1145,7 @@
 
 .points li {
   position: relative;
-  max-width: 36em;
+  max-width: none;
   padding-inline-start: 1rem;
   color: var(--color-reading);
   font-size: 1rem;
@@ -2006,24 +2001,5 @@
   .facts {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--space-8);
-  }
-}
-
-/* Notes leave the reading column and stand beside it, under one vertical hairline. */
-@media (min-width: 75rem) {
-  .copy {
-    grid-template-columns: minmax(0, var(--col)) minmax(0, 1fr);
-    column-gap: var(--space-16);
-    align-items: start;
-  }
-
-  .copy > .notes {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-6);
-    margin: 0;
-    padding-block: var(--space-2) 0;
-    padding-inline-start: var(--space-8);
-    border-block-start: 0;
-    border-inline-start: var(--rule);
   }
 }
