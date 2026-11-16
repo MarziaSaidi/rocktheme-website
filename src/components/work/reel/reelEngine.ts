@@ -180,29 +180,6 @@ async function compose(
     return { canvas, draw, video };
   }
 
-  if (spec.kind === "detail") {
-    const img = await loadImage(spec.shot.src);
-    const [x0, y0, x1, y1] = spec.crop;
-    const sw = img.naturalWidth * (x1 - x0);
-    const sh = img.naturalHeight * (y1 - y0);
-    // The screen's own background runs to the frame's edges.
-    ctx.fillStyle = sampleCorner(img);
-    ctx.fillRect(0, 0, W, H);
-    const s = Math.max((rw * 0.98) / sw, H / sh);
-    ctx.drawImage(
-      img,
-      img.naturalWidth * x0,
-      img.naturalHeight * y0,
-      sw,
-      sh,
-      rx + rw * 0.05,
-      (H - sh * s) / 2,
-      sw * s,
-      sh * s,
-    );
-    return { canvas };
-  }
-
   const imgs = await Promise.all(spec.shots.map((s) => loadImage(s.src)));
 
   if (spec.kind === "screens") {
@@ -283,15 +260,6 @@ function roundRect(
   ctx.lineTo(x, y + ry);
   ctx.ellipse(x + rx, y + ry, rx, ry, 0, Math.PI, Math.PI * 1.5);
   ctx.closePath();
-}
-
-function sampleCorner(img: HTMLImageElement): string {
-  const c = document.createElement("canvas");
-  c.width = c.height = 1;
-  const x = c.getContext("2d")!;
-  x.drawImage(img, 2, 2, 1, 1, 0, 0, 1, 1);
-  const [r, g, b] = x.getImageData(0, 0, 1, 1).data;
-  return `rgb(${r},${g},${b})`;
 }
 
 /* ------------------------------------------------------------ leaves */

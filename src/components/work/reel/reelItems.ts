@@ -18,7 +18,6 @@ export type Shot = Readonly<{ src: string; width: number; height: number; label?
 export type FrameSpec =
   | Readonly<{ kind: "screens"; shots: readonly Shot[] }>
   | Readonly<{ kind: "row"; shots: readonly Shot[] }>
-  | Readonly<{ kind: "detail"; shot: Shot; crop: readonly [number, number, number, number] }>
   | Readonly<{
       kind: "video";
       src: string;
@@ -96,12 +95,7 @@ function rowAspect(shots: readonly Shot[]): number {
   return clamp(((widths + gaps) * 0.66) / 0.88, 1.5, 2.6);
 }
 
-function frameFor(
-  visual: StoryVisual,
-  key: string,
-  full: boolean,
-  fullCrop?: readonly [number, number, number, number],
-): ReelFrame | null {
+function frameFor(visual: StoryVisual, key: string, full: boolean): ReelFrame | null {
   const make = (
     spec: FrameSpec,
     aspect: number,
@@ -129,8 +123,6 @@ function frameFor(
       const mobileAspect = visual.mobile
         ? clamp(visual.mobile.width / visual.mobile.height, 0.5, 2.3)
         : undefined;
-      if (full && fullCrop)
-        return make({ kind: "detail", shot: s, crop: fullCrop }, 1, visual.media.alt);
       if (ratio < 0.8) return make({ kind: "row", shots: [s] }, 0.9, visual.media.alt);
       return make(
         { kind: "screens", shots: [s] },
@@ -242,9 +234,7 @@ export function buildReel(
     stage.stories.forEach((story) => {
       const isFirst = story === first;
       const full = reel?.fullStory === story.id;
-      const frame = story.visual
-        ? frameFor(story.visual, `frame-${story.id}`, full, full ? reel?.fullCrop : undefined)
-        : null;
+      const frame = story.visual ? frameFor(story.visual, `frame-${story.id}`, full) : null;
       const extra = story.supportingVideo
         ? frameFor(
             {
