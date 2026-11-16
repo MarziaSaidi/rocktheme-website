@@ -35,11 +35,19 @@
   );
 }
 
-/* A case study is a reel with its own header (CaseStudyReel). */
-:global(body:has([data-case-reel])) .header {
-  display: none;
+/*
+ * On a case study the frame takes the study's colours (CaseStudyReel sets
+ * them on the root): its highlight for the marks, its text colour, dimmed,
+ * for the quieter words, so it reads on a light page as well as a dark one.
+ */
+/* The marks only: the phone menu's sheet keeps its own dark ground and colours. */
+:global(body:has([data-case-reel])) :is(.wordmark, .role, .availability, .toIndex, .menu) {
+  --color-text-primary: var(--reel-hl);
+  color: var(--reel-hl);
+  transition: color 0.6s var(--ease-interface);
 }
 
+:global(body:has([data-case-reel])) .scrim,
 :global(body:has([data-work-index])) .scrim {
   background: none;
 }
@@ -126,6 +134,11 @@
   display: flex;
 }
 
+/* A case study belongs to Work; it keeps the frame's top and its own way back. */
+:global(body:has([data-case-reel])) .nav {
+  display: none;
+}
+
 .navLink {
   position: relative;
   display: inline-flex;
@@ -169,6 +182,13 @@
 
 .navLink[aria-current] .navDots {
   opacity: 1;
+}
+
+/* A case study's "To index" takes the top right; below a wide laptop, it needs the room. */
+@media (max-width: 71.99rem) {
+  :global(body:has([data-case-reel])) .availability {
+    display: none;
+  }
 }
 
 /* Copy scrolls up under the frame on a tablet or phone: the shade holds solid behind it. */
@@ -240,4 +260,19 @@
   animation-timing-function: var(--motion-ease-interface);
   animation-fill-mode: both;
   animation-delay: calc(var(--motion-nav-delay) + var(--nav-index, 0) * var(--motion-nav-stagger));
+}
+
+/*
+ * Below 1000px a case study's reel runs downward, under the frame. The
+ * study's own colour holds behind the marks, then fades, so there is no hard
+ * edge between the header and the page.
+ */
+@media (max-width: 62.49rem) {
+  :global(body:has([data-case-reel])) .header {
+    background: linear-gradient(
+      to bottom,
+      var(--reel-bg, #000) 62%,
+      color-mix(in srgb, var(--reel-bg, #000) 0%, transparent)
+    );
+  }
 }

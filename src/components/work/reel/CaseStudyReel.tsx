@@ -2,17 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
+import { FrameButton } from "@/components/primitives/FrameButton";
 import type { CaseStudyColors } from "@/content/projects";
-import { siteContent } from "@/content/site/siteContent";
-import {
-  getServerSoundState,
-  getSoundState,
-  setSoundState,
-  subscribeSoundState,
-  writeStoredPreference,
-} from "@/sound/soundStore";
 
 import { createReelEngine, type ReelEngine } from "./reelEngine";
 import type { ReelCard, ReelFrame, ReelIntro, ReelItem, ReelNext } from "./reelItems";
@@ -30,137 +23,24 @@ const colorVars = (c: CaseStudyColors) =>
     "--reel-plate": c.plate,
   }) as CSSProperties;
 
-function applyColors(el: HTMLElement, c: CaseStudyColors) {
-  for (const [k, v] of Object.entries(colorVars(c))) el.style.setProperty(k, String(v));
+/**
+ * The study's colours on the reel and on the root, where the site's frame
+ * (its header and sound corner, outside the reel) picks them up too.
+ */
+function applyColors(els: readonly HTMLElement[], c: CaseStudyColors) {
+  for (const el of els) {
+    for (const [k, v] of Object.entries(colorVars(c))) el.style.setProperty(k, String(v));
+    el.style.setProperty("--reel-page", c.bg);
+  }
 }
 
-/** A label that rolls up on hover while its copy rolls in from below. */
-function Roll({ children }: Readonly<{ children: string }>) {
-  return (
-    <span className={styles.roll}>
-      <span>{children}</span>
-      <span aria-hidden="true">{children}</span>
-    </span>
-  );
-}
-
-function SoundPill() {
-  const state = useSyncExternalStore(subscribeSoundState, getSoundState, getServerSoundState);
-  if (state.unsupported) return null;
-  return (
-    <button
-      type="button"
-      className={styles.round}
-      data-sound-control=""
-      aria-pressed={state.enabled}
-      onClick={() => {
-        const next = !state.enabled;
-        setSoundState({ enabled: next });
-        writeStoredPreference(next);
-      }}
-    >
-      <span className={styles.srOnly}>Sound {state.enabled ? "on" : "off"}</span>
-      <span className={styles.wave} aria-hidden="true" />
-    </button>
-  );
-}
-
-function ReelHeader() {
-  const [open, setOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: KeyboardEvent | PointerEvent) => {
-      if (
-        e instanceof KeyboardEvent
-          ? e.key === "Escape"
-          : !menuRef.current?.contains(e.target as Node)
-      ) {
-        setOpen(false);
-      }
-    };
-    window.addEventListener("keydown", close);
-    window.addEventListener("pointerdown", close);
-    return () => {
-      window.removeEventListener("keydown", close);
-      window.removeEventListener("pointerdown", close);
-    };
-  }, [open]);
-
-  const work =
-    siteContent.navigation.find((n) => n.key === "selected-work") ?? siteContent.navigation[0]!;
-
-  return (
-    <header className={styles.head}>
-      <Link className={styles.mark} href="/">
-        {siteContent.name}
-      </Link>
-      <Link
-        className={`${styles.pill} ${styles.pillLight} ${styles.back}`}
-        href={work.href}
-        data-work-entry=""
-      >
-        <svg className={styles.pillIcon} viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M13 8H3m4-4L3 8l4 4" fill="none" stroke="currentColor" strokeWidth="1.4" />
-        </svg>
-        <Roll>{work.label}</Roll>
-      </Link>
-      <div className={styles.headRight} ref={menuRef}>
-        <SoundPill />
-        <a
-          className={`${styles.pill} ${styles.pillDark}`}
-          href={siteContent.email.href}
-          data-contact-primary=""
-        >
-          <Roll>Let’s talk</Roll>
-          <span className={styles.dot} aria-hidden="true" />
-        </a>
-        <button
-          type="button"
-          className={`${styles.pill} ${styles.pillLight}`}
-          aria-expanded={open}
-          aria-controls="reel-menu"
-          onClick={() => setOpen((v) => !v)}
-        >
-          <Roll>{open ? "Close" : "Menu"}</Roll>
-          <span className={styles.dots} aria-hidden="true">
-            <i />
-            <i />
-          </span>
-        </button>
-        <nav
-          id="reel-menu"
-          className={styles.menu}
-          data-open={open ? "" : undefined}
-          data-reel-menu=""
-          aria-label="Site"
-          hidden={!open}
-        >
-          {siteContent.navigation.map((item) => (
-            <Link
-              key={item.key}
-              className={styles.menuLink}
-              href={item.href}
-              onClick={() => setOpen(false)}
-            >
-              <Roll>{item.label}</Roll>
-            </Link>
-          ))}
-          {[siteContent.email, siteContent.linkedIn, siteContent.github].map((link) => (
-            <a
-              key={link.label}
-              className={styles.menuLink}
-              href={link.href}
-              {...(link.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}
-            >
-              <Roll>{link.label}</Roll>
-            </a>
-          ))}
-        </nav>
-      </div>
-    </header>
-  );
+function clearColors(el: HTMLElement) {
+  for (const k of [
+    ...Object.keys(colorVars({ bg: "#000", text: "#000", highlight: "#000", plate: "#000" })),
+    "--reel-page",
+  ]) {
+    el.style.removeProperty(k);
+  }
 }
 
 function Card({ card }: Readonly<{ card: ReelCard }>) {
@@ -286,23 +166,23 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
       colors,
       nextColors: next?.colors,
       onNextInView: (inView) => {
-        applyColors(el, inView && next ? next.colors : colors);
-        document.documentElement.style.setProperty(
-          "--reel-page",
-          (inView && next ? next.colors : colors).bg,
-        );
+        applyColors([el, document.documentElement], inView && next ? next.colors : colors);
       },
       onCarry: () => {
         if (!next) return;
-        document.documentElement.style.setProperty("--reel-page", next.colors.bg);
+        // The next study's colours stay on the root across the route change, so nothing flashes.
+        applyColors([document.documentElement], next.colors);
+        carrying = true;
         router.push(next.href, { scroll: false });
       },
     });
-    document.documentElement.style.setProperty("--reel-page", colors.bg);
+    let carrying = false;
+    applyColors([document.documentElement], colors);
     if (next) router.prefetch(next.href);
     return () => {
       engine.current?.destroy();
       engine.current = null;
+      if (!carrying) clearColors(document.documentElement);
     };
   }, [slug, items, colors, next, router]);
 
@@ -312,7 +192,6 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
     <div ref={root} className={styles.reel} style={colorVars(colors)} data-case-reel="">
       <canvas ref={canvas} className={styles.gl} aria-hidden="true" />
       <div ref={leaves} className={styles.leaves} aria-hidden="true" />
-      <ReelHeader />
 
       <div className={styles.view}>
         <div ref={track} className={styles.track}>
@@ -353,25 +232,13 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
             </div>
             {firstFrame ? (
               <div className={styles.ctaRow}>
-                <button
-                  type="button"
-                  className={styles.cta}
+                <FrameButton
+                  label={intro.cta}
                   onClick={() => {
                     const el = frameEls.current.get(firstFrame.key);
                     if (el) engine.current?.scrollTo(el);
                   }}
-                >
-                  <span className={styles.ctaDot} aria-hidden="true" />
-                  <svg className={styles.ctaArrow} viewBox="0 0 16 16" aria-hidden="true">
-                    <path
-                      d="M2 8h11m-4-4 4 4-4 4"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.4"
-                    />
-                  </svg>
-                  <span className={styles.ctaText}>{intro.cta}</span>
-                </button>
+                />
               </div>
             ) : null}
           </section>
