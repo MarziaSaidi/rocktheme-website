@@ -137,15 +137,9 @@ export const survueProject = {
   caseStudy: {
     storyPlayback: "manual",
     titleSignature: "approach",
-    // The app's own signal red, sampled from its screens.
-    world: {
-      base: "#090606",
-      glow: "#e4002b",
-      glowSoft: "#5a0614",
-      accent: "#ff6f82",
-      plate: "#140c0d",
-    },
-    coverFlanks: [media.home, media.gallery],
+    // Dark screens with a signal red: a dark warm page, red highlight.
+    colors: { bg: "#150d0e", text: "#f4e2e3", highlight: "#ff3355", plate: "#22161a" },
+    reel: { cta: "Watch the prototype", fullStory: "final-direction" },
     info: {
       timeline: "September to December 2024",
       roleNote: "I led the app design and worked on development with two engineering interns.",

@@ -316,17 +316,29 @@ export type CaseStudyStory = Readonly<{
   emphasis?: string;
 }>;
 
-export type CaseStudyWorld = Readonly<{
-  /** The page's dark base, tinted toward the app. */
-  base: `#${string}`;
-  /** The app's colour, glowing behind the page like weather. */
-  glow: `#${string}`;
-  /** A second, softer light that sits low on the other side. */
-  glowSoft: `#${string}`;
-  /** Title, chapter numbers, status dot and link rules. At least 4.5:1 on the base. */
-  accent: `#${string}`;
-  /** The panel each screenshot sits on, a step above the base. */
+/**
+ * The case study's colour field, taken from the app's own screens: light
+ * screens give a light page, dark screens a dark one.
+ */
+export type CaseStudyColors = Readonly<{
+  /** The page. */
+  bg: `#${string}`;
+  /** Titles and copy. At least 7:1 on `bg`. */
+  text: `#${string}`;
+  /** Labels, the main button, and each frame before its image arrives. At least 4.5:1 on `bg`. */
+  highlight: `#${string}`;
+  /** The panel the screens sit on. */
   plate: `#${string}`;
+}>;
+
+/** How the case-study reel presents this project. */
+export type CaseStudyReel = Readonly<{
+  /** The intro button, which takes the visitor to the first frame. */
+  cta?: string;
+  /** The story whose visual fills the screen as a full-height square. */
+  fullStory?: string;
+  /** For a full-height image: the part to show, as fractions of the image [left, top, right, bottom]. */
+  fullCrop?: readonly [number, number, number, number];
 }>;
 
 export type CaseStudyStage = Readonly<{
@@ -367,15 +379,9 @@ export type Project = Readonly<{
     stages?: readonly CaseStudyStage[];
     blocks?: readonly CaseStudyBlock[];
     info?: CaseStudyInfo;
-    /** Screens that stand behind the cover's media, as on the Selected Work card. */
-    coverFlanks?: readonly ImageMedia[];
-    /**
-     * The app's own colours, sampled from its screens, that light the case
-     * study: a dark base, the glow behind the page, the accent for its title
-     * and marks, and the panel the evidence sits on. Without it the page
-     * derives all five from `accentColor`.
-     */
-    world?: CaseStudyWorld;
+    /** The page's colours. Without them the page derives a dark field from `accentColor`. */
+    colors?: CaseStudyColors;
+    reel?: CaseStudyReel;
   }>;
   nextProjectSlug: string;
 }>;

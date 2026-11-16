@@ -36,8 +36,9 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-body:has([data-case-study-page]) {
-  background: #000;
+/* A case study's own colour, so nothing flashes between studies (CaseStudyReel). */
+body:has([data-case-reel]) {
+  background: var(--reel-page, #000);
 }
 
 body:has([data-site-entry]) {

@@ -9,6 +9,7 @@ export {
 } from "./projectLoader";
 export { projectRegistry } from "./projectRegistry";
 export { getCaseStudyStages } from "./caseStudyAdapter";
+export { getCaseStudyColors } from "./caseStudyColors";
 export {
   BLOCK_LAYOUT,
   PROJECT_ACCENT_BEHAVIORS,
@@ -25,7 +26,8 @@ export type {
   CaseStudyInfo,
   CaseStudyStage,
   CaseStudyStory,
-  CaseStudyWorld,
+  CaseStudyColors,
+  CaseStudyReel,
   FocusRegion,
   ImageMedia,
   Project,

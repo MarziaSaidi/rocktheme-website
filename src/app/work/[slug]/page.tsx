@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { CaseStudyWorkspace } from "@/components/work/CaseStudyWorkspace";
+import { CaseStudyReel } from "@/components/work/reel/CaseStudyReel";
+import { buildReel } from "@/components/work/reel/reelItems";
 import { pageLandmarkIds } from "@/config/sections";
 import {
+  getCaseStudyColors,
   getCaseStudyStages,
   getNextProject,
   getProjectBySlug,
   getProjectRoute,
   getProjectStaticParams,
 } from "@/content/projects";
-
-import styles from "./page.module.css";
 
 type CaseStudyPageProps = Readonly<{
   params: Promise<{ slug: string }>;
@@ -37,10 +37,10 @@ export async function generateMetadata({ params }: CaseStudyPageProps): Promise<
 }
 
 /**
- * Case-study route.
+ * Case-study route: a reel built from the project's record.
  *
- * Every route, its metadata, its content and its next-project link come from
- * the registry. There is no per-project code path anywhere on this page.
+ * Every route, its metadata, its content, its colours and its next study come
+ * from the registry. There is no per-project code path anywhere on this page.
  */
 export default async function CaseStudyPage({ params }: CaseStudyPageProps) {
   const { slug } = await params;
@@ -51,15 +51,19 @@ export default async function CaseStudyPage({ params }: CaseStudyPageProps) {
   }
 
   const next = getNextProject(project);
+  const { intro, items } = buildReel(project, getCaseStudyStages(project));
 
   return (
-    <main id={pageLandmarkIds.main} className={styles.page} data-case-study-page="">
-      <CaseStudyWorkspace
-        project={project}
-        stages={getCaseStudyStages(project)}
+    <main id={pageLandmarkIds.main} data-case-study-page="">
+      <CaseStudyReel
+        key={project.slug}
+        slug={project.slug}
+        intro={intro}
+        items={items}
+        colors={getCaseStudyColors(project)}
         next={
           next.slug !== project.slug
-            ? { title: next.title, href: getProjectRoute(next) }
+            ? { title: next.title, href: getProjectRoute(next), colors: getCaseStudyColors(next) }
             : undefined
         }
       />

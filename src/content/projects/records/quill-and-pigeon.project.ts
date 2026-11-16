@@ -95,14 +95,9 @@ export const quillAndPigeonProject = {
   caseStudy: {
     storyPlayback: "manual",
     titleSignature: "ink",
-    // The app's own plum, sampled from its screens.
-    world: {
-      base: "#0c090e",
-      glow: "#602f81",
-      glowSoft: "#3a1d52",
-      accent: "#c9a7e6",
-      plate: "#17121b",
-    },
+    // White screens with a plum brand: a pale lilac page, plum highlight.
+    colors: { bg: "#ece5f3", text: "#1a1020", highlight: "#602f81", plate: "#dacde8" },
+    reel: { cta: "Watch the import", fullStory: "inline-errors", fullCrop: [0, 0, 0.62, 1] },
     info: {
       timeline: "January to August 2025",
       roleNote: "I owned this feature from research through design, development, and launch.",
