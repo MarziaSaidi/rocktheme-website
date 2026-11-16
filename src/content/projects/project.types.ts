@@ -214,6 +214,8 @@ export type CaseStudyInfo = Readonly<{
   status?: string;
   /** What was designed and what was coded, one short phrase each. */
   deliverables?: Readonly<{ design?: string; code?: string }>;
+  /** The deliverables row's label when a case study words it differently, e.g. "My work". */
+  deliverablesLabel?: string;
   company?: string;
   team?: string;
   responsibilities?: readonly string[];

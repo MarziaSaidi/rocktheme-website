@@ -655,7 +655,7 @@ function CoverFacts({ project, info }: { project: Project; info?: CaseStudyInfo 
   if (!ledger && info?.tools?.length) rows.push(["Tools", info.tools.join(", ")]);
   if (deliverables?.design || deliverables?.code) {
     rows.push([
-      "Deliverables",
+      info?.deliverablesLabel ?? "Deliverables",
       <span key="deliverables" className={styles.deliver}>
         {deliverables.design ? (
           <>
