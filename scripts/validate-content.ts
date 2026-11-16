@@ -617,6 +617,20 @@ function validateRegistry(): void {
       }
     });
   });
+
+  // Scrolling on from one featured study must reach every other one, in the Work order, and loop.
+  const featured = projects
+    .filter((project) => project.enabled && project.featured)
+    .sort((a, b) => a.order - b.order);
+  featured.forEach((project, index) => {
+    const expected = featured[(index + 1) % featured.length]!.slug;
+    if (featured.length > 1 && project.nextProjectSlug !== expected) {
+      addError(
+        `${project.slug}.nextProjectSlug`,
+        `must be "${expected}", the next featured study in order, so the reel visits all of them`,
+      );
+    }
+  });
 }
 
 function validateSections(): void {

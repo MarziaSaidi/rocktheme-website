@@ -281,5 +281,5 @@ export const formaProject = {
       },
     ],
   },
-  nextProjectSlug: "survue",
+  nextProjectSlug: "kairo",
 } satisfies Project;
