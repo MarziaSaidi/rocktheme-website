@@ -34,29 +34,36 @@ const media = {
     722,
   ),
   errors: image(
-    "validation-errors.png",
-    "Review table with a 15-alert summary and duplicate-nickname errors beside affected fields.",
-    2042,
-    1190,
+    "validation-review.png",
+    "Review table with a 4-alert summary: a Duplicate nickname, a date the app can't read with an example of the expected format, and a contact marked Will merge.",
+    2048,
+    1174,
   ),
-  success: image(
-    "import-success.png",
-    "Import-complete dialog listing two saved contacts and confirming that both were added.",
-    2040,
-    1008,
+  result: image(
+    "import-result.png",
+    "Import-complete dialog: 5 added, 1 merged with an existing contact, and 3 contacts with warnings, each with a Use the sheet's address action.",
+    2048,
+    1540,
+  ),
+  editAddress: image(
+    "edit-address.png",
+    "Edit address dialog for Mia with street, city, state, ZIP and a United States-only country field.",
+    900,
+    884,
   ),
   videoPoster: image(
-    "context-poster.jpg",
-    "Frame of the Quill & Pigeon contact import workflow at spreadsheet selection.",
+    "import-review-poster.jpg",
+    "Frame of the Quill & Pigeon contact import at the review table, with alerts on three rows.",
     1600,
-    1000,
+    1214,
   ),
 } as const;
 
 const contextVideo: VideoMedia = {
   kind: "video",
-  src: "/media/projects/quill-and-pigeon/context-import.mp4",
-  title: "Quill & Pigeon contact import demonstration, from file selection to saved contacts",
+  src: "/media/projects/quill-and-pigeon/import-review.mp4",
+  title:
+    "Quill & Pigeon contact import, from choosing a file through fixing errors, merging an existing contact and updating an address",
   poster: media.videoPoster,
 };
 
@@ -147,7 +154,6 @@ export const quillAndPigeonProject = {
               fit: "contain",
               playback: "controls",
               label: "The import, start to finish",
-              crop: { top: 22, right: 0, bottom: 22, left: 0 },
             },
           },
         ],
@@ -161,9 +167,8 @@ export const quillAndPigeonProject = {
             eyebrow: "The starting point",
             title: "A contact list needs more than an upload button.",
             description:
-              "Entering contacts one at a time repeats work when the list already lives in a spreadsheet, as it often does for someone sending holiday cards to everyone they know. But a file that opens can still hold bad data: required names left empty, or two contacts with the same nickname.",
-            constraint:
-              "CSV or XLSX, up to 100 recipients per import. Nickname, first name and last name are required.",
+              "Entering contacts one at a time repeats work when the list already lives in a spreadsheet, as it often does for someone sending holiday cards to everyone they know. But a file that opens can still hold bad data: two contacts with the same nickname, a date that can't exist, or a person who is already in the account.",
+            constraint: "CSV or XLSX, up to 100 recipients per import.",
             decision:
               "Keep adding one person by hand, and give spreadsheet imports their own review path.",
             visual: { type: "image", media: media.recipients, fit: "contain", zoomable: true },
@@ -224,7 +229,7 @@ export const quillAndPigeonProject = {
             title: "Count the issues. Point to the correction.",
             emphasis: "the correction.",
             description:
-              "A summary at the top gives the size of the job; a label beside each field says what is wrong. Import stays blocked until no errors remain, so a bad row can't slip into the saved contacts.",
+              "A summary at the top gives the size of the job; a label beside each field says what is wrong. A repeated nickname is marked Duplicate. A date that can't be read shows an example of the format it expects. A person already in the account is marked Will merge, in amber rather than red, because it isn't an error. Import stays blocked until no errors remain.",
             decision:
               "Put the explanation next to the value that needs fixing, and block the import until it is fixed.",
             visual: {
@@ -233,8 +238,10 @@ export const quillAndPigeonProject = {
               fit: "contain",
               zoomable: true,
               focus: [
-                { x: 1.81, y: 17.56, width: 96.43, height: 9.66 },
-                { x: 5.63, y: 51.93, width: 13.91, height: 31.76 },
+                { x: 2.4, y: 17.4, width: 95.1, height: 7.8 },
+                { x: 6.2, y: 47.8, width: 12.4, height: 7.4 },
+                { x: 61.5, y: 63.1, width: 12.4, height: 16.5 },
+                { x: 6.2, y: 68.6, width: 12.4, height: 13.2 },
               ],
             },
           },
@@ -255,6 +262,31 @@ export const quillAndPigeonProject = {
         ],
       },
       {
+        id: "merge",
+        label: "Merge",
+        layout: "pair",
+        stories: [
+          {
+            id: "merge-result",
+            eyebrow: "Decision / existing contacts",
+            title: "Keep what's on file. Show what differs.",
+            description:
+              "The result separates contacts added, merged and flagged. When the sheet disagrees with a contact already on file, the address and birthday on file stay, and each warning names what the sheet had instead.",
+            decision:
+              "Never overwrite saved details silently; let people choose the sheet's address per contact.",
+            visual: { type: "image", media: media.result, fit: "contain", zoomable: true },
+          },
+          {
+            id: "edit-address",
+            eyebrow: "Address / one contact at a time",
+            title: "Fix one address without leaving the import.",
+            description:
+              "Use the sheet's address opens that contact's address as separate fields, so a street, city or ZIP can be checked before it's saved. Shipping is US-only, and the form says so.",
+            visual: { type: "image", media: media.editAddress, fit: "contain", zoomable: true },
+          },
+        ],
+      },
+      {
         id: "outcome",
         label: "Outcome",
         stories: [
@@ -263,11 +295,10 @@ export const quillAndPigeonProject = {
             eyebrow: "Outcome / what shipped",
             title: "Show exactly what was saved.",
             description:
-              "The last dialog lists each saved contact and the total added, so nobody has to go back and check the list.",
+              "The import ends with a count of what was added, merged and flagged, so nobody has to go back and check the list.",
             outcome:
               "Beta-tested with 100 users and shipped to production in 2025. It is still live, working the way I left it.",
             next: "Measure how many started imports end in saved contacts, and how often people leave review to fix the file instead.",
-            visual: { type: "image", media: media.success, fit: "contain", zoomable: true },
           },
         ],
       },
