@@ -736,6 +736,11 @@
   height: 100%;
 }
 
+/* Screens of different heights share one top edge, so the pair reads as one row. */
+.visualGroup .visualMedia {
+  object-position: 50% 0;
+}
+
 .visualGroup[data-count="3"] > :first-child {
   grid-row: span 2;
 }

@@ -36,8 +36,8 @@ const media = {
   errors: image(
     "validation-review.png",
     "Review table with a 4-alert summary: a Duplicate nickname, a date the app can't read with an example of the expected format, and a contact marked Will merge.",
-    2048,
-    1174,
+    2036,
+    1162,
   ),
   result: image(
     "import-result.png",
@@ -49,7 +49,7 @@ const media = {
     "import-review-poster.jpg",
     "The Quill & Pigeon import review table, with alerts on three rows.",
     1600,
-    918,
+    914,
   ),
 } as const;
 
@@ -111,6 +111,7 @@ export const quillAndPigeonProject = {
         design:
           "Research, upload and review screens, error messages, and development using TypeScript and Node.js.",
       },
+      deliverablesLabel: "My work",
       company: "Quill & Pigeon",
       responsibilities: [
         "Research",
@@ -168,7 +169,7 @@ export const quillAndPigeonProject = {
             id: "select",
             title: "Help people choose the right file",
             description:
-              "The upload window shows the accepted file types and the limit of 100 recipients. It also includes a template so people can check how to organize their spreadsheet before uploading it.\n\nAfter choosing a file, people can see its name and remove it if they picked the wrong one. Nothing is saved at this point.",
+              "The upload window shows the accepted file types. It also includes a template so people can check how to organize their spreadsheet before uploading it.\n\nAfter choosing a file, people can see its name and remove it if they picked the wrong one. Nothing is saved at this point.",
             visual: { type: "group", images: [media.select, media.selected], fit: "contain" },
           },
         ],
@@ -208,10 +209,10 @@ export const quillAndPigeonProject = {
               fit: "contain",
               zoomable: true,
               focus: [
-                { x: 2.4, y: 17.4, width: 95.1, height: 7.8 },
-                { x: 6.2, y: 47.8, width: 12.4, height: 7.4 },
-                { x: 61.5, y: 63.1, width: 12.4, height: 16.5 },
-                { x: 6.2, y: 68.6, width: 12.4, height: 13.2 },
+                { x: 1.96, y: 16.78, width: 96.02, height: 8.43 },
+                { x: 5.26, y: 46.82, width: 14.05, height: 9.38 },
+                { x: 62.18, y: 62.22, width: 14.78, height: 18.85 },
+                { x: 5.26, y: 67.81, width: 14.05, height: 14.97 },
               ],
             },
           },
@@ -225,8 +226,7 @@ export const quillAndPigeonProject = {
             id: "merge-result",
             title: "Keep saved details unless someone chooses to replace them",
             description:
-              "When a spreadsheet includes someone already in the account, the import keeps their saved address and birthday. If the spreadsheet has different details, it shows the difference.\n\nPeople can choose “Use the sheet’s address” for an individual contact. This opens an address form where they can check the street, city, state, and ZIP before saving. The form also explains that shipping is available only within the United States.",
-            decision: "This avoids replacing existing details without the person knowing.",
+              "When a spreadsheet includes someone already in the account, the import keeps their saved address and birthday. If the spreadsheet has different details, it shows the difference.\n\nPeople can choose “Use the sheet’s address” for an individual contact. This opens an address form where they can check the street, city, state, and ZIP before saving. The form also explains that shipping is available only within the United States.\n\nThis avoids replacing existing details without the person knowing.",
             visual: { type: "image", media: media.result, fit: "contain", zoomable: true },
           },
         ],
