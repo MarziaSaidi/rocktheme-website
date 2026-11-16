@@ -5,7 +5,7 @@ The case study is authored in `src/content/projects/records/survue.project.ts`. 
 | Stage         | Story views | Evidence                                                                                              |
 | ------------- | ----------: | ----------------------------------------------------------------------------------------------------- |
 | Overview      |           1 | Visitor-controlled prototype video; role and central design question                                  |
-| Structure     |           1 | User-flow diagram (app-flow.png), with full-size link                                                 |
+| Structure     |           1 | User-flow diagram (user-flow-wide.png), with full-size link                                                 |
 | Wireframes    |           3 | Original five-screen board, original setup detail, separate retrospective reconstruction reference    |
 | Detection     |           3 | Distance versus numeric risk comparison, spatial concept, final three-state direction                 |
 | System design |           5 | Confirmed palette, Helvetica Neue specimen, original components and icons, proposed spacing guideline |

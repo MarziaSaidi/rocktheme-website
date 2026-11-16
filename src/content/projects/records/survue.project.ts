@@ -10,10 +10,10 @@ const image = (file: string, alt: string, width = 430, height = 932): ImageMedia
 
 const media = {
   flow: image(
-    "app-flow.png",
+    "user-flow-wide.png",
     "Survue user flow: pairing and choosing a recording mode before the ride, Detection with green, yellow and red warning levels during it, Gallery with automatic and personal recordings after it, and Settings.",
     3200,
-    2020,
+    1600,
   ),
   flowMobile: image(
     "app-flow-mobile.png",
