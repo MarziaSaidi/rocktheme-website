@@ -294,8 +294,14 @@ export type CaseStudyStory = Readonly<{
   metric?: Readonly<{ value: string; label: string }>;
   quote?: Readonly<{ text: string; attribution?: string }>;
   decision?: string;
+  /** Another approach that was tried or weighed, and why it lost. */
+  considered?: string;
+  /** What the decision cost. */
+  tradeoff?: string;
   constraint?: string;
   outcome?: string;
+  /** What is still unproven and how it would be checked. */
+  next?: string;
   supportingVideo?: Readonly<{ media: VideoMedia; label: string }>;
   durationSeconds?: number;
   /**

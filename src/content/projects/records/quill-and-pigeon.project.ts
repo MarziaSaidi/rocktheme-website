@@ -104,18 +104,21 @@ export const quillAndPigeonProject = {
     },
     info: {
       timeline: "January–August 2025",
+      roleNote: "Sole owner, from research to production",
       status: "Shipped to production",
       deliverables: {
-        design: "Import flow, review and error states",
-        code: "Frontend for the whole import",
+        design: "Research, import flow, review and error states",
+        code: "Front end and parsing, in TypeScript and Node.js",
       },
       company: "Quill & Pigeon",
       responsibilities: [
+        "Research",
         "Product design",
-        "Frontend development",
-        "Spreadsheet import workflow",
+        "Front-end development",
+        "Spreadsheet parsing in the browser and on the server",
         "Editable review and validation UI",
       ],
+      tools: ["TypeScript", "JavaScript", "Node.js"],
       platform: "Web",
       projectType: "Bulk contact import",
       externalUrl: "https://quillandpigeon.com/",
@@ -131,7 +134,7 @@ export const quillAndPigeonProject = {
             eyebrow: "Design + development",
             title: "Import a list. Keep control of every contact.",
             description:
-              "Quill & Pigeon helps people keep track of recipients and important dates. As a design and development intern, I designed and built its bulk contact import, from file selection to saved contacts. My bet: if people could fix bad data inside the import, more of them would finish it instead of leaving to edit the spreadsheet.",
+              "Quill & Pigeon sends handwritten cards from local New England artists and reminds people before birthdays, anniversaries and holidays. Those reminders only work once someone's recipients and dates are in. I owned the bulk contact import on my own, from research to production: the design, the TypeScript front end and the Node.js parsing behind it.",
             supportingPoints: [
               "CSV and XLSX spreadsheet input",
               "Review and correction before saving",
@@ -151,43 +154,42 @@ export const quillAndPigeonProject = {
       },
       {
         id: "problem",
-        label: "Challenge",
+        label: "Problem",
         stories: [
           {
             id: "recipient-setup",
             eyebrow: "The starting point",
             title: "A contact list needs more than an upload button.",
             description:
-              "Entering contacts individually repeats work when a recipient list already exists in a spreadsheet. Bulk import avoids that repetition, but a readable file can still contain incorrect contact data. I designed a checkpoint where people can inspect and correct those values before saving.",
+              "Entering contacts one at a time repeats work when the list already lives in a spreadsheet, as it often does for someone sending holiday cards to everyone they know. But a file that opens can still hold bad data: required names left empty, or two contacts with the same nickname.",
             constraint:
-              "The file can contain values that need correction, even when its contents can be read.",
+              "CSV or XLSX, up to 100 recipients per import. Nickname, first name and last name are required.",
             decision:
-              "Keep individual entry available and give spreadsheet imports their own review path.",
+              "Keep adding one person by hand, and give spreadsheet imports their own review path.",
             visual: { type: "image", media: media.recipients, fit: "contain", zoomable: true },
           },
         ],
       },
       {
         id: "import-states",
-        label: "File setup",
+        label: "Upload",
         layout: "pair",
         stories: [
           {
             id: "select",
             eyebrow: "Decision / a clear entry point",
-            title: "Make the expected file structure visible.",
+            title: "Show the expected file before the upload.",
             description:
-              "The import dialog accepts CSV and XLSX files and offers a template download beside the file picker. The supported formats and example structure are available before the user commits to an upload.",
-            decision:
-              "Put file guidance at the point of selection, where it can help prevent a wrong input.",
+              "The import dialog accepts CSV and XLSX and offers a template beside the file picker, so people see the structure it expects before they choose a file.",
+            decision: "Put file guidance where the file is chosen, to prevent a wrong input.",
             visual: { type: "image", media: media.select, fit: "contain", zoomable: true },
           },
           {
             id: "ready",
-            eyebrow: "File setup / selected state",
-            title: "Give the selected file a reversible step.",
+            eyebrow: "Decision / upload is not save",
+            title: "Choosing a file saves nothing.",
             description:
-              "The selected filename remains visible before upload, with an option to remove it. File selection does not immediately save contacts: users can check their choice, replace it, and then continue to review.",
+              "The chosen file stays visible with an option to remove it. Nothing is parsed or saved until people continue, so a wrong file costs one click.",
             decision: "Keep the file choice explicit and reversible before parsing begins.",
             visual: { type: "image", media: media.selected, fit: "contain", zoomable: true },
           },
@@ -199,21 +201,22 @@ export const quillAndPigeonProject = {
         stories: [
           {
             id: "review-before-import",
-            eyebrow: "Decision / review before saving",
-            title: "Turn spreadsheet rows into editable contacts.",
+            eyebrow: "Decision / fix it here",
+            title: "Fix the data here, not in the spreadsheet.",
             description:
-              "I made the review table the checkpoint before import. Names, addresses, and dates appear as editable fields, with the contact count on the final action. People can inspect the parsed values and correct them in context before saving.",
-            decision:
-              "Allow corrections inside the product rather than requiring a new spreadsheet upload for every edit.",
-            constraint:
-              "Review adds a step to the happy path. That step gives people a chance to catch incorrect data before it becomes saved contacts.",
+              "Every row arrives as editable fields, with the contact count on the final button. People correct a name or a date in place instead of going back to the file and uploading it again.",
+            decision: "Make the review table the checkpoint before anything is saved.",
+            considered:
+              "Importing only the valid rows. People couldn't tell which rows had been left out or why.",
+            tradeoff:
+              "Review adds a step even when the file is clean. That step is where bad data gets caught.",
             visual: { type: "image", media: media.review, fit: "contain", zoomable: true },
           },
         ],
       },
       {
         id: "validation",
-        label: "Validation",
+        label: "Errors",
         stories: [
           {
             id: "inline-errors",
@@ -221,11 +224,9 @@ export const quillAndPigeonProject = {
             title: "Count the issues. Point to the correction.",
             emphasis: "the correction.",
             description:
-              "I paired a page-level alert summary with feedback beside the affected fields. In this example, 15 alerts signal the scale of the review, while Duplicate labels identify the nickname fields that need attention. Other rows stay visible while the user works through the list.",
+              "A summary at the top gives the size of the job; a label beside each field says what is wrong. Import stays blocked until no errors remain, so a bad row can't slip into the saved contacts.",
             decision:
-              "Put the explanation next to the value that needs correction, rather than relying on a general upload error.",
-            outcome:
-              "The review preserves the surrounding contact data and shows where to focus next.",
+              "Put the explanation next to the value that needs fixing, and block the import until it is fixed.",
             visual: {
               type: "image",
               media: media.errors,
@@ -239,17 +240,17 @@ export const quillAndPigeonProject = {
           },
           {
             id: "frontend-boundary",
-            eyebrow: "Design + development / interface responsibilities",
+            eyebrow: "Build / TypeScript and Node.js",
             title: "One flow from file to saved contacts.",
             description:
-              "I built the frontend that carries one import through every state: the selected file, the editable table, the field errors and the final confirmation. Nothing the user has fixed is lost between steps, and uploading never saves on its own.",
+              "I built the import in TypeScript and JavaScript, with Node.js on the server. One import carries through every state, and nothing people fix is lost between steps.",
+            decision:
+              "Parse the file in the browser for fast feedback, and again on the server as a safety check.",
             supportingPoints: [
               "Selected file → upload → editable review",
-              "Review → field feedback → correction in context",
-              "Final import action → saved-contact confirmation",
+              "Review → field feedback → correction in place",
+              "Final import → saved-contact confirmation",
             ],
-            decision:
-              "Keep the review and correction steps inside the import workflow, before the final save.",
           },
         ],
       },
@@ -262,11 +263,10 @@ export const quillAndPigeonProject = {
             eyebrow: "Outcome / what shipped",
             title: "Show exactly what was saved.",
             description:
-              "The last dialog lists each saved contact and the total added, so nobody has to go back and check the list. I designed and built the whole import, from the first screen to this one.",
+              "The last dialog lists each saved contact and the total added, so nobody has to go back and check the list.",
             outcome:
-              "Shipped to the live product in 2025 and tested with 100 users. The team was happy with it: people could import a whole list at once and save the time of adding contacts one by one.",
-            constraint:
-              "Next, I'd measure how many started imports end in saved contacts, and how often people quit review to re-upload a file.",
+              "Beta-tested with 100 users and shipped to production in 2025. It is still live, working the way I left it.",
+            next: "Measure how many started imports end in saved contacts, and how often people leave review to fix the file instead.",
             visual: { type: "image", media: media.success, fit: "contain", zoomable: true },
           },
         ],
