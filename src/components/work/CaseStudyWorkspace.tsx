@@ -732,12 +732,15 @@ const layoutOf = (visual: StoryVisual | undefined): BeatLayout => {
 
 const twoDigits = (value: number) => String(value).padStart(2, "0");
 
-/** Decision, constraint and outcome, side by side under one rule: annotations, not a form. */
+/** Decision, alternatives, cost, constraint, outcome and next step, side by side under one rule: annotations, not a form. */
 function Notes({ story }: { story: CaseStudyStory }) {
   const notes = [
     ["Decision", story.decision],
+    ["Considered", story.considered],
+    ["Tradeoff", story.tradeoff],
     ["Constraint", story.constraint],
     ["Outcome", story.outcome],
+    ["Next", story.next],
   ].filter((entry): entry is [string, string] => Boolean(entry[1]));
   if (!notes.length) return null;
   return (
