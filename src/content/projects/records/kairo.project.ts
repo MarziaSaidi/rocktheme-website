@@ -173,5 +173,5 @@ export const kairoProject = {
       },
     ],
   },
-  nextProjectSlug: "forma",
+  nextProjectSlug: "quill-and-pigeon",
 } satisfies Project;

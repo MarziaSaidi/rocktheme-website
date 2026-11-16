@@ -293,5 +293,5 @@ export const survueProject = {
       },
     ],
   },
-  nextProjectSlug: "quill-and-pigeon",
+  nextProjectSlug: "forma",
 } satisfies Project;
