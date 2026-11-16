@@ -1088,6 +1088,11 @@
  * The reading measure: about 66 characters a line, a touch of extra leading
  * and untightened letters, since light text on black already reads heavier.
  */
+.storyBody {
+  display: grid;
+  gap: var(--space-4);
+}
+
 .storyDescription {
   max-width: 36em;
   margin: 0;
