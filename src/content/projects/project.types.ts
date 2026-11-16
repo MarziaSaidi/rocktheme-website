@@ -237,6 +237,8 @@ export type StoryVisual =
       zoomable?: boolean;
       /** Stays lit while the rest of the image dims; on phones it comes forward. */
       focus?: readonly FocusRegion[];
+      /** A portrait cut of the same image for screens under 64rem, e.g. a stacked diagram. */
+      mobile?: ImageMedia;
     }>
   | Readonly<{
       type: "video";

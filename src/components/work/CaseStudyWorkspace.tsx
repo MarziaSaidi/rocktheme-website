@@ -573,12 +573,22 @@ function StoryVisualView({ visual }: { visual?: StoryVisual }) {
     return <Filmstrip items={[{ label: "", media: visual.media }]} />;
   }
 
-  return (
+  const wide = (
     <EvidenceImage
       media={visual.media}
       focus={visual.focus}
       sizes="(max-width: 767px) 92vw, (max-width: 1199px) 60vw, 58vw"
     />
+  );
+  if (!visual.mobile) return wide;
+  // A wide diagram is unreadable on a narrow screen, so phones and tablets get its portrait cut.
+  return (
+    <>
+      <span className={styles.wideOnly}>{wide}</span>
+      <span className={styles.narrowOnly}>
+        <EvidenceImage media={visual.mobile} sizes="(max-width: 767px) 92vw, 26rem" />
+      </span>
+    </>
   );
 }
 

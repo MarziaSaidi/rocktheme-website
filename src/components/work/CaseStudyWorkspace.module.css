@@ -736,6 +736,27 @@
   height: 100%;
 }
 
+/* An image with a portrait cut: the wide one from 64rem up, the portrait one below. */
+.wideOnly {
+  display: block;
+}
+
+.narrowOnly {
+  display: none;
+}
+
+@media (max-width: 63.99rem) {
+  .wideOnly {
+    display: none;
+  }
+
+  .narrowOnly {
+    display: block;
+    max-width: 26rem;
+    margin-inline: auto;
+  }
+}
+
 /* Screens of different heights share one top edge, so the pair reads as one row. */
 .visualGroup .visualMedia {
   object-position: 50% 0;

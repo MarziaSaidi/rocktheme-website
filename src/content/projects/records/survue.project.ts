@@ -10,10 +10,16 @@ const image = (file: string, alt: string, width = 430, height = 932): ImageMedia
 
 const media = {
   flow: image(
-    "user-flow.png",
-    "Full Survue user flow through pairing, recording, detection, gallery, settings, and exit.",
-    1536,
-    1024,
+    "app-flow.png",
+    "Survue user flow: pairing and choosing a recording mode before the ride, Detection with green, yellow and red warning levels during it, Gallery with automatic and personal recordings after it, and Settings.",
+    3200,
+    2020,
+  ),
+  flowMobile: image(
+    "app-flow-mobile.png",
+    "Survue user flow, stacked: pairing and choosing a recording mode before the ride, Detection with green, yellow and red warning levels during it, Gallery with automatic and personal recordings after it, and Settings.",
+    1020,
+    4746,
   ),
   wireWelcome: image(
     "wireframe-welcome.png",
@@ -193,7 +199,13 @@ export const survueProject = {
               "The device could track a car’s speed, position, and path. My main design challenge was deciding how to show that information on a phone mounted to the handlebars.\n\nA rider shouldn’t need to study the screen to understand what’s happening behind them. I needed to make the warning clear while keeping setup, recordings, and settings easy to find when they weren’t riding.",
             constraint:
               "I worked within the brand colors and Helvetica Neue typeface chosen by the founder.",
-            visual: { type: "image", media: media.flow, fit: "contain", zoomable: true },
+            visual: {
+              type: "image",
+              media: media.flow,
+              mobile: media.flowMobile,
+              fit: "contain",
+              zoomable: true,
+            },
           },
         ],
       },
