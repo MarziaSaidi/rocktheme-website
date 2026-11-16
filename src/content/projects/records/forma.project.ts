@@ -69,7 +69,7 @@ export const formaProject = {
       plate: "#0f1817",
     },
     info: {
-      timeline: "2023, revisited in 2026",
+      timeline: "2023 and 2026",
       roleNote: "Google UX Design certificate project, revisited in 2026",
       platform: "Phone, tablet and desktop",
       externalUrl: "https://forma-woad-ten.vercel.app/app.html",
@@ -163,7 +163,7 @@ export const formaProject = {
                 980,
               ),
               after: sized(
-                "confirm-after.png",
+                "confirm-after-v2.png",
                 "The revised booking confirmation: current balance 200, class cost 40, balance after booking 160.",
                 1040,
                 980,
@@ -186,8 +186,8 @@ export const formaProject = {
                 1740,
               ),
               after: sized(
-                "cancel-after.png",
-                "After: a Cancel booking confirmation showing 45 credits returned and a balance of 245 after cancelling.",
+                "cancel-after-v2.png",
+                "After: a Cancel booking confirmation showing 45 credits returned, a balance of 245 after cancelling, a filled Cancel and return 45 credits button and a quieter Keep booking option.",
                 1040,
                 980,
               ),
