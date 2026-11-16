@@ -241,7 +241,7 @@ export const quillAndPigeonProject = {
             description:
               "The final screen shows how many contacts were added, merged, or flagged with warnings. People can see the result and review any remaining differences.\n\nI owned the design and development of the import feature, including the upload, review, error handling, and confirmation screens.",
             outcome:
-              "The feature was beta tested with 100 users and shipped to production in 2025.",
+              "The feature was beta tested with 100 users and shipped to production in 2025. Beta users imported their lists without asking for help, so the flow shipped unchanged.",
             next: "I’d track how many people complete an import after starting one, and how often they leave the review screen to fix their spreadsheet. That would help me understand where the flow still needs work.",
           },
         ],
