@@ -11,8 +11,7 @@
   animation-delay: calc(var(--motion-nav-delay) + 5 * var(--motion-nav-stagger));
 }
 
-:global(body:has([data-cabin-page])) .corner,
-:global(body:has([data-case-reel])) .corner {
+:global(body:has([data-cabin-page])) .corner {
   display: none;
 }
 
@@ -20,4 +19,9 @@
   .corner {
     display: none;
   }
+}
+
+/* On a case study the sound button takes the study's highlight. */
+:global(body:has([data-case-reel])) .corner {
+  --color-text-primary: var(--reel-hl);
 }

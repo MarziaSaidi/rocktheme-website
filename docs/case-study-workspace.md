@@ -12,7 +12,7 @@ The `/work/[slug]` route is a statically generated App Router page. It loads one
 - `getCaseStudyColors` (`src/content/projects/caseStudyColors.ts`) gives each study its colours, authored or derived.
 - `project.types.ts` is the content contract. Content records cannot supply CSS, component names, or raw HTML.
 
-The site header, the corner sound button and the page's progress line are hidden on a case study; the reel's header replaces them.
+The site's own frame stays on a case study: the name, the role, "To index" and the corner sound button, in the study's colours (the highlight for the marks). The reel aligns to the frame's margins, its intro button is the site's `FrameButton`, and its scroll hint is set in the frame's mono capitals. Only the side navigation and the page's progress line are hidden.
 
 ## Authoring stages
 
@@ -105,13 +105,10 @@ When the next study's panel fills the screen, the header takes that study's colo
   - Scrolling fast bends the frames and blurs them along the movement, up to 0.15 of the screen per frame.
   - Videos play only while they are on screen.
 - **Cards.** Their parts rise in, staggered, as the card reaches the screen.
-- **Controls:**
-  - Every control is a 45px pill, and labels roll up on hover.
-  - The main button fills with the highlight colour; its dot shrinks away while an arrow comes in.
-  - Two easing curves are used: `cubic-bezier(.4,0,.1,1)` and `cubic-bezier(.35,0,0,1)`.
+- **Controls** are the site's own (`FrameButton`, `SoundToggle`), so they move as they do everywhere else.
 - **Leaf shadows.** Soft palm shadows lie across the page and drift with the pointer.
 - **Loader.** A full page load shows a count to 100 that follows the frames actually arriving, then a diagonal wipe. Moving between studies never shows it.
-- **Sound.** Hovers and clicks use the site's sound system (`sceneAudio`), and the round header button is the site's sound switch.
+- **Sound.** Hovers and clicks use the site's sound system (`sceneAudio`), and the corner button is the site's sound switch.
 - **Reduced motion** keeps the scroll without easing, and drops the zoom, drift, bend, blur and leaf movement.
 - **Without WebGL** each frame shows its composed image directly.
 
