@@ -30,7 +30,7 @@ caseStudy: {
     externalLabel: "Visit site",
   },
   colors: { bg: "#ece5f3", text: "#1a1020", highlight: "#602f81", plate: "#dacde8" },
-  reel: { cta: "Watch the import", fullStory: "inline-errors", fullCrop: [0, 0, 0.62, 1] },
+  reel: { cta: "Watch the import", fullStory: "inline-errors" },
   stages: [
     {
       id: "context",
@@ -77,7 +77,7 @@ Each frame is drawn from the real screenshots and recordings onto a panel (`colo
 
 Palette, typography, assets, spacing and code visuals are not shown in the reel.
 
-`reel.fullStory` names the story whose visual becomes the one full-height square. With `reel.fullCrop` an image is shown close up, cropped to that part.
+`reel.fullStory` names the story whose visual becomes the one full-height square. Its screens sit whole on the panel, like every other frame.
 
 A `mobile` cut of an image is used on the downward reel.
 

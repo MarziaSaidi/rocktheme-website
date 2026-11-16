@@ -337,8 +337,6 @@ export type CaseStudyReel = Readonly<{
   cta?: string;
   /** The story whose visual fills the screen as a full-height square. */
   fullStory?: string;
-  /** For a full-height image: the part to show, as fractions of the image [left, top, right, bottom]. */
-  fullCrop?: readonly [number, number, number, number];
 }>;
 
 export type CaseStudyStage = Readonly<{
