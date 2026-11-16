@@ -233,11 +233,13 @@ export const survueProject = {
             description:
               "My first concept showed the car’s distance from the cyclist. It showed how close the car was, but the rider still had to decide whether it was a threat.\n\nThe second concept used a large risk number. That made the warning more prominent, but didn’t show where the car was.\n\nI moved to a simple road view showing the car behind the cyclist. This let me show its position alongside the warning level.",
             visual: {
-              type: "comparison",
-              before: media.distance,
-              after: media.risk,
-              beforeLabel: "Distance concept",
-              afterLabel: "Risk number concept",
+              type: "sequence",
+              heading: "Three concepts",
+              items: [
+                item("Distance", media.distance),
+                item("Risk number", media.risk),
+                item("Road view", media.position),
+              ],
             },
           },
           {
@@ -250,7 +252,6 @@ export const survueProject = {
               type: "sequence",
               heading: "Same road · changing warning",
               items: [
-                item("Road view concept", media.position),
                 item("Green", media.clear),
                 item("Yellow", media.yellow),
                 item("Red", media.red),
@@ -273,10 +274,10 @@ export const survueProject = {
             next: "I’d test whether riders can identify the warning level after a brief glance. I’d also correct the red screen’s “Level Risk 1” label and test whether showing car speed helps riders understand the warning.",
             visual: {
               type: "sequence",
-              heading: "Pairing · Detection · Recordings · Settings",
+              heading: "Pairing · Recordings · Settings",
               items: [
+                item("Device found", media.found),
                 item("Ready", media.ready),
-                item("Detection", media.clear),
                 item("Gallery", media.gallery),
                 item("Settings", media.settings),
               ],
