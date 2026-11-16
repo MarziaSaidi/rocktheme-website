@@ -47,9 +47,9 @@ const media = {
   ),
   videoPoster: image(
     "import-review-poster.jpg",
-    "Frame of the Quill & Pigeon contact import at the review table, with alerts on three rows.",
+    "The Quill & Pigeon import review table, with alerts on three rows.",
     1600,
-    1214,
+    918,
   ),
 } as const;
 
@@ -57,7 +57,7 @@ const contextVideo: VideoMedia = {
   kind: "video",
   src: "/media/projects/quill-and-pigeon/import-review.mp4",
   title:
-    "Quill & Pigeon contact import, from choosing a file through fixing errors, merging an existing contact and updating an address",
+    "Quill & Pigeon import review: fixing a duplicate nickname and an unreadable date before importing",
   poster: media.videoPoster,
 };
 
@@ -140,7 +140,7 @@ export const quillAndPigeonProject = {
               media: contextVideo,
               fit: "contain",
               playback: "controls",
-              label: "The import, start to finish",
+              label: "Fixing an import",
             },
           },
         ],
