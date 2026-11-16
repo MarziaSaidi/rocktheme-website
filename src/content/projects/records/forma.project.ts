@@ -13,6 +13,11 @@ const poster = image(
   "Forma's member overview on desktop: the next booking, studio check-in, a monthly calendar and the credit balance.",
 );
 
+const overview = image(
+  "overview.png",
+  "Forma's member overview on desktop with the next booking and studio check-in at the top, and attendance and monthly activity below.",
+);
+
 const demo: VideoMedia = {
   kind: "video",
   src: "/media/projects/forma/booking-demo.mp4",
@@ -27,7 +32,7 @@ export const formaProject = {
   order: 9,
   year: 2023,
   category: "Fitness app",
-  role: ["UX/UI design", "Front end"],
+  role: ["UX/UI design and front end"],
   featured: true,
   enabled: true,
   contentStatus: "draft",
@@ -37,8 +42,7 @@ export const formaProject = {
   visualEmphasis: "standard",
   scenePlacement: "far",
   accentBehavior: "project",
-  shortDescription:
-    "I designed a studio membership app for phone, tablet and desktop, then built its front end.",
+  shortDescription: "A fitness studio app for booking classes and managing a membership.",
   accentColor: "#166D63",
   seo: {
     title: "Forma — fitness studio app case study",
@@ -56,29 +60,22 @@ export const formaProject = {
       plate: "#0f1817",
     },
     info: {
-      timeline: "Designed spring 2023 · built 2026",
-      roleNote: "Google UX Design certificate, final project",
-      status: "Live front-end prototype",
-      deliverables: {
-        design: "App design for mobile, tablet and desktop",
-        code: "Front end in HTML, CSS and JavaScript",
-      },
-      platform: "Mobile, tablet and desktop",
-      projectType: "Course project · case-study draft",
-      tools: ["HTML", "CSS", "JavaScript"],
+      timeline: "Designed in 2023. Built in 2026.",
+      roleNote: "Google UX Design certificate final project",
+      platform: "Phone, tablet and desktop",
       externalUrl: "https://forma-woad-ten.vercel.app/app.html",
-      externalLabel: "Open the app",
+      externalLabel: "Open Forma",
     },
     stages: [
       {
         id: "demo",
-        label: "Product demo",
+        label: "Overview",
         stories: [
           {
             id: "booking",
-            title: "Find a class, see what it costs, book it.",
+            title: "My final project for the Google UX Design certificate",
             description:
-              "A recording of the live app with its sample member: open the overview, browse the week's classes, open Yoga Flow and book it. The balance drops from 200 to 160 credits. Nothing is paid; the bookings and credits are stored in the browser.",
+              "Forma was my final project for the Google UX Design certificate. I designed an app where studio members could book classes, check their attendance and keep track of their membership credits.\n\nIn 2026, I returned to the project and built a browser prototype.",
             visual: {
               type: "video",
               media: demo,
@@ -90,67 +87,15 @@ export const formaProject = {
         ],
       },
       {
-        id: "brief",
-        label: "The brief",
+        id: "dashboard",
+        label: "Dashboard",
         stories: [
           {
-            id: "capstone",
-            eyebrow: "The starting point",
-            title: "One studio app, on every screen a member uses.",
+            id: "dashboard-priority",
+            title: "Deciding what belonged on the dashboard",
             description:
-              "Forma was my final project for the Google UX Design certificate in spring 2023: an app for a fitness studio's members, designed for phone, tablet and desktop. Members come to it to book a class, check in at the studio and keep track of how they move. In 2026 I built its front end, so the design now runs in a browser.",
-            decision:
-              "Design the member's everyday tasks first, and fit each screen size around them.",
-            visual: {
-              type: "image",
-              media: image(
-                "welcome.png",
-                "Forma's welcome screen on desktop with the studio's brand panel and options to create an account, sign in or explore.",
-              ),
-              fit: "contain",
-              zoomable: true,
-            },
-          },
-        ],
-      },
-      {
-        id: "screens",
-        label: "Three screens",
-        layout: "pair",
-        stories: [
-          {
-            id: "tablet",
-            eyebrow: "Tablet",
-            title: "The same overview, rearranged for the hand.",
-            description:
-              "On a tablet the sidebar gives way to a bottom bar within thumb reach. The next booking and check-in stay at the top, and the calendar and regular classes sit side by side.",
-            decision: "Keep the order of tasks the same on every screen; only the layout changes.",
-            visual: {
-              type: "image",
-              media: image(
-                "studio-ipad.png",
-                "Forma's overview on an 11-inch iPad with the next booking, check-in, calendar and regular classes.",
-              ),
-              fit: "contain",
-              zoomable: true,
-            },
-          },
-          {
-            id: "phone",
-            eyebrow: "Phone",
-            title: "One column, next booking first.",
-            description:
-              "On a phone everything stacks into one column. The next class and its booking come first, check-in follows, and the month's training days sit below.",
-            decision: "Put what the member does today above what they did this month.",
-            visual: {
-              type: "image",
-              media: image(
-                "studio-iphone.png",
-                "Forma's overview on an iPhone with the next booking, check-in and the monthly calendar in one column.",
-              ),
-              fit: "contain",
-              zoomable: true,
-            },
+              "The app included bookings, attendance, fitness goals and membership information. I needed to decide which of those should appear first.\n\nI put the next booking and studio check in at the top. A member arriving for a class could find those without scrolling through their activity history. Attendance and monthly activity sit below.\n\nMy notes also included workout recommendations and wearable insights. Those were part of the concept, but I did not build an AI service or connect a wearable.",
+            visual: { type: "image", media: overview, fit: "contain", zoomable: true },
           },
         ],
       },
@@ -160,10 +105,9 @@ export const formaProject = {
         stories: [
           {
             id: "schedule",
-            title: "Show the cost and the spots before the tap.",
+            title: "Showing enough information to choose a class",
             description:
-              "Each class in the schedule shows its credit cost, the time, the coach and whether there's room, a waitlist or a cancellation. Members can compare classes without opening each one.",
-            decision: "Put cost and availability on the schedule, not only in the details.",
+              "I put the time, coach, credit cost and availability directly in the class schedule.\n\nMembers can see whether a class has open spots, a waitlist or has been cancelled before opening its details. They can also compare the credit costs of different classes from the same screen.",
             visual: {
               type: "image",
               media: image(
@@ -176,10 +120,9 @@ export const formaProject = {
           },
           {
             id: "confirm",
-            title: "Say what's left before anything is spent.",
+            title: "Making the credit cost clear",
             description:
-              "The confirmation repeats the class, time and coach, then shows the cost, the current balance and what remains after booking. Once booked, the class shows the member's spot in the room and a way to cancel with the credits returned.",
-            decision: "Show the balance after booking on the confirm step.",
+              "Before a member confirms a booking, the app shows their current balance, the class cost and what they will have left.\n\nFor example, a member booking a 40 credit class with a balance of 200 sees that their remaining balance will be 160.\n\nI included the class name, time and coach on that screen so the member can check the reservation before spending credits. After booking, they can view or cancel it. Cancelling returns the credits in the prototype.",
             visual: {
               type: "image",
               media: image(
@@ -193,18 +136,83 @@ export const formaProject = {
         ],
       },
       {
+        id: "profile",
+        label: "Profile",
+        stories: [
+          {
+            id: "profile-settings",
+            title: "Separating Profile from Settings",
+            description:
+              "I gave Profile and Settings different jobs.\n\nProfile holds information about the member’s participation at the studio, including credits, stats and membership activity. Settings holds account controls.\n\nThis kept membership information together instead of mixing it with account management.",
+          },
+        ],
+      },
+      {
+        id: "screens",
+        label: "Screens",
+        stories: [
+          {
+            id: "responsive",
+            title: "Designing for different screens",
+            description:
+              "On desktop, I used a sidebar and placed sections beside each other. On phone, the content stacks into one column and navigation sits at the bottom.\n\nThe next booking stays near the top in each layout. I kept the main tasks in the same order while changing how they fit the screen.",
+            visual: {
+              type: "sequence",
+              heading: "The same overview on three screens",
+              items: [
+                { label: "Desktop", media: overview },
+                {
+                  label: "Tablet",
+                  media: image(
+                    "studio-ipad.png",
+                    "Forma's overview on an 11-inch iPad with the next booking, check-in, calendar and regular classes.",
+                  ),
+                },
+                {
+                  label: "Phone",
+                  media: image(
+                    "studio-iphone.png",
+                    "Forma's overview on an iPhone with the next booking, check-in and the monthly calendar in one column.",
+                  ),
+                },
+              ],
+            },
+          },
+        ],
+      },
+      {
+        id: "build",
+        label: "Build",
+        stories: [
+          {
+            id: "front-end",
+            title: "Building the app",
+            description:
+              "I built the front end with HTML, CSS and JavaScript. The prototype uses sample classes and saves bookings and credit balances in the browser.\n\nSomeone can browse the schedule, book a class and cancel it. Sign in, payments and studio check in are simulated.",
+            visual: {
+              type: "image",
+              media: image(
+                "booked.png",
+                "A booked Forma class showing the member's spot and an option to cancel with the credits returned.",
+              ),
+              fit: "contain",
+              zoomable: true,
+            },
+          },
+        ],
+      },
+      {
         id: "outcome",
-        label: "Outcome",
+        label: "Result",
         stories: [
           {
             id: "result",
-            eyebrow: "Outcome / what was built",
-            title: "A working front end of the 2023 design.",
+            title: "What I can say about the result",
             description:
-              "I built Forma in plain HTML, CSS and JavaScript, with no framework. It covers sign-up and sign-in, the overview, the class schedule, booking, cancelling, waitlists, credit packages, check-in, activity, goals and an editable profile, on phone, tablet and desktop.",
-            outcome: "Live and working on sample studio data.",
-            constraint:
-              "It's a front end only: sign-in, payments and check-in are simulated in the browser. Next, it would need a real studio back end and testing with members who book classes every week.",
+              "I finished the interface across three screen sizes and built a working booking flow.",
+            outcome:
+              "I did not conduct user research or usability testing, so I cannot say whether the design improved the booking experience. I would need to test that with people who regularly attend studio classes.",
+            next: "The first things I would check are whether they can choose a class from the schedule, understand the credit balance and find a reservation to cancel.",
           },
         ],
       },
