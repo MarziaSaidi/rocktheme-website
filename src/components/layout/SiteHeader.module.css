@@ -35,12 +35,11 @@
   );
 }
 
-/* On a case study the frame takes the app's accent (CaseStudyWorkspace sets it). */
-:global(body:has([data-case-study-page])) .header {
-  color: var(--case-accent, var(--color-text-primary));
+/* A case study is a reel with its own header (CaseStudyReel). */
+:global(body:has([data-case-reel])) .header {
+  display: none;
 }
 
-:global(body:has([data-case-study-page])) .scrim,
 :global(body:has([data-work-index])) .scrim {
   background: none;
 }
@@ -127,11 +126,6 @@
   display: flex;
 }
 
-/* A case study reads down the left; it keeps the frame's top and its own way back. */
-:global(body:has([data-case-study-page])) .nav {
-  display: none;
-}
-
 .navLink {
   position: relative;
   display: inline-flex;
@@ -175,13 +169,6 @@
 
 .navLink[aria-current] .navDots {
   opacity: 1;
-}
-
-/* A case study's "To index" takes the top right; below a wide laptop, it needs the room. */
-@media (max-width: 71.99rem) {
-  :global(body:has([data-case-study-page])) .availability {
-    display: none;
-  }
 }
 
 /* Copy scrolls up under the frame on a tablet or phone: the shade holds solid behind it. */
@@ -232,20 +219,6 @@
     position: absolute;
     inset-block-start: calc(var(--frame-top) - 0.625rem);
     inset-inline-end: calc(var(--frame-margin) - 0.125rem);
-  }
-
-  /*
-   * Case-study copy scrolls under the header on a phone. The page's own base
-   * holds behind the name, then fades out, so there is no hard edge between
-   * the header and the app's light.
-   */
-  :global(body:has([data-case-study-page])) .header {
-    height: calc(var(--frame-row) + 3.5rem);
-    background: linear-gradient(
-      to bottom,
-      var(--case-base, #000) 62%,
-      color-mix(in srgb, var(--case-base, #000) 0%, transparent)
-    );
   }
 }
 

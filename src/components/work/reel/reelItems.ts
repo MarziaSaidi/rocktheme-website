@@ -1,0 +1,303 @@
+import type {
+  CaseStudyColors,
+  CaseStudyStage,
+  CaseStudyStory,
+  ImageMedia,
+  Project,
+  StoryVisual,
+} from "@/content/projects";
+
+/**
+ * Turns a case study's stages into the reel: an intro, then story cards and
+ * frames in reading order, then the next study. Everything here is plain data
+ * so the page renders on the server and the engine composes the frames.
+ */
+
+export type Shot = Readonly<{ src: string; width: number; height: number; label?: string }>;
+
+export type FrameSpec =
+  | Readonly<{ kind: "screens"; shots: readonly Shot[] }>
+  | Readonly<{ kind: "row"; shots: readonly Shot[] }>
+  | Readonly<{ kind: "detail"; shot: Shot; crop: readonly [number, number, number, number] }>
+  | Readonly<{
+      kind: "video";
+      src: string;
+      poster: Shot;
+      /** Poster pixels trimmed from each edge. */
+      crop: Readonly<{ top: number; right: number; bottom: number; left: number }>;
+      /** Corner radius of a recorded device, in percent of the trimmed size. */
+      corner?: readonly [number, number];
+      portrait: boolean;
+    }>;
+
+export type ReelFrame = Readonly<{
+  type: "frame";
+  key: string;
+  spec: FrameSpec;
+  /** Frame width over height on the desktop reel. */
+  aspect: number;
+  full: boolean;
+  /** A portrait cut for the phone reel, when the record has one. */
+  mobile?: FrameSpec;
+  mobileAspect?: number;
+  label: string;
+}>;
+
+export type ReelCard = Readonly<{
+  type: "card";
+  key: string;
+  id: string;
+  /** The stage's id, so a link to a stage (`#problem`) still lands on it. */
+  stage: string;
+  number: string;
+  label: string;
+  title: string;
+  body: readonly string[];
+  points: readonly string[];
+  notes: readonly (readonly [string, string])[];
+  quote?: Readonly<{ text: string; attribution?: string }>;
+  metric?: Readonly<{ value: string; label: string }>;
+  /** Wider for longer stories, so a card never runs past the screen. */
+  size: "s" | "m" | "l";
+}>;
+
+export type ReelItem = ReelFrame | ReelCard;
+
+export type ReelIntro = Readonly<{
+  meta: string;
+  title: string;
+  lead: readonly string[];
+  lists: readonly Readonly<{ title: string; rows: readonly string[] }>[];
+  link?: Readonly<{ label: string; href: string }>;
+  cta: string;
+}>;
+
+export type ReelNext = Readonly<{ title: string; href: string; colors: CaseStudyColors }>;
+
+const paragraphs = (text: string) =>
+  text
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+const shot = (media: ImageMedia, label?: string): Shot => ({
+  src: media.src,
+  width: media.width,
+  height: media.height,
+  label,
+});
+
+/** Shots of mixed shapes side by side at one height, with room for labels. */
+function rowAspect(shots: readonly Shot[]): number {
+  const widths = shots.reduce((sum, s) => sum + s.width / s.height, 0);
+  const gaps = (shots.length - 1) * 0.16 * (widths / shots.length);
+  return clamp(((widths + gaps) * 0.66) / 0.88, 1.5, 2.6);
+}
+
+function frameFor(
+  visual: StoryVisual,
+  key: string,
+  full: boolean,
+  fullCrop?: readonly [number, number, number, number],
+): ReelFrame | null {
+  const make = (
+    spec: FrameSpec,
+    aspect: number,
+    label: string,
+    mobile?: FrameSpec,
+    mobileAspect?: number,
+  ): ReelFrame => ({
+    type: "frame",
+    key,
+    spec,
+    aspect: full ? 1 : aspect,
+    full,
+    mobile,
+    mobileAspect,
+    label,
+  });
+
+  switch (visual.type) {
+    case "image": {
+      const s = shot(visual.media);
+      const ratio = s.width / s.height;
+      const mobile = visual.mobile
+        ? ({ kind: "screens", shots: [shot(visual.mobile)] } as const)
+        : undefined;
+      const mobileAspect = visual.mobile
+        ? clamp(visual.mobile.width / visual.mobile.height, 0.5, 2.3)
+        : undefined;
+      if (full && fullCrop)
+        return make({ kind: "detail", shot: s, crop: fullCrop }, 1, visual.media.alt);
+      if (ratio < 0.8) return make({ kind: "row", shots: [s] }, 0.9, visual.media.alt);
+      return make(
+        { kind: "screens", shots: [s] },
+        clamp(ratio, 16 / 9, 2.3),
+        visual.media.alt,
+        mobile,
+        mobileAspect,
+      );
+    }
+    case "video": {
+      const poster = shot(visual.media.poster);
+      const crop = visual.crop ?? { top: 0, right: 0, bottom: 0, left: 0 };
+      const portrait =
+        poster.width - crop.left - crop.right < poster.height - crop.top - crop.bottom;
+      return make(
+        { kind: "video", src: visual.media.src, poster, crop, corner: visual.corner, portrait },
+        portrait ? 0.9 : 16 / 9,
+        visual.media.title,
+      );
+    }
+    case "group": {
+      const shots = visual.images.map((m) => shot(m));
+      const allPortrait = shots.every((s) => s.width / s.height < 0.8);
+      return allPortrait
+        ? make({ kind: "row", shots }, rowAspect(shots), visual.images.map((m) => m.alt).join(" "))
+        : make({ kind: "screens", shots }, 16 / 9, visual.images.map((m) => m.alt).join(" "));
+    }
+    case "sequence": {
+      const shots = visual.items.map((item) => shot(item.media, item.label));
+      const label = [
+        visual.heading,
+        ...visual.items.map((item) => `${item.label}: ${item.media.alt}`),
+      ]
+        .filter(Boolean)
+        .join(" ");
+      return make({ kind: "row", shots }, rowAspect(shots), label);
+    }
+    case "comparison": {
+      const shots = [
+        shot(visual.before, visual.beforeLabel ?? "Before"),
+        shot(visual.after, visual.afterLabel ?? "After"),
+      ];
+      return make(
+        { kind: "row", shots },
+        rowAspect(shots),
+        `${visual.before.alt} ${visual.after.alt}`,
+      );
+    }
+    default:
+      return null;
+  }
+}
+
+function notesOf(story: CaseStudyStory): (readonly [string, string])[] {
+  const notes: [string, string | undefined][] = [
+    ["Decision", story.decision],
+    ["Considered", story.considered],
+    ["Trade-off", story.tradeoff],
+    ["Constraint", story.constraint],
+    ["Outcome", story.outcome],
+    ["Next", story.next],
+  ];
+  return notes.filter((n): n is [string, string] => Boolean(n[1]));
+}
+
+function cardFor(
+  story: CaseStudyStory,
+  stage: string,
+  number: string,
+  label: string,
+  body: readonly string[],
+): ReelCard {
+  const notes = notesOf(story);
+  const points = story.supportingPoints ?? [];
+  const length =
+    story.title.length +
+    body.join("").length +
+    points.join("").length +
+    notes.reduce((sum, [, text]) => sum + text.length, 0);
+  return {
+    type: "card",
+    key: `card-${story.id}`,
+    id: story.id,
+    stage,
+    number,
+    label,
+    title: story.title,
+    body,
+    points,
+    notes,
+    quote: story.quote,
+    metric: story.metric,
+    size: length < 760 ? "s" : length < 1300 ? "m" : "l",
+  };
+}
+
+export function buildReel(
+  project: Project,
+  stages: readonly CaseStudyStage[],
+): Readonly<{ intro: ReelIntro; items: readonly ReelItem[] }> {
+  const reel = project.caseStudy.reel;
+  const info = project.caseStudy.info;
+  const items: ReelItem[] = [];
+  const first = stages[0]?.stories[0];
+  const firstBody = first ? paragraphs(first.description) : [];
+
+  stages.forEach((stage, stageIndex) => {
+    const number = String(stageIndex + 1).padStart(2, "0");
+    stage.stories.forEach((story) => {
+      const isFirst = story === first;
+      const full = reel?.fullStory === story.id;
+      const frame = story.visual
+        ? frameFor(story.visual, `frame-${story.id}`, full, full ? reel?.fullCrop : undefined)
+        : null;
+      const extra = story.supportingVideo
+        ? frameFor(
+            {
+              type: "video",
+              media: story.supportingVideo.media,
+              label: story.supportingVideo.label,
+            },
+            `frame-${story.id}-video`,
+            false,
+          )
+        : null;
+
+      if (isFirst) {
+        // The opening story's first paragraph joins the intro; its visual is
+        // the first frame, already in view; the rest of it follows as a card.
+        if (frame) items.push(frame);
+        const rest = firstBody.slice(1);
+        if (rest.length || notesOf(story).length || story.supportingPoints?.length) {
+          items.push(cardFor(story, stage.id, number, stage.label, rest));
+        }
+        if (extra) items.push(extra);
+        return;
+      }
+      items.push(cardFor(story, stage.id, number, stage.label, paragraphs(story.description)));
+      if (frame) items.push(frame);
+      if (extra) items.push(extra);
+    });
+  });
+
+  const facts = [info?.timeline, project.role[0], info?.status, info?.tools?.join(" · ")].filter(
+    (f): f is string => Boolean(f),
+  );
+  const lists = [
+    info?.responsibilities?.length
+      ? { title: info.deliverablesLabel ?? "My work", rows: info.responsibilities }
+      : null,
+    facts.length ? { title: "Facts", rows: facts } : null,
+  ].filter((l): l is { title: string; rows: readonly string[] } => l !== null);
+
+  const firstFrame = items.find((i): i is ReelFrame => i.type === "frame");
+  return {
+    intro: {
+      meta: `${project.category} · ${project.year}`,
+      title: project.title,
+      lead: [project.shortDescription, ...firstBody.slice(0, 1)].filter(
+        (p, i, all) => all.indexOf(p) === i,
+      ),
+      lists,
+      link: info?.externalUrl
+        ? { label: info.externalLabel ?? "Visit site", href: info.externalUrl }
+        : undefined,
+      cta: reel?.cta ?? (firstFrame?.spec.kind === "video" ? "Watch it work" : "See the work"),
+    },
+    items,
+  };
+}
