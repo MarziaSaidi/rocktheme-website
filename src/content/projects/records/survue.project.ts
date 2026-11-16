@@ -121,7 +121,7 @@ export const survueProject = {
   scenePlacement: "mid",
   accentBehavior: "project",
   shortDescription:
-    "I designed the app for a rear-facing bike device, so riders can read traffic behind them at a glance.",
+    "I designed the app for Survue's camera tail light, so riders can read the traffic behind them at a glance.",
   accentColor: "#F50B46",
   seo: {
     title: "Survue cycling safety app",
@@ -141,18 +141,20 @@ export const survueProject = {
     },
     coverFlanks: [media.home, media.gallery],
     info: {
-      timeline: "September–December 2024",
+      timeline: "September to December 2024",
+      roleNote: "Designed the app and built it with two engineering interns.",
       status: "App built from my design",
       deliverables: {
-        design: "App structure, flows, UI, prototype",
-        code: "Settings section, in C#",
+        design:
+          "App structure, flows, UI and prototype, and the app's code in C# with two engineering interns.",
       },
+      deliverablesLabel: "My work",
       responsibilities: [
         "Product design",
         "App structure and interaction flows",
-        "C# settings: theme, sound, user warnings, and Help",
         "Prototyping",
         "Visual foundations and components",
+        "App development in C# and .NET",
       ],
       tools: ["Figma", "C#", ".NET"],
       platform: "Mobile · iOS",
@@ -165,16 +167,9 @@ export const survueProject = {
         stories: [
           {
             id: "second-pair-of-eyes",
-            eyebrow: "Founding product designer",
-            title: "Make approaching traffic easier to interpret.",
+            title: "Make the traffic behind a cyclist easy to read",
             description:
-              "Survue pairs a rear-facing device with a phone app that warns cyclists about traffic behind them. A rider can't study a screen while moving, so every warning has to read at a glance. As founding product designer, I shaped the app's structure, flows, components and prototype. My bet: if the road view stays fixed and only the car's position and colour change, riders read the danger faster than from a distance or a number.",
-            decision: "Keep the road view familiar while the warning state changes.",
-            supportingPoints: [
-              "Before the ride → discover and pair the device",
-              "During the ride → monitor vehicle position and warnings",
-              "After the ride → review recordings in Gallery",
-            ],
+              "Survue is a bike tail light with a camera that watches the road behind the rider. It spots cars, predicts where they are going, and warns the rider through a speaker on the light and an app on a phone mounted to the handlebars.\n\nI designed that app, from its structure and flows to the final screens and an interactive prototype, and built it in C# with two other engineering interns.",
             visual: {
               type: "video",
               media: prototype,
@@ -188,36 +183,36 @@ export const survueProject = {
         ],
       },
       {
-        id: "structure",
-        label: "Structure",
+        id: "problem",
+        label: "Problem",
         stories: [
           {
-            id: "complete-flow",
-            eyebrow: "Decision / separate setup, ride, and review",
-            title: "Split the app into before, during and after the ride.",
+            id: "glance",
+            title: "A rider can only look down for a moment",
             description:
-              "I mapped the experience from device setup through live detection to recordings. Pairing belongs before the ride; vehicle awareness is the main riding view; Gallery is a separate destination for reviewing captures. This structure keeps setup and review tasks out of the main detection screen.",
-            decision:
-              "Organize around the rider's task rather than putting every device capability on one screen.",
+              "The light already works out each car's speed, position and path. The app's job is to turn that into something a rider can read in a glance, without taking their eyes off the road for long.\n\nThe rest of the app has to stay out of the way: pairing the light before a ride, and reviewing recordings after it.",
             constraint:
-              "A visible connection state and a warning display serve different purposes. The interface needs to distinguish device readiness from traffic conditions.",
+              "The phone sits on the handlebars. The light has its own speaker. The founder set the brand palette and Helvetica Neue.",
             visual: { type: "image", media: media.flow, fit: "contain", zoomable: true },
           },
         ],
       },
       {
-        id: "wireframes",
-        label: "Wireframes",
+        id: "structure",
+        label: "Structure",
         stories: [
           {
-            id: "whole-system",
-            eyebrow: "Original wireframes",
-            title: "Map every screen before styling any of them.",
+            id: "complete-flow",
+            title: "Split the app into before, during and after the ride",
             description:
-              "The original wireframes cover Welcome, Pair, Home, Detection, and Settings. They show the app's entry points and task structure before the final visual treatment. Detection and Gallery are separate destinations in the Home navigation.",
+              "I mapped every screen before styling any of them. Pairing happens before the ride. Detection is the only screen used while riding. Gallery holds recordings for after the ride, including the clips the light saves on its own when a car passes too close.\n\nSetup and review stay out of Detection. The riding screen keeps only what a rider needs mid-ride: mute the alarm, start a recording or check the battery, without leaving the road view.",
+            decision:
+              "Organize the app around what the rider is doing, not around everything the device can do.",
+            tradeoff:
+              "Mid-ride controls take space from the road view, so they sit in one panel below it.",
             visual: {
               type: "sequence",
-              heading: "Original design artifacts",
+              heading: "Original wireframes",
               layout: "board",
               items: [
                 item("Welcome", media.wireWelcome),
@@ -229,16 +224,18 @@ export const survueProject = {
             },
           },
           {
-            id: "setup-detail",
-            eyebrow: "Decision / explicit device setup",
-            title: "Separate discovery from the choice to connect.",
+            id: "before-during-after",
+            title: "One screen for each part of the ride",
             description:
-              "Welcome introduces device discovery. The Pair screen then offers Connect and Not My Device actions. Separating those steps makes the device choice explicit instead of treating discovery as confirmation.",
-            decision: "Give the rider a way to reject the discovered device before connecting.",
+              "Before the ride, pairing shows each step: searching, device found, then ready. During the ride, Detection shows the road behind. After the ride, Gallery separates the light's automatic clips from the rider's own recordings.",
             visual: {
               type: "sequence",
-              heading: "Welcome → Pair",
-              items: [item("Welcome", media.wireWelcome), item("Pair", media.wirePair)],
+              heading: "Before · During · After",
+              items: [
+                item("Ready", media.ready),
+                item("Riding", media.clear),
+                item("Automatic clips", media.automatic),
+              ],
             },
           },
         ],
@@ -249,117 +246,38 @@ export const survueProject = {
         stories: [
           {
             id: "distance-and-risk",
-            eyebrow: "Exploration / information versus interpretation",
-            title: "Distance and risk each left a question unanswered.",
+            title: "Distance and risk each left a question unanswered",
             description:
-              "I tried two first ideas: distance behind the rider, and a big numeric risk level. Distance shows how close a car is but leaves the rider to judge the danger. A risk number shows the danger but hides where the car is.",
-            decision:
-              "Combine a spatial reference with warning state instead of asking one number to explain both.",
+              "My first two ideas showed a single value. Distance told the rider how close a car was, but left them to judge the danger. A large risk number showed the danger, but hid where the car was.",
+            considered:
+              "Distance alone, then a numeric risk level. Each answered one question and dropped the other.",
             visual: {
               type: "comparison",
               before: media.distance,
               after: media.risk,
               beforeLabel: "Distance concept",
-              afterLabel: "Numeric risk concept",
+              afterLabel: "Risk number concept",
             },
-          },
-          {
-            id: "position-warning",
-            eyebrow: "Decision / a stable spatial reference",
-            title: "Bring the vehicle back into the road view.",
-            description:
-              "The next concept places the vehicle in a simplified road behind the cyclist. That gives the warning a spatial reference instead of presenting an isolated value. It became the basis for the final detection direction.",
-            decision: "Use the same road model across warning states.",
-            visual: { type: "image", media: media.position, fit: "contain", zoomable: true },
           },
           {
             id: "final-direction",
-            eyebrow: "Final direction / changing urgency",
             title: "Change the warning. Keep the structure.",
             emphasis: "warning.",
             description:
-              "The final screens keep the same road across green, yellow and red. Only the car's position and the warning colour change, so the rider never has to relearn the screen.",
-            decision:
-              "Preserve the spatial layout as urgency changes, rather than replacing the riding view with a different warning screen.",
+              "The next concept put the car on a simple road behind the cyclist. That became the final direction.\n\nThe road stays the same in every state. Only the car's position and the colour change, from green to yellow to red, so the rider never has to relearn the screen.",
+            decision: "Use one road view for every warning level.",
+            tradeoff:
+              "Colour carries the urgency, so it can't be the only cue. The light's speaker sounds when a car becomes a hazard.",
             visual: {
               type: "sequence",
-              heading: "Same road view · Changing warning state",
+              heading: "Same road · changing warning",
               items: [
-                item("Green state", media.clear),
-                item("Yellow state", media.yellow),
-                item("Red state", media.red),
+                item("Concept", media.position),
+                item("Green", media.clear),
+                item("Yellow", media.yellow),
+                item("Red", media.red),
               ],
             },
-          },
-        ],
-      },
-      {
-        id: "foundations",
-        label: "Interface system",
-        stories: [
-          {
-            id: "color",
-            eyebrow: "Interface system / the founder's brand",
-            title: "Work inside the founder's brand.",
-            description:
-              "The founder set the palette and Helvetica Neue. I turned them into interface rules: green, yellow and red for the three warning states, a filled red button for the main onboarding action, labelled icons in navigation, and a 4-point spacing scale.",
-            decision:
-              "Use the founder-directed red for onboarding actions while keeping its warning meaning explicit in the road view.",
-            visual: {
-              type: "palette",
-              colors: [
-                { label: "Dark background", value: "#000000" },
-                { label: "Dark options card", value: "#212020" },
-                { label: "Light background", value: "#F2F2F2" },
-                { label: "Light options card", value: "#FFFFFF" },
-                { label: "Safe passage", value: "#0FA958" },
-                { label: "Level-one risk", value: "#EAC234" },
-                { label: "Warning + onboarding", value: "#E4002B" },
-              ],
-            },
-          },
-        ],
-      },
-      {
-        id: "final",
-        label: "Final screens",
-        stories: [
-          {
-            id: "pairing",
-            eyebrow: "Device setup / final interface",
-            title: "Make device readiness an explicit state.",
-            description:
-              "The final setup screens distinguish discovery, device found, and ready. Each screen represents a different point in the connection flow, rather than asking the rider to infer readiness from a single confirmation message.",
-            visual: {
-              type: "sequence",
-              heading: "Discover → Found → Ready",
-              items: [
-                item("Discover", media.welcome),
-                item("Device found", media.found),
-                item("Ready", media.ready),
-              ],
-            },
-          },
-          {
-            id: "gallery",
-            eyebrow: "Decision / review after the ride",
-            title: "Keep saved recordings separate from live awareness.",
-            description:
-              "Gallery separates automatic captures from personal recordings. The automatic-recordings view provides a list of saved clips for later review. Keeping these tasks in Gallery preserves Detection as the destination for vehicle awareness.",
-            decision: "Separate reviewing a recording from monitoring the road view.",
-            visual: {
-              type: "sequence",
-              heading: "Gallery → Automatic recordings",
-              items: [item("Gallery", media.gallery), item("Automatic clips", media.automatic)],
-            },
-          },
-          {
-            id: "settings",
-            eyebrow: "Preferences / final interface",
-            title: "Settings, designed and built in C#.",
-            description:
-              "I designed Settings and built it in C#: theme, sound, user warnings and Help. Keeping these controls here leaves the road view free of anything but the road.",
-            visual: { type: "image", media: media.settings, fit: "contain", zoomable: true },
           },
         ],
       },
@@ -369,29 +287,12 @@ export const survueProject = {
         stories: [
           {
             id: "whole-product",
-            eyebrow: "Outcome / what was built",
-            title: "What I delivered.",
+            title: "What I delivered",
             description:
-              "A full screen set and an interaction prototype covering pairing, the ride, recordings and settings, plus the settings section in C#. I presented the design to the founder, and the app was built from it.",
-            outcome:
-              "The app was built from this design. The founder and the team tested it and were happy with the direction.",
-            constraint:
-              "Next, I'd test whether riders can name the warning level from a one-second glance, and add cues that don't rely on colour alone.",
-            visual: {
-              type: "sequence",
-              heading: "The Survue interface",
-              layout: "mosaic",
-              items: [
-                item("Home", media.home),
-                item("Device found", media.found),
-                item("Ready", media.ready),
-                item("Green", media.clear),
-                item("Yellow", media.yellow),
-                item("Red", media.red),
-                item("Gallery", media.gallery),
-                item("Settings", media.settings),
-              ],
-            },
+              "A full set of screens and an interactive prototype covering pairing, the ride, recordings and settings. I presented the design to the founder, and the app was built from it by me and two other engineering interns.",
+            outcome: "The app was built from this design.",
+            next: "Test whether riders can name the warning level from a one-second glance. On the red screen, fix the label, which still reads Level Risk 1. Show the car's speed, which the light already measures.",
+            visual: { type: "image", media: media.settings, fit: "contain", zoomable: true },
           },
         ],
       },
