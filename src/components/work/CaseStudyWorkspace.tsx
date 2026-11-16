@@ -822,63 +822,10 @@ function Reasoning({ story }: { story: CaseStudyStory }) {
   );
 }
 
-/**
- * The full-size view, opened over the page instead of in a new tab, so the
- * reader never leaves the case study. It is a plain link underneath: a
- * modified click, or no script, still opens the image itself. Escape, Close or
- * a click on the dark surround closes it, and focus returns to the link.
- */
-function ZoomLink({ media }: { media: ImageMedia }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
-  const open = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
-      return;
-    }
-    const dialog = dialogRef.current;
-    if (!dialog?.showModal) return;
-    event.preventDefault();
-    document.documentElement.dataset.zoomOpen = "";
-    dialog.showModal();
-  };
-  const close = () => dialogRef.current?.close();
-
-  return (
-    <>
-      <a className={styles.zoomLink} href={media.src} aria-haspopup="dialog" onClick={open}>
-        <WeightLabel text="Open full size" /> <SwapGlyph direction="up">+</SwapGlyph>
-      </a>
-      <dialog
-        ref={dialogRef}
-        className={styles.zoomDialog}
-        aria-label={media.alt}
-        onClose={() => delete document.documentElement.dataset.zoomOpen}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) close();
-        }}
-      >
-        <button type="button" className={styles.zoomClose} onClick={close}>
-          <WeightLabel text="Close" />
-        </button>
-        <Image
-          className={styles.zoomImage}
-          src={media.src}
-          alt={media.alt}
-          width={media.width}
-          height={media.height}
-          sizes="94vw"
-          onClick={close}
-        />
-      </dialog>
-    </>
-  );
-}
-
-/** The evidence in its frame, with its caption and full-size link on one ruled line beneath. */
+/** The evidence in its frame, with its caption beneath. */
 function Evidence({ story }: { story: CaseStudyStory }) {
   const visual = story.visual;
   if (!visual) return null;
-  const zoom = visual?.type === "image" && visual.zoomable ? visual.media : undefined;
   const ratio =
     visual?.type === "image"
       ? visual.media.width / visual.media.height
@@ -909,10 +856,9 @@ function Evidence({ story }: { story: CaseStudyStory }) {
           <StoryVisualView visual={visual} />
         </div>
       </div>
-      {story.caption || zoom ? (
+      {story.caption ? (
         <figcaption className={styles.figCaption}>
           <span className={styles.caption}>{story.caption}</span>
-          {zoom ? <ZoomLink media={zoom} /> : null}
         </figcaption>
       ) : null}
     </figure>
