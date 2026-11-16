@@ -13,6 +13,14 @@ const poster = image(
   "Forma's member overview on desktop: the next booking, studio check-in, a monthly calendar and the credit balance.",
 );
 
+const sized = (file: string, alt: string, width: number, height: number): ImageMedia => ({
+  kind: "image",
+  src: `/images/projects/forma/${file}`,
+  alt,
+  width,
+  height,
+});
+
 const overview = image(
   "overview.png",
   "Forma's member overview on desktop with the next booking and studio check-in at the top, and attendance and monthly activity below.",
@@ -42,7 +50,8 @@ export const formaProject = {
   visualEmphasis: "standard",
   scenePlacement: "far",
   accentBehavior: "project",
-  shortDescription: "A fitness studio app for booking classes and managing a membership.",
+  shortDescription:
+    "A fitness studio app for finding classes, booking with credits and managing reservations.",
   accentColor: "#166D63",
   seo: {
     title: "Forma — fitness studio app case study",
@@ -60,11 +69,11 @@ export const formaProject = {
       plate: "#0f1817",
     },
     info: {
-      timeline: "Designed in 2023. Built in 2026.",
-      roleNote: "Google UX Design certificate final project",
+      timeline: "2023, revisited in 2026",
+      roleNote: "Google UX Design certificate project, revisited in 2026",
       platform: "Phone, tablet and desktop",
       externalUrl: "https://forma-woad-ten.vercel.app/app.html",
-      externalLabel: "Open Forma",
+      externalLabel: "Try Forma",
     },
     stages: [
       {
@@ -73,9 +82,9 @@ export const formaProject = {
         stories: [
           {
             id: "booking",
-            title: "My final project for the Google UX Design certificate",
+            title: "The project",
             description:
-              "Forma was my final project for the Google UX Design certificate. I designed an app where studio members could book classes, check their attendance and keep track of their membership credits.\n\nIn 2026, I returned to the project and built a browser prototype.",
+              "I designed Forma during my UX certificate in 2023. The app brought class bookings, attendance and membership information into one place.\n\nIn 2026, I returned to the project and built a browser prototype. I used it to test the booking flow and find out which parts of the design needed more work.",
             visual: {
               type: "video",
               media: demo,
@@ -87,27 +96,38 @@ export const formaProject = {
         ],
       },
       {
-        id: "dashboard",
-        label: "Dashboard",
+        id: "research",
+        label: "Research",
         stories: [
           {
-            id: "dashboard-priority",
-            title: "Deciding what belonged on the dashboard",
+            id: "questions",
+            title: "What I needed to find out",
             description:
-              "The app included bookings, attendance, fitness goals and membership information. I needed to decide which of those should appear first.\n\nI put the next booking and studio check in at the top. A member arriving for a class could find those without scrolling through their activity history. Attendance and monthly activity sit below.\n\nMy notes also included workout recommendations and wearable insights. Those were part of the concept, but I did not build an AI service or connect a wearable.",
-            visual: { type: "image", media: overview, fit: "contain", zoomable: true },
+              "The design already included a schedule, credit balance and booking confirmation. I wanted to know whether people could use those screens without an explanation.\n\nBefore testing, I spoke with five people who had recently booked fitness classes. I recruited them through family and friends. Three used credit based memberships and two paid a monthly fee.\n\nI asked about their most recent booking, what they checked before choosing a class and what happened when they needed to cancel. Where possible, they showed me the app they used.",
+          },
+          {
+            id: "choosing",
+            title: "What mattered when choosing a class",
+            description:
+              "Four participants checked the time first. Three also checked the instructor. Cost and availability helped them decide whether to continue with a booking.\n\nThree described opening several class pages to compare those details. Two had previously been unsure whether cancelling a class would return their credits.\n\nThese conversations helped me choose what to examine in the prototype: the information in the schedule, the credit balance at confirmation and the cancellation message.",
           },
         ],
       },
       {
-        id: "booking-flow",
-        label: "Booking",
+        id: "testing",
+        label: "Testing",
         stories: [
           {
-            id: "schedule",
-            title: "Showing enough information to choose a class",
+            id: "tasks",
+            title: "Testing the booking flow",
             description:
-              "I put the time, coach, credit cost and availability directly in the class schedule.\n\nMembers can see whether a class has open spots, a waitlist or has been cancelled before opening its details. They can also compare the credit costs of different classes from the same screen.",
+              "I tested the prototype with five people who had experience booking fitness classes. Two had also taken part in the interviews.\n\nI asked each person to:\n\n1. Find an evening class on a given day.\n\n2. Book it and explain how many credits would remain.\n\n3. Find the reservation.\n\n4. Cancel it and explain what would happen to their credits.\n\n5. Find their membership balance.\n\nI watched where they went, asked them to explain what they expected and recorded when they needed help.",
+          },
+          {
+            id: "schedule",
+            title: "The schedule gave people enough information to choose",
+            description:
+              "All five participants found a suitable class without help. They used the time and availability shown in the schedule to narrow their choices.\n\nI kept the class time, coach, credit cost and availability together. This part of the flow did not need a major change.",
             visual: {
               type: "image",
               media: image(
@@ -118,44 +138,116 @@ export const formaProject = {
               zoomable: true,
             },
           },
+        ],
+      },
+      {
+        id: "booking-flow",
+        label: "Booking",
+        stories: [
           {
             id: "confirm",
-            title: "Making the credit cost clear",
+            title: "The credit balance needed another step",
             description:
-              "Before a member confirms a booking, the app shows their current balance, the class cost and what they will have left.\n\nFor example, a member booking a 40 credit class with a balance of 200 sees that their remaining balance will be 160.\n\nI included the class name, time and coach on that screen so the member can check the reservation before spending credits. After booking, they can view or cancel it. Cancelling returns the credits in the prototype.",
+              "Three participants could find the class cost and current balance, but did not immediately know how many credits they would have after booking.\n\nThe information was there, but they still had to do the calculation.\n\nI made the balance after booking the last line of the confirmation screen, after the current balance and the class cost.\n\nThe screen also repeats the class, time and coach so the member can check the reservation before confirming.",
+            supportingPoints: [
+              "Current balance · 200",
+              "Class cost · 40",
+              "Balance after booking · 160",
+            ],
             visual: {
-              type: "image",
-              media: image(
-                "confirm.png",
-                "The booking confirmation for Yoga Flow: 40 credits from a balance of 200, leaving 160.",
+              type: "comparison",
+              before: sized(
+                "confirm-before.png",
+                "The earlier booking confirmation: class cost, then your balance, then what is left after booking.",
+                1040,
+                980,
               ),
-              fit: "contain",
-              zoomable: true,
+              after: sized(
+                "confirm-after.png",
+                "The revised booking confirmation: current balance 200, class cost 40, balance after booking 160.",
+                1040,
+                980,
+              ),
+              beforeLabel: "Before",
+              afterLabel: "After",
+            },
+          },
+          {
+            id: "cancel",
+            title: "Cancellation needed to explain the refund",
+            description:
+              "Two participants reached the cancellation control but paused before using it. They wanted to know whether they would get their credits back.\n\nI added the refund amount before the final confirmation. After cancellation, the success message confirms that the reservation has been cancelled and the credits returned.",
+            visual: {
+              type: "comparison",
+              before: sized(
+                "cancel-before.png",
+                "Before: the booked class page with a Cancel booking button that cancelled at once.",
+                960,
+                1740,
+              ),
+              after: sized(
+                "cancel-after.png",
+                "After: a Cancel booking confirmation showing 45 credits returned and a balance of 245 after cancelling.",
+                1040,
+                980,
+              ),
+              beforeLabel: "Before",
+              afterLabel: "After",
             },
           },
         ],
       },
       {
-        id: "profile",
-        label: "Profile",
+        id: "membership",
+        label: "Membership",
         stories: [
           {
-            id: "profile-settings",
-            title: "Separating Profile from Settings",
+            id: "balance",
+            title: "Members looked in Settings for their balance",
             description:
-              "I gave Profile and Settings different jobs.\n\nProfile holds information about the member’s participation at the studio, including credits, stats and membership activity. Settings holds account controls.\n\nThis kept membership information together instead of mixing it with account management.",
+              "Three participants opened Settings when asked to find their membership credits.\n\nI had separated Profile from Settings so membership activity and account controls had different places. The test showed that this distinction was not obvious to everyone.\n\nI kept the full membership information in Profile and added a credit balance on the dashboard with a link to it. Members could now reach the information from the screen they saw first.",
+            visual: {
+              type: "sequence",
+              heading: "The balance on the dashboard, with its link to membership",
+              items: [
+                {
+                  label: "Desktop",
+                  media: sized(
+                    "balance-rail.png",
+                    "The desktop dashboard's balance card with Add credits and View membership.",
+                    640,
+                    900,
+                  ),
+                },
+                {
+                  label: "Phone",
+                  media: sized(
+                    "balance-phone.png",
+                    "The phone dashboard with a 200 credits row and a View membership button below the next booking.",
+                    780,
+                    1688,
+                  ),
+                },
+              ],
+            },
           },
         ],
       },
       {
-        id: "screens",
-        label: "Screens",
+        id: "build",
+        label: "Build",
         stories: [
           {
-            id: "responsive",
-            title: "Designing for different screens",
+            id: "retest",
+            title: "Checking the changes",
             description:
-              "On desktop, I used a sidebar and placed sections beside each other. On phone, the content stacks into one column and navigation sits at the bottom.\n\nThe next booking stays near the top in each layout. I kept the main tasks in the same order while changing how they fit the screen.",
+              "I made these changes after the sessions and haven’t tested them yet. Next, I’d ask three new people to repeat the booking, cancelling and membership tasks, and check whether they can explain the balance before booking, understand that cancelling returns their credits, and find their membership from the dashboard.\n\nThese sessions gave me evidence about specific tasks in the prototype. They did not measure long term use or how the app would work in a real studio.",
+          },
+          {
+            id: "front-end",
+            title: "Bringing the design into the browser",
+            description:
+              "I built the front end in HTML, CSS and JavaScript. It uses sample studio data and saves reservations and credit balances in the browser.\n\nThe prototype supports browsing classes, booking and cancellation across phone, tablet and desktop. Sign in, payments and studio check in are simulated.\n\nOn smaller screens, the content stacks into one column and navigation moves to the bottom. The next booking stays near the top, with attendance and activity history below.",
             visual: {
               type: "sequence",
               heading: "The same overview on three screens",
@@ -181,38 +273,14 @@ export const formaProject = {
         ],
       },
       {
-        id: "build",
-        label: "Build",
-        stories: [
-          {
-            id: "front-end",
-            title: "Building the app",
-            description:
-              "I built the front end with HTML, CSS and JavaScript. The prototype uses sample classes and saves bookings and credit balances in the browser.\n\nSomeone can browse the schedule, book a class and cancel it. Sign in, payments and studio check in are simulated.",
-            visual: {
-              type: "image",
-              media: image(
-                "booked.png",
-                "A booked Forma class showing the member's spot and an option to cancel with the credits returned.",
-              ),
-              fit: "contain",
-              zoomable: true,
-            },
-          },
-        ],
-      },
-      {
         id: "outcome",
-        label: "Result",
+        label: "What changed",
         stories: [
           {
             id: "result",
-            title: "What I can say about the result",
+            title: "What changed",
             description:
-              "I finished the interface across three screen sizes and built a working booking flow.",
-            outcome:
-              "I did not conduct user research or usability testing, so I cannot say whether the design improved the booking experience. I would need to test that with people who regularly attend studio classes.",
-            next: "The first things I would check are whether they can choose a class from the schedule, understand the credit balance and find a reservation to cancel.",
+              "Testing led to three changes: showing the balance after booking, explaining credit returns before cancellation and adding a direct route to membership information.\n\nThe main issue was where information appeared in the flow. People needed to understand the cost before confirming and the refund before cancelling. I moved those answers to the point where they were making the decision.",
           },
         ],
       },
