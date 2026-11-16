@@ -108,12 +108,18 @@
   padding-block-start: clamp(var(--space-16), 12dvh, 8.5rem);
 }
 
+/*
+ * One grid for words and pictures: every text block starts on the same left
+ * edge as the images, so the page reads as one composition at every width.
+ */
 .head,
 .coverLead,
 .coverDetails {
   width: 100%;
-  max-width: var(--col);
-  margin-inline: auto;
+}
+
+.coverLead {
+  max-width: 46rem;
 }
 
 .head {
@@ -265,8 +271,6 @@
 /* A chapter opens with its number in the app's colour and its name, small. */
 .opener {
   width: 100%;
-  max-width: var(--col);
-  margin-inline: auto;
   padding-block-end: var(--space-6);
 }
 
@@ -301,13 +305,21 @@
   margin-block-start: var(--gap-story);
 }
 
-/* Every story reads the same way: the words in one column, then the evidence. */
+/*
+ * Every story reads the same way: the words in a reading column on the shared
+ * left edge, its notes beside them on wide screens, then the evidence.
+ */
 .copy {
   display: grid;
   gap: var(--space-6);
   width: 100%;
+}
+
+.copyText {
+  display: grid;
+  gap: var(--space-6);
   max-width: var(--col);
-  margin-inline: auto;
+  min-width: 0;
 }
 
 .claim {
@@ -341,8 +353,7 @@
   align-items: end;
   gap: var(--space-4) var(--space-8);
   width: 100%;
-  max-width: var(--col);
-  margin: var(--gap-chapter) auto 0;
+  margin: var(--gap-chapter) 0 0;
   padding-block: var(--space-24) var(--space-32);
   color: inherit;
   text-decoration: none;
@@ -1985,5 +1996,34 @@
   .asset figcaption,
   .ruler span {
     color: var(--color-text-primary);
+  }
+}
+
+/* ------------------------------------------------------------- wide screens */
+
+/* The cover's facts read across in one row once there is room for it. */
+@media (min-width: 64rem) {
+  .facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-8);
+  }
+}
+
+/* Notes leave the reading column and stand beside it, under one vertical hairline. */
+@media (min-width: 75rem) {
+  .copy {
+    grid-template-columns: minmax(0, var(--col)) minmax(0, 1fr);
+    column-gap: var(--space-16);
+    align-items: start;
+  }
+
+  .copy > .notes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    margin: 0;
+    padding-block: var(--space-2) 0;
+    padding-inline-start: var(--space-8);
+    border-block-start: 0;
+    border-inline-start: var(--rule);
   }
 }

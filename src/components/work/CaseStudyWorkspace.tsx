@@ -769,7 +769,7 @@ function Notes({ story }: { story: CaseStudyStory }) {
   );
 }
 
-/** The reasoning: what happened, any supporting points and figures, and the notes. */
+/** The reasoning: what happened, with any supporting points and figures. The notes sit beside it. */
 function Reasoning({ story }: { story: CaseStudyStory }) {
   return (
     <div className={styles.why}>
@@ -808,7 +808,6 @@ function Reasoning({ story }: { story: CaseStudyStory }) {
           ) : null}
         </blockquote>
       ) : null}
-      <Notes story={story} />
       {story.supportingVideo ? (
         <a
           className={styles.supportingVideo}
@@ -986,8 +985,11 @@ function StoryBeat({
       aria-label={`${stage.label}: ${story.title}`}
     >
       <div className={styles.copy}>
-        {claim}
-        <Reasoning story={story} />
+        <div className={styles.copyText}>
+          {claim}
+          <Reasoning story={story} />
+        </div>
+        <Notes story={story} />
       </div>
       {onCover ? null : <Evidence story={story} />}
     </article>
