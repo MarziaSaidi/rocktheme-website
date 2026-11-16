@@ -763,9 +763,14 @@ function Notes({ story }: { story: CaseStudyStory }) {
 function Reasoning({ story }: { story: CaseStudyStory }) {
   return (
     <div className={styles.why}>
-      <p className={styles.storyDescription}>
-        <Lines text={story.description} />
-      </p>
+      {/* A blank line in the copy ("\n\n") starts a new paragraph. */}
+      <div className={styles.storyBody}>
+        {story.description.split(/\n\s*\n/).map((paragraph, index) => (
+          <p key={index} className={styles.storyDescription}>
+            <Lines text={paragraph} />
+          </p>
+        ))}
+      </div>
       {story.supportingPoints?.length ? (
         <ul className={styles.points}>
           {story.supportingPoints.slice(0, 4).map((point) => (
