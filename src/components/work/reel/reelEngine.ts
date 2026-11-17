@@ -24,7 +24,6 @@ export type ReelEngineOptions = Readonly<{
   root: HTMLElement;
   track: HTMLElement;
   canvas: HTMLCanvasElement;
-  leaves: HTMLElement;
   intro: HTMLElement;
   hint: HTMLElement | null;
   next: HTMLElement | null;
@@ -57,10 +56,6 @@ const hexRgb = (h: string): [number, number, number] => [
   parseInt(h.slice(3, 5), 16) / 255,
   parseInt(h.slice(5, 7), 16) / 255,
 ];
-const isLight = (h: string) => {
-  const [r, g, b] = hexRgb(h);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5;
-};
 
 /* ------------------------------------------------------------ composites */
 
@@ -260,58 +255,6 @@ function roundRect(
   ctx.lineTo(x, y + ry);
   ctx.ellipse(x + rx, y + ry, rx, ry, 0, Math.PI, Math.PI * 1.5);
   ctx.closePath();
-}
-
-/* ------------------------------------------------------------ leaves */
-
-/** Soft palm shadows falling across the page, drawn once per colour field. */
-function leafShadows(light: boolean): string {
-  const W = 1600;
-  const H = 1000;
-  const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
-  const x = c.getContext("2d")!;
-  x.fillStyle = light ? "#000" : "#fff";
-  x.strokeStyle = x.fillStyle;
-  const frond = (ox: number, oy: number, len: number, ang: number, bend: number, n: number) => {
-    for (let i = 0; i < n; i++) {
-      const t = i / n;
-      const px = ox + Math.cos(ang + bend * t) * len * t;
-      const py = oy + Math.sin(ang + bend * t) * len * t;
-      const leaf = len * 0.32 * Math.sin(Math.PI * (0.15 + t * 0.85));
-      for (const side of [-1, 1]) {
-        x.save();
-        x.translate(px, py);
-        x.rotate(ang + bend * t + side * (1.05 - t * 0.35));
-        x.beginPath();
-        x.ellipse(leaf / 2, 0, leaf / 2, leaf * 0.055 + 2, 0, 0, Math.PI * 2);
-        x.fill();
-        x.restore();
-      }
-    }
-    x.lineWidth = 6;
-    x.beginPath();
-    for (let i = 0; i <= 30; i++) {
-      const t = i / 30;
-      const px = ox + Math.cos(ang + bend * t) * len * t;
-      const py = oy + Math.sin(ang + bend * t) * len * t;
-      if (i) x.lineTo(px, py);
-      else x.moveTo(px, py);
-    }
-    x.stroke();
-  };
-  frond(-60, 80, 900, 0.32, 0.45, 34);
-  frond(-40, 260, 760, 0.05, 0.6, 30);
-  frond(W + 60, H - 40, 820, Math.PI + 0.42, -0.4, 32);
-  frond(W + 80, H - 260, 640, Math.PI + 0.1, -0.55, 26);
-  const out = document.createElement("canvas");
-  out.width = W;
-  out.height = H;
-  const o = out.getContext("2d")!;
-  o.filter = "blur(16px)";
-  o.drawImage(c, 0, 0);
-  return out.toDataURL("image/png");
 }
 
 /* ------------------------------------------------------------ webgl */
@@ -549,8 +492,6 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
     drag = { p: vertical ? e.clientY : e.clientX, t: performance.now(), v: 0 };
   });
   on(window, "pointermove", (e) => {
-    mouse.x = e.clientX / innerWidth - 0.5;
-    mouse.y = e.clientY / innerHeight - 0.5;
     if (!drag) return;
     const p = vertical ? e.clientY : e.clientX;
     const now = performance.now();
@@ -607,13 +548,6 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
     const page = vertical ? innerHeight : innerWidth;
     if (start < 0 || end > page) to(current + start - page * 0.2);
   });
-
-  /* leaves */
-  const light = isLight(o.colors.bg);
-  o.leaves.style.backgroundImage = `url(${leafShadows(light)})`;
-  o.leaves.style.mixBlendMode = light ? "multiply" : "screen";
-  o.leaves.style.opacity = light ? "0.09" : "0.05";
-  const mouse = { x: 0, y: 0, ex: 0, ey: 0 };
 
   /* canvas size */
   const resize = () => {
@@ -775,13 +709,6 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       if (card.dataset.in !== undefined) continue;
       const r = card.getBoundingClientRect();
       if ((vertical ? r.top : r.left) < page * 0.86) card.dataset.in = "";
-    }
-
-    if (!reduce) {
-      mouse.ex += (mouse.x - mouse.ex) * 0.04;
-      mouse.ey += (mouse.y - mouse.ey) * 0.04;
-      const t = now / 1000;
-      o.leaves.style.transform = `translate3d(${mouse.ex * -26 + Math.sin(t * 0.21) * 8}px, ${mouse.ey * -14 + Math.cos(t * 0.17) * 6}px, 0) rotate(${Math.sin(t * 0.25) * 0.8}deg)`;
     }
 
     const gl = glh?.gl;

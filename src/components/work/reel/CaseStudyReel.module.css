@@ -68,19 +68,6 @@
   pointer-events: none;
 }
 
-/* Soft palm shadows, as if the sun came through a window behind the visitor. */
-.leaves {
-  position: fixed;
-  inset: -10%;
-  z-index: 3;
-  pointer-events: none;
-  background-size: cover;
-  background-position: center;
-  opacity: 0;
-  transition: opacity 1.2s var(--ease-b);
-  will-change: transform;
-}
-
 /* ---------------------------------------------------------------- reel */
 
 .view {
@@ -112,10 +99,11 @@
   width: max(calc(53.33vw - var(--pad) - var(--gap)), 40rem);
   height: 100%;
   display: grid;
-  align-content: center;
   grid-template-columns: minmax(0, 20.375rem) minmax(0, 1fr);
   column-gap: clamp(2rem, 6vw, 8rem);
-  padding-block-start: 2.5rem;
+  /* Centred between the site header and the scroll hint; on a short window it starts below the header instead. */
+  align-content: safe center;
+  padding-block: calc(var(--frame-row) + 2rem) calc(var(--frame-bottom) + 2.5rem);
 }
 
 .meta {
@@ -435,6 +423,22 @@
   line-height: 1;
 }
 
+/* Short windows: the intro tightens so it fits between the header and the hint. */
+@media (min-width: 62.5rem) and (max-height: 47.99rem) {
+  .meta {
+    margin-bottom: 1rem;
+  }
+
+  .title {
+    margin-bottom: 1.5rem;
+    font-size: clamp(2.5rem, 8vh, 4.5rem);
+  }
+
+  .lists {
+    gap: 1rem;
+  }
+}
+
 /* ------------------------------------------------- phone and narrow tablet */
 
 @media (max-width: 62.49rem) {
@@ -456,7 +460,7 @@
     min-height: 88svh;
     grid-template-columns: 1fr;
     row-gap: 2rem;
-    padding-block-start: 8.75rem;
+    padding-block: 8.75rem 0;
   }
 
   /* Scales with the screen so a long name never reaches the frame's edge. */

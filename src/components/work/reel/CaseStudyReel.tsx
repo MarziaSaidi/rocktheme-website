@@ -125,7 +125,6 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
   const [showLoader] = useState(() => !mountedBefore);
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const leaves = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const introRef = useRef<HTMLElement>(null);
   const hint = useRef<HTMLParagraphElement>(null);
@@ -139,7 +138,7 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
   useEffect(() => {
     mountedBefore = true;
     const el = root.current;
-    if (!el || !canvas.current || !leaves.current || !track.current || !introRef.current) return;
+    if (!el || !canvas.current || !track.current || !introRef.current) return;
     const frames = items
       .filter((i): i is ReelFrame => i.type === "frame")
       .map((f) => ({
@@ -153,7 +152,6 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
       root: el,
       track: track.current,
       canvas: canvas.current,
-      leaves: leaves.current,
       intro: introRef.current,
       hint: hint.current,
       next: nextRef.current,
@@ -188,7 +186,6 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
   return (
     <div ref={root} className={styles.reel} style={colorVars(colors)} data-case-reel="">
       <canvas ref={canvas} className={styles.gl} aria-hidden="true" />
-      <div ref={leaves} className={styles.leaves} aria-hidden="true" />
 
       <div className={styles.view}>
         <div ref={track} className={styles.track}>

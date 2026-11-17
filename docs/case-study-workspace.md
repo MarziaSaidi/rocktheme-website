@@ -8,7 +8,7 @@ The `/work/[slug]` route is a statically generated App Router page. It loads one
 
 - `buildReel` (`src/components/work/reel/reelItems.ts`) turns the record's stages into the intro, story cards and frames, in reading order. It knows no project names.
 - `CaseStudyReel` renders the page: its own header, the intro, the cards (real text, server-rendered), an empty box for every frame, and the next study's panel.
-- `createReelEngine` (`reelEngine.ts`) moves it. It runs the scroll, draws every frame with one WebGL canvas, carries the visitor to the next study, and draws the leaf shadows and the loader.
+- `createReelEngine` (`reelEngine.ts`) moves it. It runs the scroll, draws every frame with one WebGL canvas, carries the visitor to the next study and draws the loader.
 - `getCaseStudyColors` (`src/content/projects/caseStudyColors.ts`) gives each study its colours, authored or derived.
 - `project.types.ts` is the content contract. Content records cannot supply CSS, component names, or raw HTML.
 
@@ -105,10 +105,9 @@ When the next study's panel fills the screen, the header takes that study's colo
   - Videos play only while they are on screen.
 - **Cards.** Their parts rise in, staggered, as the card reaches the screen.
 - **Controls** are the site's own (`SoundToggle`, "To index"), so they move as they do everywhere else.
-- **Leaf shadows.** Soft palm shadows lie across the page and drift with the pointer.
 - **Loader.** A full page load shows a count to 100 that follows the frames actually arriving, then a diagonal wipe. Moving between studies never shows it.
 - **Sound.** Hovers and clicks use the site's sound system (`sceneAudio`), and the corner button is the site's sound switch.
-- **Reduced motion** keeps the scroll without easing, and drops the zoom, drift, bend, blur and leaf movement.
+- **Reduced motion** keeps the scroll without easing, and drops the zoom, drift, bend and blur.
 - **Without WebGL** each frame shows its composed image directly.
 
 ## Direct links
