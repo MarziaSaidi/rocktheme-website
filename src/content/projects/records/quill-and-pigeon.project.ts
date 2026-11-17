@@ -96,7 +96,7 @@ export const quillAndPigeonProject = {
     storyPlayback: "manual",
     titleSignature: "ink",
     // White screens with a plum brand: a pale lilac page, plum highlight.
-    colors: { bg: "#ece5f3", text: "#1a1020", highlight: "#602f81", plate: "#dacde8" },
+    colors: { bg: "#efd5d3", text: "#140a0b", highlight: "#621422", plate: "#e5c6c3" },
     reel: { fullStory: "inline-errors" },
     info: {
       timeline: "January to August 2025",
