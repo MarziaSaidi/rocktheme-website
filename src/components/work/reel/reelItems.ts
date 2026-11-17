@@ -68,7 +68,6 @@ export type ReelIntro = Readonly<{
   lead: readonly string[];
   lists: readonly Readonly<{ title: string; rows: readonly string[] }>[];
   link?: Readonly<{ label: string; href: string }>;
-  cta: string;
 }>;
 
 export type ReelNext = Readonly<{ title: string; href: string; colors: CaseStudyColors }>;
@@ -274,7 +273,6 @@ export function buildReel(
     facts.length ? { title: "Facts", rows: facts } : null,
   ].filter((l): l is { title: string; rows: readonly string[] } => l !== null);
 
-  const firstFrame = items.find((i): i is ReelFrame => i.type === "frame");
   return {
     intro: {
       meta: `${project.category} · ${project.year}`,
@@ -286,7 +284,6 @@ export function buildReel(
       link: info?.externalUrl
         ? { label: info.externalLabel ?? "Visit site", href: info.externalUrl }
         : undefined,
-      cta: reel?.cta ?? (firstFrame?.spec.kind === "video" ? "Watch it work" : "See the work"),
     },
     items,
   };

@@ -62,7 +62,6 @@ export const formaProject = {
     storyPlayback: "manual",
     // Sage and white screens: a pale green page, teal highlight.
     colors: { bg: "#e8f1ed", text: "#0f1c19", highlight: "#166d63", plate: "#d2e4dc" },
-    reel: { cta: "Watch the booking" },
     info: {
       timeline: "2023 and 2026",
       roleNote: "Google UX Design certificate project, revisited in 2026",

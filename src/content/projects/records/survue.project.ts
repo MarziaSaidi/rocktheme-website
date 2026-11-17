@@ -139,7 +139,7 @@ export const survueProject = {
     titleSignature: "approach",
     // Dark screens with a signal red: a dark warm page, red highlight.
     colors: { bg: "#150d0e", text: "#f4e2e3", highlight: "#ff3355", plate: "#22161a" },
-    reel: { cta: "Watch the prototype", fullStory: "final-direction" },
+    reel: { fullStory: "final-direction" },
     info: {
       timeline: "September to December 2024",
       roleNote: "I led the app design and worked on development with two engineering interns.",
