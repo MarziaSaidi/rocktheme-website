@@ -11,11 +11,6 @@ type Common = {
   hiddenLabel?: string;
   /** On a phone, the full width and twice the height: the page's one way on. */
   fill?: boolean;
-  /**
-   * The site's way in: a set width with the label centred, stepping up from
-   * desktop (240 x 40) to tablet (288 x 52) to phone (full width x 60).
-   */
-  large?: boolean;
   className?: string;
 };
 
@@ -69,18 +64,10 @@ function Content({ label, hiddenLabel }: Readonly<Pick<Common, "label" | "hidden
  * the label and arrow slide one cell along, a second arrow arriving from the
  * left as the first leaves on the right.
  */
-export function FrameButton({
-  label,
-  hiddenLabel,
-  fill,
-  large,
-  className,
-  ...rest
-}: FrameButtonProps) {
+export function FrameButton({ label, hiddenLabel, fill, className, ...rest }: FrameButtonProps) {
   const shared = {
     className: className ? `${styles.button} ${className}` : styles.button,
     "data-fill": fill ? "" : undefined,
-    "data-large": large ? "" : undefined,
   };
   const content = <Content label={label} hiddenLabel={hiddenLabel} />;
 
