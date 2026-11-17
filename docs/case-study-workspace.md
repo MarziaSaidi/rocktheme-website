@@ -29,7 +29,7 @@ caseStudy: {
     externalUrl: "https://example.com",
     externalLabel: "Visit site",
   },
-  colors: { bg: "#ece5f3", text: "#1a1020", highlight: "#602f81", plate: "#dacde8" },
+  colors: { bg: "#efd5d3", text: "#140a0b", highlight: "#621422", plate: "#e5c6c3" },
   reel: { fullStory: "inline-errors" },
   stages: [
     {
