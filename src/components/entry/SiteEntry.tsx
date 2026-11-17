@@ -166,7 +166,7 @@ function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
             <FrameButton
               className={styles.withSound}
               label="Enter with sound"
-              fill
+              large
               onClick={() => enter(true)}
               disabled={leaving || sound.unsupported}
               aria-describedby={sound.unsupported ? "entry-sound-note" : undefined}
