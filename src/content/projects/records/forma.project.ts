@@ -249,16 +249,20 @@ export const formaProject = {
                 { label: "Desktop", media: overview },
                 {
                   label: "Tablet",
-                  media: image(
-                    "studio-ipad.png",
+                  media: sized(
+                    "studio-ipad-device.png",
                     "Forma's overview on an 11-inch iPad with the next booking, check-in, calendar and regular classes.",
+                    994,
+                    1400,
                   ),
                 },
                 {
                   label: "Phone",
-                  media: image(
-                    "studio-iphone.png",
+                  media: sized(
+                    "studio-iphone-device.png",
                     "Forma's overview on an iPhone with the next booking, check-in and the monthly calendar in one column.",
+                    667,
+                    1400,
                   ),
                 },
               ],
