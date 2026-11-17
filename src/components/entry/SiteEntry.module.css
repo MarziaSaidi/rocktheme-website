@@ -86,17 +86,17 @@
 }
 
 /*
- * The way in, on the doorway's axis beneath it, over the water: one word to
- * press, and under it a switch for whether sound comes along.
+ * The two ways in, on the doorway's axis beneath it, over the water: the
+ * frame's dashed button first, the quieter mono words under it.
  */
 .choices {
   position: fixed;
   inset: auto 0 0;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 1rem;
   align-items: center;
-  padding: 0 var(--frame-margin) clamp(2.5rem, 7vh, 6rem);
+  padding: 0 var(--frame-margin) clamp(2.5rem, 9vh, 6rem);
   pointer-events: none;
   transition: opacity 260ms var(--ease-interface);
 }
@@ -106,153 +106,53 @@
   opacity: 0;
 }
 
-.enter,
-.soundSwitch {
+.withSound,
+.withoutSound {
   pointer-events: auto;
-  margin: 0;
-  color: var(--color-text-primary);
-  background: none;
-  border: 0;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 
-.enter:disabled,
-.soundSwitch:disabled {
-  cursor: default;
-}
-
-.enter:focus-visible,
-.soundSwitch:focus-visible {
-  outline: 1px solid var(--color-focus);
-  outline-offset: 4px;
-}
-
-/* Enter: the body face, large, over a hairline that brightens when pointed at. */
-.enter {
-  position: relative;
-  padding: 0.5rem 2rem 0.75rem;
-  font-family: var(--font-body);
-  font-size: 4rem;
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  transition: transform 160ms var(--ease-interface);
-}
-
-.enter::after {
-  content: "";
-  position: absolute;
-  inset-inline: 2rem;
-  inset-block-end: 0.5rem;
-  height: 1px;
-  background: currentcolor;
-  opacity: 0.35;
-  transform-origin: left;
-  transition:
-    opacity 300ms var(--ease-interface),
-    transform 600ms var(--ease-interface);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .enter:hover:not(:disabled)::after {
-    opacity: 1;
-  }
-
-  .soundSwitch:hover:not(:disabled) {
-    color: var(--color-text-primary);
-  }
-}
-
-.enter:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
-/* The switch: a full 44px row, its state in words and a dot that fills. */
-.soundSwitch {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
+/* The quieter way in: mono capitals alone, dimmed until pointed at. */
+.withoutSound {
   min-height: 2.75rem;
-  padding: 0 1rem;
+  padding: 0 0.5rem;
   font-family: var(--font-mono);
   font-size: var(--text-frame);
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--color-text-primary) 60%, transparent);
-  transition: color 200ms linear;
+  color: color-mix(in srgb, var(--color-text-primary) 50%, transparent);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: color 0.3s linear;
 }
 
-.soundDot {
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border: 1px solid currentcolor;
-  border-radius: 50%;
-  transition:
-    background-color 200ms linear,
-    border-color 200ms linear;
-}
-
-.soundDot[data-on] {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-}
-
-.soundState {
-  opacity: 0.45;
-  transition:
-    opacity 200ms linear,
-    color 200ms linear;
-}
-
-.soundState[data-active] {
-  color: var(--color-text-primary);
-  opacity: 1;
-}
-
-.soundSlash {
-  opacity: 0.35;
-}
-
-/* Tablets, and touch screens wider than a phone. */
-@media (min-width: 48rem) and (max-width: 74.99rem), (min-width: 48rem) and (pointer: coarse) {
-  .enter {
-    padding: 0.75rem 2.5rem 1rem;
-    font-size: 4.5rem;
-  }
-
-  .enter::after {
-    inset-inline: 2.5rem;
-    inset-block-end: 0.75rem;
-  }
-
-  .soundSwitch {
-    min-height: 3rem;
-    font-size: 0.75rem;
+@media (hover: hover) and (pointer: fine) {
+  .withoutSound:hover:not(:disabled) {
+    color: var(--color-text-primary);
   }
 }
 
-/* Short landscape screens (a tablet held sideways, a small laptop): smaller, lower, clear of the doorway's base. */
-@media (min-width: 48rem) and (max-height: 56rem) {
-  .choices {
-    gap: 0.25rem;
-    padding-block-end: clamp(2rem, 4vh, 6rem);
-  }
-
-  .enter {
-    padding: 0.5rem 2rem 0.75rem;
-    font-size: 3.5rem;
-  }
-
-  .enter::after {
-    inset-inline: 2rem;
-    inset-block-end: 0.5rem;
-  }
+.withoutSound:focus-visible {
+  outline: 1px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
-/* Phones: Enter spans the width in the thumb's reach, the switch under it. */
+.withoutSound:disabled {
+  cursor: default;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Phones: the way in runs the full width, as the Work page's does. */
 @media (max-width: 47.99rem) {
   .name {
     font-size: 0.75rem;
@@ -260,35 +160,17 @@
 
   .choices {
     align-items: stretch;
-    gap: 0.25rem;
-    padding-block-end: max(2.5rem, calc(env(safe-area-inset-bottom) + 1.5rem));
+    gap: 0.75rem;
+    padding-block-end: max(3rem, calc(env(safe-area-inset-bottom) + 2rem));
   }
 
-  .enter {
-    min-height: 5.5rem;
-    font-size: 3.5rem;
-  }
-
-  .enter::after {
-    inset-inline: 30%;
-    inset-block-end: 1rem;
-  }
-
-  .soundSwitch {
-    justify-content: center;
+  .withoutSound {
     min-height: 3rem;
     font-size: 0.75rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .enter,
-  .enter::after,
-  .soundState,
-  .soundDot {
-    transition: none;
-  }
-
   .gate[data-revealing] {
     transition-duration: 220ms;
   }
