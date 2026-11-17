@@ -333,8 +333,6 @@ export type CaseStudyColors = Readonly<{
 
 /** How the case-study reel presents this project. */
 export type CaseStudyReel = Readonly<{
-  /** The intro button, which takes the visitor to the first frame. */
-  cta?: string;
   /** The story whose visual fills the screen as a full-height square. */
   fullStory?: string;
 }>;

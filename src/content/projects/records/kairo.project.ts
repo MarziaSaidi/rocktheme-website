@@ -45,7 +45,6 @@ export const kairoProject = {
     storyPlayback: "manual",
     // Ice-blue screens: a pale blue page, blue highlight.
     colors: { bg: "#e8eff9", text: "#0d1424", highlight: "#2c5cb4", plate: "#d2dff1" },
-    reel: { cta: "Watch the demo" },
     info: {
       roleNote: "Independent project",
       status: "Live prototype",

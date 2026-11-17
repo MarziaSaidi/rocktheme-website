@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
-import { FrameButton } from "@/components/primitives/FrameButton";
 import type { CaseStudyColors } from "@/content/projects";
 
 import { createReelEngine, type ReelEngine } from "./reelEngine";
@@ -186,8 +185,6 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
     };
   }, [slug, items, colors, next, router]);
 
-  const firstFrame = items.find((i): i is ReelFrame => i.type === "frame");
-
   return (
     <div ref={root} className={styles.reel} style={colorVars(colors)} data-case-reel="">
       <canvas ref={canvas} className={styles.gl} aria-hidden="true" />
@@ -230,17 +227,6 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
                 </div>
               ) : null}
             </div>
-            {firstFrame ? (
-              <div className={styles.ctaRow}>
-                <FrameButton
-                  label={intro.cta}
-                  onClick={() => {
-                    const el = frameEls.current.get(firstFrame.key);
-                    if (el) engine.current?.scrollTo(el);
-                  }}
-                />
-              </div>
-            ) : null}
           </section>
 
           {items.map((item) =>

@@ -2,8 +2,8 @@
  * The case-study reel (docs/case-study-workspace.md).
  *
  * One face at weight 400 and two extremes of size: a 72px title, 13px reading
- * copy, 12px lists, 14px uppercase labels. Controls are the site's own
- * FrameButton. Each study brings its own colour field (--reel-bg, --reel-text,
+ * copy, 12px lists, 14px uppercase labels. Controls belong to the
+ * site's frame. Each study brings its own colour field (--reel-bg, --reel-text,
  * --reel-hl, --reel-plate), taken from the app's own screens. The highlight
  * leads on the meta line, chapter numbers, metrics and the next label only;
  * other labels use --reel-muted. Spacing sits on the 4px grid.
@@ -178,13 +178,6 @@
 
 .textLink {
   border-bottom: 1px solid currentColor;
-}
-
-/* The site's own button (FrameButton), in the study's text colour. */
-.ctaRow {
-  --color-text-primary: var(--reel-text);
-  grid-column: 1 / -1;
-  margin-top: 2.75rem;
 }
 
 /* An empty box: the WebGL canvas draws the work into it. */
