@@ -68,6 +68,18 @@ export function readStoredPreference(): boolean {
   }
 }
 
+/**
+ * The entrance switch's starting position: on, unless the visitor turned
+ * sound off earlier this session.
+ */
+export function readEntrySoundDefault(): boolean {
+  try {
+    return window.sessionStorage.getItem(PREFERENCE_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
 export function writeStoredPreference(enabled: boolean): void {
   try {
     window.sessionStorage.setItem(PREFERENCE_KEY, enabled ? "on" : "off");
