@@ -57,7 +57,7 @@ caseStudy: {
   - the button (`reel.cta`) brings the first frame into view.
 - **First story.** Its visual is the first frame, already peeking in from the right. The rest of its copy follows as a card.
 - **Every other story** is a card, then its frame:
-  - the card shows the stage number and label in the highlight colour, the title (38px), the paragraphs and points, and then one note each for decision, considered, trade-off, constraint, outcome and next;
+  - the card shows the stage number in the highlight colour and its label in the quiet colour, the title (38px), the paragraphs and points at 13/20, and then one note each for decision, considered, trade-off, constraint, outcome and next;
   - longer stories get wider cards (`size` s, m or l), so a card never runs off the screen.
 - **The end.** The next study's title on its own colours. Keep scrolling and a bar fills, then the visitor is carried to it.
 
@@ -86,11 +86,11 @@ A `mobile` cut of an image is used on the downward reel.
 `caseStudy.colors` sets the page, taken from the app's own screens. Light screens give a light page; dark screens give a dark one.
 
 - `bg`: the page.
-- `text`: titles and copy, at least 7:1 on `bg`.
-- `highlight`: labels, the main button's fill, the name in the header, and each frame before its image arrives. At least 4.5:1 on `bg`.
+- `text`: titles and copy, at least 7:1 on `bg`. Quiet labels (My work, Facts, Links, the card labels and notes, list dots) use `text` 64% over `bg`, which must reach 4.5:1.
+- `highlight`: the meta line, stage numbers, metrics, the next study's label, the site frame's marks, and each frame before its image arrives. At least 4.5:1 on `bg`. Keep it off other labels so it still leads.
 - `plate`: the panel the screens sit on.
 
-`validate-content` checks both contrasts. It also checks that `fullStory` names a story with a visual.
+`validate-content` checks all three contrasts. It also checks that `fullStory` names a story with a visual.
 
 A project without `colors` gets a dark page tinted toward its `accentColor`.
 

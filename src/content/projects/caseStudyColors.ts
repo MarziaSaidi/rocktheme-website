@@ -18,6 +18,12 @@ const mix = (a: Hex, b: Hex, amount: number): Hex => {
   return toHex(x.map((c, i) => c * amount + y[i]! * (1 - amount)));
 };
 
+/**
+ * The reel's quiet label colour, matching `--reel-muted` in
+ * CaseStudyReel.module.css: the text 64% over the page.
+ */
+export const mutedColor = (c: CaseStudyColors): Hex => mix(c.text, c.bg, 0.64);
+
 /** WCAG relative luminance. */
 export function luminance(hex: Hex): number {
   const [r, g, b] = channels(hex).map((c) => {

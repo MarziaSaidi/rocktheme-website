@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { contrast, getCaseStudyColors } from "../src/content/projects/caseStudyColors";
+import { contrast, getCaseStudyColors, mutedColor } from "../src/content/projects/caseStudyColors";
 import { projectRegistry } from "../src/content/projects/projectRegistry";
 import {
   BLOCK_LAYOUT,
@@ -472,6 +472,12 @@ function validateProject(project: Project, index: number): void {
   }
   if (contrast(colors.bg, colors.highlight) < 4.5) {
     addError(`${location}.caseStudy.colors.highlight`, "must be at least 4.5:1 on bg");
+  }
+  if (contrast(colors.bg, mutedColor(colors)) < 4.5) {
+    addError(
+      `${location}.caseStudy.colors.text`,
+      "quiet labels (text 64% over bg) must reach 4.5:1",
+    );
   }
   const fullStory = project.caseStudy.reel?.fullStory;
   if (
