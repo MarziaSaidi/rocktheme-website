@@ -3,12 +3,12 @@
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { FrameButton } from "@/components/primitives/FrameButton";
 import { siteContent } from "@/content/site/siteContent";
 
 import {
   getServerSoundState,
   getSoundState,
-  readEntrySoundDefault,
   setSoundState,
   subscribeSoundState,
   writeStoredPreference,
@@ -53,9 +53,6 @@ function subscribeEntry(listener: () => void): () => void {
   return () => window.removeEventListener(ENTRY_EVENT, listener);
 }
 
-/** The stored sound choice only changes through this page, so nothing to subscribe to. */
-const subscribeNever = () => () => undefined;
-
 /** How long the page takes to fade up out of the passage's black. */
 const REVEAL_MS = 1100;
 
@@ -71,12 +68,7 @@ function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
   const gate = useRef<HTMLElement>(null);
   const doorway = useRef<IntroDoorwayHandle>(null);
   const revealTimer = useRef<number | null>(null);
-  const enterRef = useRef<(withSound: boolean) => void>(() => undefined);
   const sound = useSyncExternalStore(subscribeSoundState, getSoundState, getServerSoundState);
-  // The switch under Enter: on unless the visitor turned sound off this session.
-  const storedSoundOn = useSyncExternalStore(subscribeNever, readEntrySoundDefault, () => true);
-  const [soundChoice, setSoundChoice] = useState<boolean | null>(null);
-  const soundOn = soundChoice ?? storedSoundOn;
   const storedEntry = useSyncExternalStore(subscribeEntry, hasEntered, () => false);
   const entered = storedEntry || forcedEntered;
 
@@ -129,7 +121,7 @@ function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
     );
   }, []);
 
-  /* One way in; the switch only decides whether sound comes with it. */
+  /* Both choices are the same entrance; only the sound differs. */
   const enter = (withSound: boolean) => {
     if (leaving) {
       return;
@@ -147,27 +139,6 @@ function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
     markDoorwayStanding();
     doorway.current?.enter();
   };
-
-  const withSound = soundOn && !sound.unsupported;
-
-  useEffect(() => {
-    enterRef.current = enter;
-  });
-
-  /* Return enters from anywhere on the gate, without moving focus on load. */
-  useEffect(() => {
-    if (entered) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Enter" || event.repeat) return;
-      const target = event.target as HTMLElement | null;
-      if (target && target !== document.body && target.closest("button, a, input, textarea"))
-        return;
-      event.preventDefault();
-      enterRef.current(withSound);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [entered, withSound]);
 
   return (
     <>
@@ -192,48 +163,26 @@ function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
           </p>
           <IntroDoorway ref={doorway} surface={gate} onCrossed={reveal} />
           <div className={styles.choices}>
+            <FrameButton
+              className={styles.withSound}
+              label="Enter with sound"
+              fill
+              onClick={() => enter(true)}
+              disabled={leaving || sound.unsupported}
+              aria-describedby={sound.unsupported ? "entry-sound-note" : undefined}
+            />
             <button
-              className={styles.enter}
+              className={styles.withoutSound}
               type="button"
-              onClick={() => enter(withSound)}
+              onClick={() => enter(false)}
               disabled={leaving}
-              aria-label={sound.unsupported ? "Enter" : `Enter, sound ${withSound ? "on" : "off"}`}
             >
-              Enter
+              Enter without sound
             </button>
-            {sound.unsupported ? null : (
-              <button
-                className={styles.soundSwitch}
-                type="button"
-                role="switch"
-                aria-checked={soundOn}
-                onClick={() => setSoundChoice(!soundOn)}
-                disabled={leaving}
-              >
-                <span
-                  className={styles.soundDot}
-                  data-on={soundOn ? "" : undefined}
-                  aria-hidden="true"
-                />
-                <span>Sound</span>
-                <span
-                  className={styles.soundState}
-                  data-active={soundOn ? "" : undefined}
-                  aria-hidden="true"
-                >
-                  On
-                </span>
-                <span className={styles.soundSlash} aria-hidden="true">
-                  /
-                </span>
-                <span
-                  className={styles.soundState}
-                  data-active={soundOn ? undefined : ""}
-                  aria-hidden="true"
-                >
-                  Off
-                </span>
-              </button>
+            {sound.unsupported && (
+              <span id="entry-sound-note" className={styles.visuallyHidden}>
+                Sound is not available in this browser.
+              </span>
             )}
           </div>
         </section>

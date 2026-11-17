@@ -386,9 +386,7 @@ export function createSoundEngine(): SoundEngine | null {
         new Promise((resolve) => window.setTimeout(resolve, 300)),
       ]);
       if (context.state !== "running") return false;
-      // Sound arrives gently rather than at full volume on the first click.
-      master.gain.setValueAtTime(0.0001, context.currentTime);
-      fadeMaster(MASTER_GAIN, FADE_SECONDS.in);
+      master.gain.setValueAtTime(MASTER_GAIN, context.currentTime);
       sceneAudio.start();
       unsubscribe = subscribeSoundEvents(play);
       running = true;
