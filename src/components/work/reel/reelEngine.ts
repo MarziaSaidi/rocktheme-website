@@ -34,6 +34,7 @@ export type ReelEngineOptions = Readonly<{
   frames: readonly ReelFrameNode[];
   colors: CaseStudyColors;
   nextColors?: CaseStudyColors;
+  onStageChange?: (stage: string | null) => void;
   /** The visitor pushed past the end. */
   onCarry: () => void;
   /** The page's colours should become the next study's (true) or this one's again. */
@@ -455,8 +456,14 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
   let lockUntil = 0;
   let measuredPage = vertical ? innerHeight : innerWidth;
   let anchors: { el: HTMLElement; offset: number }[] = [];
+  let chapterPositions: { stage: string; offset: number }[] = [];
+  let reportedStage: string | null | undefined;
   const offsetOf = (el: HTMLElement) => (vertical ? el.offsetTop : el.offsetLeft);
   const measure = () => {
+    chapterPositions = o.cards.map((el) => ({
+      stage: el.dataset.stage ?? "",
+      offset: offsetOf(el),
+    }));
     anchors = [o.intro, ...o.track.querySelectorAll<HTMLElement>("[data-reel-item]")].map((el) => ({
       el,
       offset: offsetOf(el),
@@ -714,6 +721,13 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       : `translate3d(${-current}px,0,0)`;
     o.intro.style.opacity = String(1 - fit(current, 0, page * 0.42, 0, 1));
     if (o.hint) o.hint.style.opacity = current > 30 ? "0" : "";
+    const activeStage =
+      chapterPositions.filter((chapter) => chapter.offset <= current + page * 0.35).at(-1)?.stage ??
+      null;
+    if (activeStage !== reportedStage) {
+      reportedStage = activeStage;
+      o.onStageChange?.(activeStage);
+    }
 
     // The next study's colours take over once its panel fills the screen.
     if (o.next) {

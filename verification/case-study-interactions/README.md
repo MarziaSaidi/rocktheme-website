@@ -20,3 +20,12 @@ Changed reel files pass ESLint and TypeScript; content validation and the produc
 - `quill-annotations-desktop.jpg`: earlier implementation preview.
 - `quill-reading-desktop.jpg`: final usability pass, story with direct evidence access and section navigation.
 - `quill-inspector-mobile.jpg`: final usability pass, phone inspector with smaller pointers and one selected explanation.
+
+## AI-app selector research and navigation-only revision — November 23, 2026
+
+Official references: Claude's model-menu help, ChatGPT's model-picker documentation and Perplexity's September 21 effort-mode announcement. Directly inspected Perplexity's published UI screenshot. Replaced only the native section select with a current-value trigger and custom contents popover; existing details and action buttons are unchanged.
+
+Verified light and dark palettes, desktop 1280 × 720 and phone 390 × 844, current selection, arrow-key navigation, Enter, heading focus, Escape focus restoration and outside dismissal. Lint for changed files, type check, content validation and production build pass.
+
+- `ai-style-contents-mobile.jpg`: final dark-theme phone menu.
+- `ai-style-contents-desktop.jpg`: final dark-theme desktop menu.
