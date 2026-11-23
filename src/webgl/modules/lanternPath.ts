@@ -616,7 +616,8 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
       out.copy(rim);
       return Math.max(0.001, (local - HOP.rest) / HOP.swell);
     }
-    const top = rim.clone().setY(rim.y + 1.5);
+    // Low enough that the whole hop, climb and arc, stays inside the resting frame.
+    const top = rim.clone().setY(rim.y + 0.8);
     if (local < HOP.rest + HOP.swell + HOP.climb) {
       // Straight up out of the lamp, slowing toward the top.
       const u = (local - HOP.rest - HOP.swell) / HOP.climb;
@@ -628,8 +629,8 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
     const next = heart(hop + 1);
     c1.copy(top)
       .lerp(next, 0.3)
-      .setY(top.y + 0.7);
-    c2.copy(next).setY(next.y + 2.3);
+      .setY(top.y + 0.35);
+    c2.copy(next).setY(next.y + 1.3);
     cubic(top, c1, c2, next, u, out);
     return FLYING;
   };
