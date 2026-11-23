@@ -1,15 +1,4 @@
-import {
-  AdditiveBlending,
-  BufferAttribute,
-  BufferGeometry,
-  Color,
-  DoubleSide,
-  Mesh,
-  MeshStandardMaterial,
-  Vector3,
-  Vector4,
-  ShaderMaterial,
-} from "three";
+import { BufferAttribute, BufferGeometry, Color, Mesh, MeshStandardMaterial, Vector3 } from "three";
 
 import { applyWaterlineContact } from "./rocks";
 
@@ -23,15 +12,16 @@ const ATLAS_STONE = { u0: 0.295, v0: 0.355, u1: 0.435, v1: 0.555 } as const;
 const ATLAS_PER_METRE = 0.2;
 
 /*
- * PROTOTYPE: a crazy-paved path of real flagstones.
+ * A crazy-paved path of real flagstones in the doorway's own stone.
  *
  * The path is cut into irregular stones the way a mason lays crazy paving:
  * random cells (a Voronoi split of the path's strip), each pulled in from its
  * neighbours to leave a gap, its corners knocked off and its edges chipped.
- * Every stone has a slightly domed, uneven top, a worn bevel and real
- * thickness, a tone of its own (blue-greys, a few warmer), and is matte with
- * only a damp sheen. Grain, pitting and lichen come from world-position noise,
- * so no two stones share a patch.
+ * Every stone has a nearly flat, uneven top, a worn bevel and real thickness,
+ * and is painted with its own turned crop of the doorway's texture, a shade
+ * lighter or darker than its neighbours. Moss creeps in from the joints, and
+ * the border stones tip into the lake so the water takes their outer edges.
+ * The caller lights the joints with the doorway's crack light.
  *
  * All the stones are one mesh. Each vertex knows its stone's place along the
  * path, so the paving can rise out of the lake stone by stone in the vertex
@@ -59,12 +49,6 @@ export type Flagstones = Readonly<{
   mesh: Mesh;
   /** How far along the path the paving has risen, metres. */
   setFront: (front: number) => void;
-  /**
-   * Violet light in the joints, as in the doorway's cracks: strong near each
-   * point (w = strength 0 to 1), softer further out. `ahead` follows the
-   * camera along the path; `pointer` is where the mouse falls on it.
-   */
-  setGlow: (ahead: Vector3 | null, aheadStrength: number, pointer: Vector3 | null, pointerStrength: number) => void;
   dispose: () => void;
 }>;
 
@@ -88,42 +72,9 @@ function clip(polygon: P[], on: P, n: P): P[] {
   return out;
 }
 
-/*
- * The doorway's crack light (crackEnergy.ts): deep, core and hot violet, a
- * gaussian round the point with a wider soft skirt, a soft ceiling so a joint
- * stays violet and never burns to white.
- */
-const JOINT_GLOW = /* glsl */ `
-uniform vec4 uGlowAhead;
-uniform vec4 uGlowPointer;
-uniform vec3 uDeep;
-uniform vec3 uCore;
-uniform vec3 uHot;
-float jointNear(vec3 p, vec4 point, float radius) {
-  float d = distance(p.xz, point.xz);
-  return (exp(-pow(d / radius, 2.0)) + exp(-pow(d / (radius * 2.0), 2.0)) * 0.22) * point.w;
-}
-vec3 jointLight(vec3 p, out float light) {
-  float energy = max(jointNear(p, uGlowAhead, 1.1), jointNear(p, uGlowPointer, 0.7));
-  vec3 violet = mix(uDeep, uCore, smoothstep(0.0, 0.45, energy));
-  violet = mix(violet, uHot, smoothstep(0.7, 1.2, energy));
-  light = 1.15 * (1.0 - exp(-1.6 * energy));
-  return violet;
-}
-`;
-const glowUniforms = {
-  uGlowAhead: { value: new Vector4(0, -100, 0, 0) },
-  uGlowPointer: { value: new Vector4(0, -100, 0, 0) },
-  uDeep: { value: new Color(0x8b5cf6) },
-  uCore: { value: new Color(0xa970ff) },
-  uHot: { value: new Color(0xb78cff) },
-};
-
 const STONE_VERTEX_HEAD = /* glsl */ `
 attribute vec2 aStone;
 attribute float aEdge;
-attribute float aWall;
-varying float vWall;
 uniform float uFront;
 varying vec3 vStoneWorld;
 varying float vStoneSeed;
@@ -163,7 +114,7 @@ export function createFlagstones(options: FlagstonesOptions): Flagstones {
   // ---- seeds: a jittered grid, about three stones across
   // Thrown, not gridded: uneven rows of two to four, big and small mixed.
   const seeds: P[] = [];
-  for (let s = 0.1; s < length - 0.2; ) {
+  for (let s = 0.1; s < length - 0.2;) {
     const along = 0.3 + rng() * 0.32;
     const rows = 2 + Math.floor(rng() * 2.6);
     for (let r = 0; r < rows; r++) {
@@ -184,7 +135,6 @@ export function createFlagstones(options: FlagstonesOptions): Flagstones {
   const stoneAttr: number[] = [];
   const uvs: number[] = [];
   const edges: number[] = [];
-  const walls: number[] = [];
   const index: number[] = [];
   const tone = new Color();
   const shade = new Color();
@@ -225,9 +175,15 @@ export function createFlagstones(options: FlagstonesOptions): Flagstones {
       const lp = Math.hypot(prev.s - p.s, prev.a - p.a);
       const ln = Math.hypot(next.s - p.s, next.a - p.a);
       const cut = Math.min(0.045 + rng() * 0.03, lp * 0.3, ln * 0.3);
-      chamfered.push({ s: p.s + ((prev.s - p.s) / lp) * cut, a: p.a + ((prev.a - p.a) / lp) * cut });
+      chamfered.push({
+        s: p.s + ((prev.s - p.s) / lp) * cut,
+        a: p.a + ((prev.a - p.a) / lp) * cut,
+      });
       // Midway along the edge to the next corner, a small chip.
-      chamfered.push({ s: p.s + ((next.s - p.s) / ln) * cut, a: p.a + ((next.a - p.a) / ln) * cut });
+      chamfered.push({
+        s: p.s + ((next.s - p.s) / ln) * cut,
+        a: p.a + ((next.a - p.a) / ln) * cut,
+      });
       if (ln > 0.18) {
         const t = 0.35 + rng() * 0.3;
         const inward = (rng() - 0.3) * 0.018;
@@ -257,7 +213,8 @@ export function createFlagstones(options: FlagstonesOptions): Flagstones {
     const painted = Boolean(options.stone?.map);
     const pick = rng();
     if (pick < 0.7) tone.setHSL(0.62 + rng() * 0.1, 0.03 + rng() * 0.05, 0.11 + rng() * 0.09);
-    else if (pick < 0.86) tone.setHSL(0.22 + rng() * 0.12, 0.03 + rng() * 0.04, 0.12 + rng() * 0.06);
+    else if (pick < 0.86)
+      tone.setHSL(0.22 + rng() * 0.12, 0.03 + rng() * 0.04, 0.12 + rng() * 0.06);
     else tone.setHSL(0.06 + rng() * 0.05, 0.05 + rng() * 0.05, 0.13 + rng() * 0.07);
     if (painted) {
       // Down to the doorway's charcoal: its tops face the sky and catch more light.
@@ -266,7 +223,10 @@ export function createFlagstones(options: FlagstonesOptions): Flagstones {
     }
 
     // This stone's crop of the atlas: as large as fits, somewhere in the block, turned.
-    const reach = chamfered.reduce((r, p) => Math.max(r, Math.hypot(p.s - centre.s, p.a - centre.a)), 0.05);
+    const reach = chamfered.reduce(
+      (r, p) => Math.max(r, Math.hypot(p.s - centre.s, p.a - centre.a)),
+      0.05,
+    );
     const spanU = ATLAS_STONE.u1 - ATLAS_STONE.u0;
     const spanV = ATLAS_STONE.v1 - ATLAS_STONE.v0;
     const k = Math.min(ATLAS_PER_METRE, (Math.min(spanU, spanV) * 0.46) / reach);
@@ -303,21 +263,27 @@ export function createFlagstones(options: FlagstonesOptions): Flagstones {
     };
     const height = (p: P, ring: number) =>
       top -
-      border(p) + (p.s - centre.s) * tiltS + (p.a - centre.a) * tiltA + dome * (1 - ring * ring) - (ring >= 1 ? BEVEL * 0.6 : 0);
+      border(p) +
+      (p.s - centre.s) * tiltS +
+      (p.a - centre.a) * tiltA +
+      dome * (1 - ring * ring) -
+      (ring >= 1 ? BEVEL * 0.6 : 0);
 
     const base = positions.length / 3;
-    const push = (xyz: number[], c: Color, p: P, edge: number, wall = 0) => {
+    const push = (xyz: number[], c: Color, p: P, edge: number) => {
       positions.push(xyz[0]!, xyz[1]!, xyz[2]!);
       colours.push(c.r, c.g, c.b);
       stoneAttr.push(centre.s, seedValue);
       const uv = uvOf(p);
       uvs.push(uv[0]!, uv[1]!);
       edges.push(edge);
-      walls.push(wall);
     };
     const count = chamfered.length;
     // Rings: centre (0), mid (0.55), bevel start (0.88), edge (1, dropped), bottom.
-    const ringAt = (p: P, k: number): P => ({ s: centre.s + (p.s - centre.s) * k, a: centre.a + (p.a - centre.a) * k });
+    const ringAt = (p: P, k: number): P => ({
+      s: centre.s + (p.s - centre.s) * k,
+      a: centre.a + (p.a - centre.a) * k,
+    });
     push(world(centre, height(centre, 0)), tone, centre, 0);
     const rings = [0.55, 0.95, 1];
     rings.forEach((k, r) => {
@@ -325,18 +291,28 @@ export function createFlagstones(options: FlagstonesOptions): Flagstones {
         const q = ringAt(p, k);
         // Worn edges are a little darker; the centre a touch lighter.
         shade.copy(tone).multiplyScalar(r === 2 ? 0.78 : r === 1 ? 0.95 : 1.04);
-        push(world(q, height(q, k) + (r === 0 ? (rng() - 0.5) * 0.008 : 0)), shade, q, r === 0 ? 0 : r === 1 ? 0.55 : 1);
+        push(
+          world(q, height(q, k) + (r === 0 ? (rng() - 0.5) * 0.008 : 0)),
+          shade,
+          q,
+          r === 0 ? 0 : r === 1 ? 0.55 : 1,
+        );
       });
     });
     // The side, down into the water: its own top edge, so the arris is sharp.
     chamfered.forEach((p) => {
       shade.copy(tone).multiplyScalar(0.55);
-      push(world(p, height(p, 1)), shade, p, 0.45, 1);
+      push(world(p, height(p, 1)), shade, p, 0.45);
     });
     chamfered.forEach((p) => {
       shade.copy(tone).multiplyScalar(0.35);
       // The side takes the stone's own grain, drawn down from its edge.
-      push(world(p, top - THICK), shade, { s: p.s + (p.s - centre.s) * 0.25, a: p.a + (p.a - centre.a) * 0.25 }, 0.2, 0);
+      push(
+        world(p, top - THICK),
+        shade,
+        { s: p.s + (p.s - centre.s) * 0.25, a: p.a + (p.a - centre.a) * 0.25 },
+        0.2,
+      );
     });
     const ring = (r: number, i: number) => base + 1 + r * count + (i % count);
     // Centre fan.
@@ -359,7 +335,6 @@ export function createFlagstones(options: FlagstonesOptions): Flagstones {
   geometry.setAttribute("aStone", new BufferAttribute(new Float32Array(stoneAttr), 2));
   geometry.setAttribute("uv", new BufferAttribute(new Float32Array(uvs), 2));
   geometry.setAttribute("aEdge", new BufferAttribute(new Float32Array(edges), 1));
-  geometry.setAttribute("aWall", new BufferAttribute(new Float32Array(walls), 1));
   geometry.setIndex(index);
   geometry.computeVertexNormals();
   // The triangles were wound in (s, a); make sure the tops face up.
@@ -408,13 +383,12 @@ export function createFlagstones(options: FlagstonesOptions): Flagstones {
         transformed.y -= (1.0 - rise) * 0.6;
         vStoneWorld = transformed;
         vStoneSeed = aStone.y;
-        vEdge = aEdge;
-        vWall = aWall;`,
+        vEdge = aEdge;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
-        `#include <common>\nvarying vec3 vStoneWorld;\nvarying float vStoneSeed;\nvarying float vEdge;\nvarying float vWall;\nuniform float uPainted;\n${NOISE}`,
+        `#include <common>\nvarying vec3 vStoneWorld;\nvarying float vStoneSeed;\nvarying float vEdge;\nuniform float uPainted;\n${NOISE}`,
       )
       .replace(
         "#include <color_fragment>",
@@ -459,82 +433,14 @@ export function createFlagstones(options: FlagstonesOptions): Flagstones {
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
 
-  // The bed the stones lie in: it shows only through the joints, glowing.
-  const bedPositions: number[] = [];
-  const bedAlong: number[] = [];
-  const bedIndex: number[] = [];
-  const bedHalf = DRY * 0.98;
-  for (let s = START, k = 0; s <= END; s += 0.2, k++) {
-    const { centre, across } = frameAt(s);
-    // Just under the stones' worn edges, so it shows through every joint.
-    const y = topAt(s) - 0.028;
-    for (const side of [-1, 1]) {
-      const p = centre.clone().addScaledVector(across, side * bedHalf);
-      bedPositions.push(p.x, y, p.z);
-      bedAlong.push(s);
-    }
-    if (k > 0) {
-      const a = (k - 1) * 2;
-      bedIndex.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
-  }
-  const bedGeometry = new BufferGeometry();
-  bedGeometry.setAttribute("position", new BufferAttribute(new Float32Array(bedPositions), 3));
-  bedGeometry.setAttribute("aAlong", new BufferAttribute(new Float32Array(bedAlong), 1));
-  bedGeometry.setIndex(bedIndex);
-  const bedMaterial = new ShaderMaterial({
-    uniforms: { uFront: front, ...glowUniforms },
-    vertexShader: /* glsl */ `
-      attribute float aAlong;
-      uniform float uFront;
-      varying vec3 vBed;
-      void main() {
-        vec3 p = position;
-        float riseU = clamp((uFront - aAlong) / 1.1, 0.0, 1.0);
-        p.y -= (1.0 - (1.0 - pow(1.0 - riseU, 3.0))) * 0.6;
-        vBed = p;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-      }`,
-    fragmentShader: /* glsl */ `
-      precision highp float;
-      varying vec3 vBed;
-      ${JOINT_GLOW}
-      void main() {
-        if (vBed.y < 0.0) discard;
-        float light;
-        vec3 violet = jointLight(vBed, light);
-        if (light < 0.004) discard;
-        gl_FragColor = vec4(violet * light * 3.0, 0.0);
-        #include <colorspace_fragment>
-      }`,
-    transparent: true,
-    depthWrite: false,
-    blending: AdditiveBlending,
-    side: DoubleSide,
-  });
-  const bed = new Mesh(bedGeometry, bedMaterial);
-  bed.frustumCulled = false;
-  bed.renderOrder = 1;
-  // Not drawn: the doorway's own crack light (applied by the caller) lights the joints.
-  bed.visible = false;
-  mesh.add(bed);
-
   return {
     mesh,
     setFront: (value) => {
       front.value = value;
     },
-    setGlow: (ahead, aheadStrength, pointer, pointerStrength) => {
-      if (ahead) glowUniforms.uGlowAhead.value.set(ahead.x, ahead.y, ahead.z, aheadStrength);
-      else glowUniforms.uGlowAhead.value.w = 0;
-      if (pointer) glowUniforms.uGlowPointer.value.set(pointer.x, pointer.y, pointer.z, pointerStrength);
-      else glowUniforms.uGlowPointer.value.w = 0;
-    },
     dispose: () => {
       geometry.dispose();
       material.dispose();
-      bedGeometry.dispose();
-      bedMaterial.dispose();
     },
   };
 }
