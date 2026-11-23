@@ -1,6 +1,7 @@
 import type { CaseStudyColors } from "@/content/projects";
 
 import type { FrameSpec, Shot } from "./reelItems";
+import { advanceBoundary, type BoundaryProgress, type ReelDirection } from "./reelBoundary";
 
 /**
  * The case-study reel's motion.
@@ -9,8 +10,8 @@ import type { FrameSpec, Shot } from "./reelItems";
  * horizontal strip (vertical below 1000px). Every frame is an empty box in the
  * DOM, and one WebGL canvas draws the work into those boxes: each frame zooms
  * in as it arrives, drifts inside its frame, and bends and blurs with the
- * speed of the scroll. Pushing past the end carries the visitor on to the
- * next study.
+ * speed of the scroll. Continuing past either edge carries the visitor to
+ * the adjacent study.
  */
 
 export type ReelFrameNode = Readonly<{
@@ -28,6 +29,8 @@ export type ReelEngineOptions = Readonly<{
   hint: HTMLElement | null;
   next: HTMLElement | null;
   nextBar: HTMLElement | null;
+  previous: HTMLElement | null;
+  previousBar: HTMLElement | null;
   loader: HTMLElement | null;
   count: HTMLElement | null;
   cards: readonly HTMLElement[];
@@ -35,10 +38,10 @@ export type ReelEngineOptions = Readonly<{
   colors: CaseStudyColors;
   nextColors?: CaseStudyColors;
   onStageChange?: (stage: string | null) => void;
-  /** The visitor pushed past the end. */
-  onCarry: () => void;
-  /** The page's colours should become the next study's (true) or this one's again. */
-  onNextInView: (inView: boolean) => void;
+  /** The visitor deliberately continued past an edge. */
+  onCarry: (direction: ReelDirection) => void;
+  /** Match the visible boundary panel, or restore this study's colours. */
+  onBoundaryInView: (direction: ReelDirection | null) => void;
 }>;
 
 export type ReelEngine = Readonly<{
@@ -451,6 +454,7 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
   let target = 0;
   let current = 0;
   let max = 0;
+  let min = 0;
   let lastPush = 0;
   let pushDir = 0;
   let lockUntil = 0;
@@ -460,11 +464,16 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
   let reportedStage: string | null | undefined;
   const offsetOf = (el: HTMLElement) => (vertical ? el.offsetTop : el.offsetLeft);
   const measure = () => {
+    min = o.previous ? offsetOf(o.previous) : 0;
     chapterPositions = o.cards.map((el) => ({
       stage: el.dataset.stage ?? "",
       offset: offsetOf(el),
     }));
-    anchors = [o.intro, ...o.track.querySelectorAll<HTMLElement>("[data-reel-item]")].map((el) => ({
+    anchors = [
+      ...(o.previous ? [o.previous] : []),
+      o.intro,
+      ...o.track.querySelectorAll<HTMLElement>("[data-reel-item]"),
+    ].map((el) => ({
       el,
       offset: offsetOf(el),
     }));
@@ -474,16 +483,16 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
           0,
           vertical ? o.track.scrollHeight - innerHeight : o.track.scrollWidth - innerWidth,
         );
-    target = clamp(target, 0, max);
+    target = clamp(target, min, max);
   };
   const add = (d: number) => {
     if (performance.now() < lockUntil) return;
-    target = clamp(target + d, 0, max);
+    target = clamp(target + d, min, max);
     lastPush = performance.now();
     pushDir = Math.sign(d);
   };
   const to = (v: number) => {
-    target = clamp(v, 0, max);
+    target = clamp(v, min, max);
   };
 
   on(
@@ -507,7 +516,8 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
     if (
       document.querySelector("[data-reel-dialog][open]") ||
       e.pointerType === "mouse" ||
-      (e.target as Element).closest("a,button,[data-reel-menu]")
+      ((e.target as Element).closest("a,button,[data-reel-menu]") &&
+        !(e.target as Element).closest("[data-reel-previous],[data-reel-next]"))
     )
       return;
     drag = { p: vertical ? e.clientY : e.clientX, t: performance.now(), v: 0 };
@@ -548,6 +558,11 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       (e.target as Element).closest("a,button,input,textarea,select,[data-reel-menu]")
     )
       return;
+    if (e.key === "Home" && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault();
+      to(0);
+      return;
+    }
     const page = vertical ? innerHeight : innerWidth;
     const step: Record<string, number> = {
       ArrowRight: 120,
@@ -557,7 +572,6 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       PageDown: page * 0.8,
       PageUp: -page * 0.8,
       " ": page * 0.8,
-      Home: -1e9,
       End: 1e9,
     };
     const m = step[e.key];
@@ -592,7 +606,7 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
     glh?.gl.viewport(0, 0, o.canvas.width, o.canvas.height);
     measure();
     if (anchor) {
-      target = current = clamp(offsetOf(anchor) - (vertical ? 120 : innerWidth * 0.12), 0, max);
+      target = current = clamp(offsetOf(anchor) - (vertical ? 120 : innerWidth * 0.12), min, max);
     }
     measuredPage = vertical ? innerHeight : innerWidth;
     // A frame composed for the other orientation is composed again.
@@ -691,15 +705,25 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
   resize();
   if (linked) {
     target = current = clamp(offsetOf(linked) - (vertical ? 120 : innerWidth * 0.12), 0, max);
+  } else if (hash === "reel-end") {
+    const ending = o.track.querySelectorAll<HTMLElement>("[data-reel-item]:not([data-reel-next])");
+    const lastContent = ending[ending.length - 1];
+    if (lastContent)
+      target = current = clamp(
+        offsetOf(lastContent) -
+          (vertical ? 120 : Math.max(0, (innerWidth - lastContent.offsetWidth) / 2)),
+        0,
+        max,
+      );
   }
 
   /* frame loop */
   let speed = 0;
   let prev = current;
   let last = performance.now();
-  let overscroll = 0;
+  let boundaryProgress: BoundaryProgress = { direction: null, progress: 0 };
   let carried = false;
-  let nextInView = false;
+  let boundaryInView: ReelDirection | null = null;
   const hl = hexRgb(o.colors.highlight);
 
   const frame = (now: number) => {
@@ -719,8 +743,8 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
     o.track.style.transform = vertical
       ? `translate3d(0,${-current}px,0)`
       : `translate3d(${-current}px,0,0)`;
-    o.intro.style.opacity = String(1 - fit(current, 0, page * 0.42, 0, 1));
-    if (o.hint) o.hint.style.opacity = current > 30 ? "0" : "";
+    o.intro.style.opacity = String(1 - fit(Math.abs(current), 0, page * 0.42, 0, 1));
+    if (o.hint) o.hint.style.opacity = Math.abs(current) > 30 ? "0" : "";
     const activeStage =
       chapterPositions.filter((chapter) => chapter.offset <= current + page * 0.35).at(-1)?.stage ??
       null;
@@ -729,24 +753,30 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       o.onStageChange?.(activeStage);
     }
 
-    // The next study's colours take over once its panel fills the screen.
-    if (o.next) {
-      const inView = current > max - page * 0.5;
-      if (inView !== nextInView) {
-        nextInView = inView;
-        o.onNextInView(inView);
-      }
-      const push = performance.now() - lastPush < 140 ? pushDir : 0;
-      if (target >= max - 1 && push > 0) overscroll += dt * 3;
-      else if (push < 0) overscroll -= dt * 5;
-      else overscroll -= dt * 0.2;
-      overscroll = clamp(overscroll, 0, 1);
-      if (o.nextBar) o.nextBar.style.transform = `scaleX(${overscroll})`;
-      if (overscroll >= 1 && !carried) {
-        carried = true;
-        lockUntil = performance.now() + 1200;
-        o.onCarry();
-      }
+    const inView =
+      o.previous && current < min + page * 0.5
+        ? "previous"
+        : o.next && current > max - page * 0.5
+          ? "next"
+          : null;
+    if (inView !== boundaryInView) {
+      boundaryInView = inView;
+      o.onBoundaryInView(inView);
+    }
+    boundaryProgress = advanceBoundary(boundaryProgress, {
+      atPrevious: Boolean(o.previous) && target <= min + 1 && current <= min + page * 0.12,
+      atNext: Boolean(o.next) && target >= max - 1 && current >= max - page * 0.12,
+      push: performance.now() - lastPush < 140 ? pushDir : 0,
+      dt,
+    });
+    if (o.nextBar)
+      o.nextBar.style.transform = `scaleX(${boundaryProgress.direction === "next" ? boundaryProgress.progress : 0})`;
+    if (o.previousBar)
+      o.previousBar.style.transform = `scaleX(${boundaryProgress.direction === "previous" ? boundaryProgress.progress : 0})`;
+    if (boundaryProgress.progress >= 1 && boundaryProgress.direction && !carried) {
+      carried = true;
+      lockUntil = performance.now() + 1200;
+      o.onCarry(boundaryProgress.direction);
     }
 
     // Story cards rise in as they reach the screen.

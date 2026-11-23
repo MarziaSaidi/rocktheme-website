@@ -23,7 +23,7 @@
     "prepare:rift": "node scripts/prepare-rift.mjs",
     "prepare:aerial": "node scripts/aerial-terrain.mjs",
     "prepare:cabin": "node scripts/prepare-cabin-assets.mjs",
-    "validate:scroll": "node --import tsx --test scripts/check-project-stepper.ts scripts/check-scroll-catch.ts"
+    "validate:scroll": "node --import tsx --test scripts/check-project-stepper.ts scripts/check-scroll-catch.ts scripts/check-reel-navigation.ts"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
