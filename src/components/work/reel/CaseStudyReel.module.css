@@ -191,9 +191,15 @@
 /* A story between frames: its label, one line, and the reasoning. */
 .card {
   flex: none;
+  opacity: var(--reel-text-opacity, 1);
   width: 25rem;
   padding: 0 1.25rem;
   scroll-margin: 0;
+}
+
+/* Keyboard navigation keeps the currently focused explanation readable. */
+.card:focus-within {
+  opacity: 1;
 }
 
 .card[data-size="m"] {
@@ -286,10 +292,35 @@
   line-height: 1.125rem;
 }
 
+.intro > *,
 .card > * {
   transition:
     opacity 0.9s var(--ease-b),
     transform 0.9s var(--ease-b);
+}
+
+:global(html[data-reel]) .intro:not([data-in]) > * {
+  opacity: 0;
+  transform: translateY(1.5rem);
+}
+
+.intro > :nth-child(2) {
+  transition-delay: 0.08s;
+}
+
+.intro > :nth-child(3) {
+  transition-delay: 0.16s;
+}
+
+.intro > :nth-child(4) {
+  transition-delay: 0.24s;
+}
+
+/* A visitor can navigate immediately, before the entrance has finished. */
+:global(html[data-reel]) .intro:focus-within > * {
+  opacity: 1;
+  transform: none;
+  transition: none;
 }
 
 :global(html[data-reel]) .card:not([data-in]) > * {
@@ -521,8 +552,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .intro > *,
   .card > * {
     transition: none;
+  }
+
+  :global(html[data-reel]) .intro:not([data-in]) > *,
+  :global(html[data-reel]) .card:not([data-in]) > * {
+    opacity: 1;
+    transform: none;
   }
 
   .loader[data-done] {

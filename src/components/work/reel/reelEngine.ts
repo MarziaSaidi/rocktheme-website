@@ -668,6 +668,10 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
   };
 
   /* loader: counts what has actually arrived, then opens with a wipe */
+  // Entrances must start after the loading cover begins to reveal the page,
+  // rather than finishing underneath it. Client-side project changes have
+  // no cover, but still get a fresh entrance on every mount.
+  let textReadyAt = o.loader ? Infinity : performance.now() + 80;
   let loaded = 0;
   const jobs = frames.map((f) =>
     load(f).finally(() => {
@@ -687,6 +691,7 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       if (shown > 99.4 || reduce) {
         o.count!.textContent = "100";
         o.loader!.dataset.done = "";
+        textReadyAt = performance.now() + (reduce ? 0 : 400);
         return;
       }
       requestAnimationFrame(count);
@@ -744,7 +749,15 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
     o.track.style.transform = vertical
       ? `translate3d(0,${-current}px,0)`
       : `translate3d(${-current}px,0,0)`;
-    o.intro.style.opacity = String(1 - fit(Math.abs(current), 0, page * 0.42, 0, 1));
+    // The reference's text becomes quieter during a scroll, then returns
+    // as its momentum settles. Use the existing smoothed velocity so the
+    // response works in either direction and never needs another timer.
+    const textOpacity = reduce ? 1 : 1 - Math.min(vertical ? 0.3 : 0.72, speed * 24);
+    o.root.style.setProperty("--reel-text-opacity", String(textOpacity));
+    const introFocused = o.intro.contains(document.activeElement);
+    o.intro.style.opacity = String(
+      reduce || introFocused ? 1 : (1 - fit(Math.abs(current), 0, page * 0.42, 0, 1)) * textOpacity,
+    );
     if (o.hint) o.hint.style.opacity = Math.abs(current) > 30 ? "0" : "";
     const activeStage =
       chapterPositions.filter((chapter) => chapter.offset <= current + page * 0.35).at(-1)?.stage ??
@@ -780,11 +793,14 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       o.onCarry(boundaryProgress.direction);
     }
 
-    // Story cards rise in as they reach the screen.
-    for (const card of o.cards) {
-      if (card.dataset.in !== undefined) continue;
-      const r = card.getBoundingClientRect();
-      if ((vertical ? r.top : r.left) < page * 0.86) card.dataset.in = "";
+    // Reveal the opening hierarchy on arrival, and story cards as they enter.
+    if (reduce || now >= textReadyAt) {
+      o.intro.dataset.in = "";
+      for (const card of o.cards) {
+        if (card.dataset.in !== undefined) continue;
+        const r = card.getBoundingClientRect();
+        if ((vertical ? r.top : r.left) < page * 0.86) card.dataset.in = "";
+      }
     }
 
     const gl = glh?.gl;
@@ -849,6 +865,10 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
         if (f.tex && glh) glh.gl.deleteTexture(f.tex);
       }
       glh?.release();
+      o.root.style.removeProperty("--reel-text-opacity");
+      o.intro.style.removeProperty("opacity");
+      delete o.intro.dataset.in;
+      for (const card of o.cards) delete card.dataset.in;
       delete html.dataset.reel;
     },
   };
