@@ -111,3 +111,17 @@ Considered a styled select, a full persistent chapter rail, and a compact curren
 ### Final verification
 
 Verified the picker on Quill's light palette and Survue's dark palette, at a short 433 × 573 window, desktop 1280 × 720 and phone 390 × 844. Checked selected-row styling, current-section updates during navigation, ArrowDown then Enter selecting a new section, heading focus, Escape returning focus to the trigger, and outside-click dismissal. Increased icon/check and focus-outline contrast during the dark-theme critique. The default select and its placeholder are gone. The details renderer, existing action buttons and project records have no diff from the committed version. Changed-file ESLint, TypeScript, content validation and production build pass; assistive-technology speech and real touch hardware remain untested.
+
+## Bidirectional case-study navigation — 2026-11-23
+
+Functional motion repair requested after the user found that scrolling advanced to the next study but could not return to the previous one. Source evidence: the route supplied only `next`, the scroll engine clamped positions at zero, and carry/color transitions existed only at the forward edge. This pass preserves the current design and repairs the missing reverse behavior; it does not introduce new visual direction or new agency claims.
+
+Five weaknesses and fixes for the case-study journey:
+
+1. No previous destination was supplied: derive predecessors from authored links, favoring the featured sequence, and remember the actual source of forward client-side visits.
+2. Backward input stopped at zero: allow a negative viewport containing the matching Previous case study panel without shifting existing content.
+3. Only the forward edge had transition feedback: share direction-aware carry progress, reverse the previous progress bar and carry the adjacent study's colors through navigation.
+4. Reopening the previous introduction would break backward reading: resolve #reel-end to that study's final content item, before its Next panel.
+5. Edge state could carry between gestures or directions: cancel when moving away, decay an isolated pulse and require continued input once the boundary panel is substantially in view. Keep Home at the current introduction and let touch drags reach either boundary link.
+
+Verification: browser-tested Survue → Quill & Pigeon via reverse wheel input, confirmed the Quill outcome in view with #reel-end and its original color, then verified forward scrolling returned to Survue. Repeated reverse navigation in the 390 × 844 vertical layout. Six new regression tests plus ten existing scroll tests pass, as do TypeScript, content validation, changed-file ESLint and the production build. Real touch hardware and screen-reader speech were not tested. No details, project content, dropdown design or existing button styles changed.

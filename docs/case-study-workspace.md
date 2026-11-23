@@ -133,3 +133,11 @@ The screen inspector has a selected annotation, Previous/Next controls, a positi
 ### Current section picker
 
 `CaseStudyContents` replaces the native Jump to select. It shows the current section and position and opens a palette-matched contents popover. The engine reports stage changes through `onStageChange`; the popover marks the active link, supports arrows/Home/End, and uses native Escape/outside dismissal. Selecting a section keeps the existing deep-link and heading-focus behavior. This navigation-only revision does not modify story action buttons or StudyExplorer.
+
+### Previous-project scroll transition
+
+A Previous case study panel sits one viewport before the opening, outside the normal layout flow. The engine permits negative scroll positions down to this panel and uses the same deliberate edge-hold logic for both directions. Changing direction or leaving an edge cancels its carry progress. Home still returns to the current project's opening.
+
+The registry's `getPreviousProject` inverts authored next links, favoring featured studies when old placeholder routes share the same destination. Client-side forward visits remember their actual source, so returning from a branch uses the project just visited. Both neighbors are prefetched. The reverse destination uses `#reel-end`, which the engine resolves to the last content item before the Next panel; a reverse arrival therefore continues naturally into the previous story rather than reopening its introduction.
+
+`reelBoundary.ts` owns symmetric edge progress. `scripts/check-reel-navigation.ts`, included in `validate:scroll`, covers featured-sequence reciprocity, wraparound, placeholder-branch defaults, both edge directions, cancellation, isolated pulses and direction changes. Details, dropdown navigation and existing action-button styles are unchanged.

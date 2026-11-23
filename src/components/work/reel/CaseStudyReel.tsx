@@ -15,6 +15,8 @@ import { CaseStudyContents } from "./CaseStudyContents";
 
 /** The counting loader opens a hard load only; moving between studies never shows it. */
 let mountedBefore = false;
+// Remember actual forward visits as well as the registry's default order.
+const previousVisits = new Map<string, ReelNext>();
 
 const colorVars = (c: CaseStudyColors) =>
   ({
@@ -155,10 +157,19 @@ export type CaseStudyReelProps = Readonly<{
   items: readonly ReelItem[];
   colors: CaseStudyColors;
   next?: ReelNext;
+  previous?: ReelNext;
 }>;
 
-export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyReelProps) {
+export function CaseStudyReel({
+  slug,
+  intro,
+  items,
+  colors,
+  next,
+  previous: defaultPrevious,
+}: CaseStudyReelProps) {
   const router = useRouter();
+  const [previous] = useState(() => previousVisits.get(`/work/${slug}`) ?? defaultPrevious);
   const [showLoader] = useState(() => !mountedBefore);
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -167,6 +178,8 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
   const hint = useRef<HTMLParagraphElement>(null);
   const nextRef = useRef<HTMLAnchorElement>(null);
   const nextBar = useRef<HTMLSpanElement>(null);
+  const previousRef = useRef<HTMLAnchorElement>(null);
+  const previousBar = useRef<HTMLSpanElement>(null);
   const loader = useRef<HTMLDivElement>(null);
   const count = useRef<HTMLSpanElement>(null);
   const frameEls = useRef(new Map<string, HTMLDivElement>());
@@ -195,6 +208,8 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
       hint: hint.current,
       next: nextRef.current,
       nextBar: nextBar.current,
+      previous: previousRef.current,
+      previousBar: previousBar.current,
       loader: loader.current,
       count: count.current,
       cards: [...el.querySelectorAll<HTMLElement>("[data-reel-card]")],
@@ -202,26 +217,33 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
       colors,
       nextColors: next?.colors,
       onStageChange: setCurrentStage,
-      onNextInView: (inView) => {
-        applyColors([el, document.documentElement], inView && next ? next.colors : colors);
+      onBoundaryInView: (boundary) => {
+        const adjacent =
+          boundary === "next" ? next : boundary === "previous" ? previous : undefined;
+        applyColors([el, document.documentElement], adjacent?.colors ?? colors);
       },
-      onCarry: () => {
-        if (!next) return;
-        // The next study's colours stay on the root across the route change, so nothing flashes.
-        applyColors([document.documentElement], next.colors);
+      onCarry: (direction) => {
+        const adjacent = direction === "next" ? next : previous;
+        if (!adjacent) return;
+        if (direction === "next")
+          previousVisits.set(adjacent.href, { title: intro.title, href: `/work/${slug}`, colors });
+        applyColors([document.documentElement], adjacent.colors);
         carrying = true;
-        router.push(next.href, { scroll: false });
+        router.push(direction === "previous" ? `${adjacent.href}#reel-end` : adjacent.href, {
+          scroll: false,
+        });
       },
     });
     let carrying = false;
     applyColors([el, document.documentElement], colors);
     if (next) router.prefetch(next.href);
+    if (previous) router.prefetch(previous.href);
     return () => {
       engine.current?.destroy();
       engine.current = null;
       if (!carrying) clearColors(document.documentElement);
     };
-  }, [slug, items, colors, next, router]);
+  }, [slug, intro.title, items, colors, next, previous, router]);
 
   return (
     <div ref={root} className={styles.reel} style={colorVars(colors)} data-case-reel="">
@@ -229,6 +251,31 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
 
       <div className={styles.view}>
         <div ref={track} className={styles.track}>
+          {previous ? (
+            <Link
+              ref={previousRef}
+              href={`${previous.href}#reel-end`}
+              scroll={false}
+              className={`${styles.next} ${styles.previous}`}
+              style={
+                {
+                  "--next-bg": previous.colors.bg,
+                  "--next-text": previous.colors.text,
+                  "--next-hl": previous.colors.highlight,
+                } as CSSProperties
+              }
+              data-reel-previous=""
+            >
+              <span className={styles.nextLabel}>Previous case study</span>
+              <span className={styles.nextTitle}>{previous.title}</span>
+              <span className={`${styles.nextTrack} ${styles.previousTrack}`} aria-hidden="true">
+                <span ref={previousBar} />
+              </span>
+              <span className={styles.nextHint} aria-hidden="true">
+                Keep scrolling back
+              </span>
+            </Link>
+          ) : null}
           <section ref={introRef} className={styles.intro} aria-labelledby="reel-title">
             <p className={styles.meta}>{intro.meta}</p>
             <h1 id="reel-title" className={styles.title}>
@@ -299,6 +346,10 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
             <Link
               ref={nextRef}
               href={next.href}
+              scroll={false}
+              onNavigate={() =>
+                previousVisits.set(next.href, { title: intro.title, href: `/work/${slug}`, colors })
+              }
               className={styles.next}
               style={
                 {
@@ -308,6 +359,7 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
                 } as CSSProperties
               }
               data-reel-item=""
+              data-reel-next=""
             >
               <span className={styles.nextLabel}>Next case study</span>
               <span className={styles.nextTitle}>{next.title}</span>

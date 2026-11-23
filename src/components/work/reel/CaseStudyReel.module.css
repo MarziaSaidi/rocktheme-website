@@ -963,3 +963,22 @@
 .reel .cardTitle:focus {
   outline: none;
 }
+
+/* A reverse edge sits before the opening without shifting the existing reel. */
+.previous.previous {
+  position: absolute;
+  left: -100vw;
+  top: 0;
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+}
+.previousTrack span {
+  transform-origin: right;
+}
+@media (max-width: 62.49rem) {
+  .previous.previous {
+    left: 0;
+    top: -100dvh;
+  }
+}
