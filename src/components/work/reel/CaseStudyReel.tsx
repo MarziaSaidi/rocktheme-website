@@ -10,6 +10,7 @@ import { createReelEngine, type ReelEngine } from "./reelEngine";
 import type { ReelCard, ReelFrame, ReelIntro, ReelItem, ReelNext } from "./reelItems";
 
 import styles from "./CaseStudyReel.module.css";
+import { StudyExplorer } from "./StudyExplorer";
 
 /** The counting loader opens a hard load only; moving between studies never shows it. */
 let mountedBefore = false;
@@ -42,7 +43,24 @@ function clearColors(el: HTMLElement) {
   }
 }
 
-function Card({ card }: Readonly<{ card: ReelCard }>) {
+const frameAction = (frame: ReelFrame) => {
+  if (frame.spec.kind === "video") return "Watch demo";
+  if (frame.spec.shots.some((shot) => shot.label === "Before")) return "Compare designs";
+  if (frame.annotations?.length) return "View annotated screen";
+  return frame.spec.shots.length > 1 ? "View screens" : "View full screen";
+};
+
+function Card({
+  card,
+  frame,
+  onExplore,
+  onViewScreen,
+}: Readonly<{
+  card: ReelCard;
+  frame?: ReelFrame;
+  onExplore: () => void;
+  onViewScreen: () => void;
+}>) {
   return (
     <article
       id={card.id}
@@ -56,16 +74,16 @@ function Card({ card }: Readonly<{ card: ReelCard }>) {
         <span>{card.number}</span>
         <span>{card.label}</span>
       </p>
-      <h2 className={styles.cardTitle}>{card.title}</h2>
+      <h2 className={styles.cardTitle} tabIndex={-1}>
+        {card.title}
+      </h2>
       {card.metric ? (
         <p className={styles.metric}>
           <span>{card.metric.value}</span> {card.metric.label}
         </p>
       ) : null}
       <div className={styles.cardBody}>
-        {card.body.map((p) => (
-          <p key={p}>{p}</p>
-        ))}
+        {card.summary ? <p>{card.summary}</p> : null}
         {card.points.length ? (
           <ul>
             {card.points.map((p) => (
@@ -80,12 +98,20 @@ function Card({ card }: Readonly<{ card: ReelCard }>) {
           </blockquote>
         ) : null}
       </div>
-      {card.notes.map(([label, text]) => (
-        <div key={label} className={styles.note}>
-          <p className={styles.noteLabel}>{label}</p>
-          <p>{text}</p>
-        </div>
-      ))}
+      <div className={styles.cardActions}>
+        {frame ? (
+          <button className={styles.viewScreen} onClick={onViewScreen} aria-haspopup="dialog">
+            {frameAction(frame)}
+            <span className={styles.srOnly}>: {card.title}</span>
+          </button>
+        ) : null}
+        {card.notes.length || card.body.join(" ") !== card.summary ? (
+          <button className={styles.readMore} onClick={onExplore} aria-haspopup="dialog">
+            Design details<span className={styles.srOnly}> about {card.title}</span>{" "}
+            <span aria-hidden="true">+</span>
+          </button>
+        ) : null}
+      </div>
     </article>
   );
 }
@@ -93,13 +119,18 @@ function Card({ card }: Readonly<{ card: ReelCard }>) {
 function Frame({
   frame,
   refFn,
-}: Readonly<{ frame: ReelFrame; refFn: (el: HTMLDivElement | null) => void }>) {
+  onExplore,
+}: Readonly<{
+  frame: ReelFrame;
+  refFn: (el: HTMLDivElement | null) => void;
+  onExplore: () => void;
+}>) {
   return (
     <div
       ref={refFn}
       className={styles.frame}
-      role="img"
-      aria-label={frame.label}
+      role="group"
+      aria-label={frame.title ?? frame.label}
       data-reel-item=""
       data-full={frame.full ? "" : undefined}
       style={
@@ -108,7 +139,12 @@ function Frame({
           "--aspect-phone": frame.mobileAspect ?? (frame.full ? 1 : Math.max(frame.aspect, 0.8)),
         } as CSSProperties
       }
-    />
+    >
+      <button className={styles.exploreButton} onClick={onExplore} aria-haspopup="dialog">
+        <span aria-hidden="true">+</span> {frameAction(frame)}
+        <span className={styles.srOnly}>: {frame.title ?? frame.label}</span>
+      </button>
+    </div>
   );
 }
 
@@ -134,6 +170,7 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
   const count = useRef<HTMLSpanElement>(null);
   const frameEls = useRef(new Map<string, HTMLDivElement>());
   const engine = useRef<ReelEngine | null>(null);
+  const [exploring, setExploring] = useState<ReelCard | ReelFrame | null>(null);
 
   useEffect(() => {
     mountedBefore = true;
@@ -174,7 +211,7 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
       },
     });
     let carrying = false;
-    applyColors([document.documentElement], colors);
+    applyColors([el, document.documentElement], colors);
     if (next) router.prefetch(next.href);
     return () => {
       engine.current?.destroy();
@@ -228,11 +265,25 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
 
           {items.map((item) =>
             item.type === "card" ? (
-              <Card key={item.key} card={item} />
+              <Card
+                key={item.key}
+                card={item}
+                frame={items.find(
+                  (f): f is ReelFrame => f.type === "frame" && f.key === `frame-${item.id}`,
+                )}
+                onExplore={() => setExploring(item)}
+                onViewScreen={() => {
+                  const frame = items.find(
+                    (f) => f.type === "frame" && f.key === `frame-${item.id}`,
+                  );
+                  if (frame) setExploring(frame);
+                }}
+              />
             ) : (
               <Frame
                 key={item.key}
                 frame={item}
+                onExplore={() => setExploring(item)}
                 refFn={(el) => {
                   if (el) frameEls.current.set(item.key, el);
                   else frameEls.current.delete(item.key);
@@ -271,6 +322,43 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
       <p ref={hint} className={styles.hint} aria-hidden="true">
         Scroll to explore <span>→</span>
       </p>
+      <nav className={styles.chapterNav} aria-label="Case study sections" data-reel-menu="">
+        <label htmlFor="study-chapter">Jump to</label>
+        <select
+          id="study-chapter"
+          value=""
+          onChange={(event) => {
+            const el = root.current?.querySelector<HTMLElement>(
+              `[id="${CSS.escape(event.target.value)}"]`,
+            );
+            if (el) {
+              engine.current?.scrollTo(el);
+              el.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+              history.replaceState(null, "", `#${encodeURIComponent(event.target.value)}`);
+            }
+          }}
+        >
+          <option value="" disabled>
+            Choose a section
+          </option>
+          {items
+            .filter((i): i is ReelCard => i.type === "card")
+            .filter((i, index, all) => all.findIndex((c) => c.stage === i.stage) === index)
+            .map((card) => (
+              <option key={card.stage} value={card.id}>
+                {card.label}
+              </option>
+            ))}
+        </select>
+      </nav>
+      {exploring ? (
+        <StudyExplorer
+          key={exploring.key}
+          item={exploring}
+          style={colorVars(colors)}
+          onClose={() => setExploring(null)}
+        />
+      ) : null}
 
       {showLoader ? (
         <div ref={loader} className={styles.loader} data-reel-loader="" aria-hidden="true">

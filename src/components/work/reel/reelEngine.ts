@@ -453,8 +453,14 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
   let lastPush = 0;
   let pushDir = 0;
   let lockUntil = 0;
+  let measuredPage = vertical ? innerHeight : innerWidth;
+  let anchors: { el: HTMLElement; offset: number }[] = [];
   const offsetOf = (el: HTMLElement) => (vertical ? el.offsetTop : el.offsetLeft);
   const measure = () => {
+    anchors = [o.intro, ...o.track.querySelectorAll<HTMLElement>("[data-reel-item]")].map((el) => ({
+      el,
+      offset: offsetOf(el),
+    }));
     max = o.next
       ? offsetOf(o.next)
       : Math.max(
@@ -477,7 +483,11 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
     window,
     "wheel",
     (e) => {
-      if ((e.target as Element | null)?.closest?.("[data-reel-menu]")) return;
+      if (
+        document.querySelector("[data-reel-dialog][open]") ||
+        (e.target as Element | null)?.closest?.("[data-reel-menu]")
+      )
+        return;
       e.preventDefault();
       const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1;
       add((Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * unit);
@@ -487,7 +497,11 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
 
   let drag: { p: number; t: number; v: number } | null = null;
   on(window, "pointerdown", (e) => {
-    if (e.pointerType === "mouse" || (e.target as Element).closest("a,button,[data-reel-menu]"))
+    if (
+      document.querySelector("[data-reel-dialog][open]") ||
+      e.pointerType === "mouse" ||
+      (e.target as Element).closest("a,button,[data-reel-menu]")
+    )
       return;
     drag = { p: vertical ? e.clientY : e.clientX, t: performance.now(), v: 0 };
   });
@@ -513,12 +527,20 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
     window,
     "touchmove",
     (e) => {
-      if (!(e.target as Element).closest("[data-reel-menu]")) e.preventDefault();
+      if (
+        !document.querySelector("[data-reel-dialog][open]") &&
+        !(e.target as Element).closest("[data-reel-menu]")
+      )
+        e.preventDefault();
     },
     { passive: false },
   );
   on(window, "keydown", (e) => {
-    if ((e.target as Element).closest("input,textarea,[data-reel-menu]")) return;
+    if (
+      document.querySelector("[data-reel-dialog][open]") ||
+      (e.target as Element).closest("a,button,input,textarea,select,[data-reel-menu]")
+    )
+      return;
     const page = vertical ? innerHeight : innerWidth;
     const step: Record<string, number> = {
       ArrowRight: 120,
@@ -551,12 +573,21 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
 
   /* canvas size */
   const resize = () => {
-    vertical = window.innerWidth < BREAK;
+    const nextVertical = window.innerWidth < BREAK;
+    const changedDirection = nextVertical !== vertical;
+    const anchor = changedDirection
+      ? anchors.filter((a) => a.offset <= current + measuredPage * 0.25).at(-1)?.el
+      : undefined;
+    vertical = nextVertical;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     o.canvas.width = Math.round(innerWidth * dpr);
     o.canvas.height = Math.round(innerHeight * dpr);
     glh?.gl.viewport(0, 0, o.canvas.width, o.canvas.height);
     measure();
+    if (anchor) {
+      target = current = clamp(offsetOf(anchor) - (vertical ? 120 : innerWidth * 0.12), 0, max);
+    }
+    measuredPage = vertical ? innerHeight : innerWidth;
     // A frame composed for the other orientation is composed again.
     for (const f of frames) {
       if (f.loaded && f.mobile && f.vertical !== vertical) void load(f);
@@ -575,7 +606,7 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       // No WebGL: the composite itself sits in the frame.
       const c = f.composite.canvas;
       if (c.parentElement !== f.el) {
-        f.el.replaceChildren(c);
+        f.el.prepend(c);
         Object.assign(c.style, {
           width: "100%",
           height: "100%",
