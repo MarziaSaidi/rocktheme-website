@@ -12,7 +12,6 @@ import {
   MeshStandardMaterial,
   OneFactor,
   PlaneGeometry,
-  Points,
   PointLight,
   ShaderMaterial,
   Vector2,
@@ -27,23 +26,28 @@ import { createFlagstones } from "./flagstones";
 import { createRiftVapour, type RiftVapour } from "./riftVapour";
 
 /*
- * PROTOTYPE: the lantern path beyond the doorway.
+ * The lantern path beyond the doorway.
  *
- * A paved path leaves the doorway's step and runs out over the lake between
- * four glass lamps, two on each side. On entry a light comes in past the lens, lands in
- * the first lamp and lights it; a tongue of flame climbs out of the lit lamp
- * and arcs over to the next, on the other side of the path, four times. After
- * the last lamp the paving sinks into the water.
+ * A crazy-paved path in the doorway's own stone leaves its step and runs out
+ * over the lake between four glass lamps on glass stalks, alternating sides.
+ * Nothing of it shows before entry: on entry the paving rises out of the
+ * water from the doorway outward, and each lamp grows just ahead of the light.
  *
- * The hop is measured from the reference shot (shot ledger in
- * design/screenshots/stage-108-lantern-path/reference): a rest while the lamp
- * catches, a climb straight up, then an arc that dives into the next lamp.
- * Everything is a pure function of one clock: seconds since the light set off.
+ * The light, made of grains, comes from behind the viewer, overtakes them past
+ * the lens and lands in the first lamp; then it gathers on the rim, shoots up
+ * and arcs over into the next, four times. Each lamp it lights fills with the
+ * About rift's vapour. After the last lamp the paving sinks into the water.
+ *
+ * The motion is measured from the reference shot, the lantern path in Mary and
+ * the Witch's Flower (shot ledger in
+ * design/screenshots/stage-108-lantern-path/reference). Everything is a pure
+ * function of one clock: seconds since the journey began.
  */
 
 /*
  * The site's own light: white at the heart, moonlit #c4aaf0 in the body,
  * lavender #b793d2 at the edges. The reference's fire, in the site's colours.
+ * (Named for the reference: the light is a fire spirit there.)
  */
 const FIRE_CORE = new Color(0xf6f1ff);
 const FIRE = new Color(0xc4aaf0);
@@ -54,7 +58,7 @@ const WHITE_HOT = new Color(0xfbf8ff);
 
 /**
  * One hop, from landing to landing, in seconds, as measured in the reference:
- * the lamp catches and flares, a blob of flame swells on its rim, it shoots
+ * the lamp catches and flares, the light swells on its rim, it shoots
  * straight up, then turns over and dives into the next lamp, gathering speed.
  */
 const HOP = { rest: 0.2, swell: 0.1, climb: 0.17, arc: 0.45 } as const;
@@ -75,16 +79,22 @@ export type LanternPathOptions = Readonly<{
 
 export type LanternPath = Readonly<{
   group: Group;
-  /** Seconds since the click (negative before), a clock for flicker, and where the light comes in from. */
-  update: (time: number, elapsed: number, from: Vector3, eye?: Vector3, pointer?: Vector3 | null) => void;
+  /**
+   * Seconds since the journey began (negative before), a clock for flicker,
+   * where the light passes the lens, the camera, and the mouse on the path.
+   */
+  update: (
+    time: number,
+    elapsed: number,
+    from: Vector3,
+    eye: Vector3,
+    pointer: Vector3 | null,
+  ) => void;
   /**
    * Where the light comes from before it passes the lens: behind the camera,
    * as in the reference, where it overtakes the viewer. Null: it starts at the lens.
    */
   setApproach: (behind: Vector3 | null) => void;
-  /** When the light lands in lamp `index`, in seconds since the click. */
-  landing: (index: number) => number;
-  lamps: readonly Vector3[];
   /** The path's centre line, doorway to the water. */
   curve: CatmullRomCurve3;
   dispose: () => void;
@@ -148,7 +158,7 @@ void main() {
   float edge = fresnel + rim * 0.8;
   // Unlit: pale cyan, as in the reference before the light arrives.
   vec3 cold = uCold * (0.03 + edge * 0.85);
-  // Lit: still clear; the flame's light tints it warm, the rim catches white.
+  // Lit: still clear; the vapour's light tints it, the rim catches white.
   vec3 warm = uLitColour * (0.08 + fresnel * 0.4) + uCore * rim * 0.7 + uCore * pow(fresnel, 3.0) * 0.5;
   vec3 colour = mix(cold, warm, uLit);
   float alpha = mix(0.05 + edge * 0.6, 0.08 + edge * 0.5, uLit);
@@ -160,7 +170,7 @@ void main() {
 /**
  * The reference's glass tulip: a point at the bottom, a full round belly, a
  * slight waist, and an open rim that flares out in four soft ruffles. Open at
- * the top, so the flame's tip can rise out of it.
+ * the top, so the vapour can spill over the rim.
  */
 const BULB_HEIGHT = 0.34;
 function bulbShape() {
@@ -174,7 +184,8 @@ function bulbShape() {
     // Rounded cup: full by 40% of the height, easing in only slightly to a
     // mouth nearly as wide as the bowl, then the lip turns out.
     if (t < 0.04) r = 0.004 + (t / 0.04) * 0.05;
-    else if (t < 0.42) r = 0.14 * Math.pow(Math.sin((Math.PI / 2) * ((t - 0.04) / 0.38)), 0.55) * 0.96 + 0.006;
+    else if (t < 0.42)
+      r = 0.14 * Math.pow(Math.sin((Math.PI / 2) * ((t - 0.04) / 0.38)), 0.55) * 0.96 + 0.006;
     else if (t < 0.88) r = 0.14 - Math.pow((t - 0.42) / 0.46, 1.5) * 0.022;
     else r = 0.118 + Math.pow((t - 0.88) / 0.12, 1.4) * 0.026;
     profile.push(new Vector2(r, t * BULB_HEIGHT));
@@ -224,54 +235,9 @@ void main() {
   #include <colorspace_fragment>
 }
 `;
-/** A flame: an upright teardrop of light that wavers. */
-const FLAME_FRAGMENT = /* glsl */ `
-precision highp float;
-uniform vec3 uColour;
-uniform float uStrength;
-uniform float uTime;
-varying vec2 vUv2;
-void main() {
-  vec2 p = vUv2;
-  // Licks: the flame leans and wobbles more toward its tip.
-  float lift = (p.y + 1.0) * 0.5;
-  p.x += (sin(p.y * 4.0 + uTime * 7.0) * 0.12 + sin(uTime * 3.1) * 0.06) * lift;
-  // A round body low down, drawn up into a leaning tip.
-  float width = mix(0.55, 0.08, pow(clamp((p.y + 0.6) / 1.6, 0.0, 1.0), 1.8));
-  float body = exp(-pow(p.x / width, 2.0) * 2.2);
-  body *= smoothstep(-0.95, -0.45, p.y) * (1.0 - smoothstep(0.7, 1.0, p.y));
-  body *= 1.0 - smoothstep(0.85, 1.0, abs(vUv2.x));
-  // Yellow-white at the heart, orange round the edges, as in the reference.
-  vec3 colour = mix(vec3(0.72, 0.58, 0.82), vec3(0.98, 0.96, 1.0), smoothstep(0.2, 0.75, body));
-  colour = mix(colour, uColour, 0.25);
-  gl_FragColor = vec4(colour * body * uStrength, 0.0);
-  #include <colorspace_fragment>
-}
-`;
-const POOL_VERTEX = /* glsl */ `
-varying vec2 vUv2;
-void main() {
-  vUv2 = position.xy;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}
-`;
-const POOL_FRAGMENT = /* glsl */ `
-precision highp float;
-uniform vec3 uColour;
-uniform float uStrength;
-varying vec2 vUv2;
-void main() {
-  float r = length(vUv2);
-  // Soft all the way out: light spilling on wet stone, not a painted disc.
-  float pool = exp(-r * r * 5.5) * (1.0 - smoothstep(0.5, 1.0, r));
-  gl_FragColor = vec4(uColour * pool * uStrength, 0.0);
-  #include <colorspace_fragment>
-}
-`;
-
 /*
- * The flying light is made of particles, the same grains as the doorway's
- * passage (entryVortex) and the About mountain's rift dust (bioDust): each
+ * The flying light is made of particles, the same kind of grains as the
+ * About mountain's rift dust (bioDust), in the doorway's crack violet: each
  * grain is shed where the light passes, then hangs there, drifts up and
  * spreads like smoke as it cools, and fades. Where the light is, they are
  * freshest and packed tight, so the head is a bright knot of grains.
@@ -360,167 +326,6 @@ void main() {
   if (a < 0.002) discard;
   // Added light; the canvas's alpha stays the sky's.
   gl_FragColor = vec4(vColour * a, 0.0);
-}
-`;
-
-/*
- * The rift's vapour, held in each lamp: the About mountain's wisps
- * (riftVapour.ts), small enough for the glass. Soft quads filled with flowing
- * noise filaments and bright threads where they fold, rising in a slow swirl
- * from the bottom of the bowl, a few spilling over the rim, in the rift's own
- * violet, ice, cyan, lavender and pink. Pure functions of time: each wisp
- * cycles up the bowl forever, so nothing is simulated.
- */
-const LAMP_WISPS = 44;
-const LAMP_GLITTER = 40;
-const LAMP_VAPOUR_HEAD = /* glsl */ `
-uniform float uTime;
-uniform vec4 uLamp[4];
-uniform float uLevel[4];
-uniform float uBulbBase;
-uniform float uBulbHeight;
-// The glass's inner radius at a height (0 bottom, 1 rim), a little inside it.
-float bowl(float t) {
-  float r = t < 0.42 ? 0.135 * pow(sin(1.5708 * clamp(t / 0.42, 0.0, 1.0)), 0.55) : 0.135 - pow((t - 0.42) / 0.46, 1.5) * 0.02;
-  return max(r, 0.01) * 0.62;
-}
-// Where wisp (seed) is in lamp k at a moment, at About's pace (riftVapour.ts):
-// a slow upward current, about 0.066 of the height a second, each wisp living
-// 7 to 13 s and fading in over 1.6 s, held on its own line round the bowl and
-// swaying on the rift's gentle curl. No spin.
-vec3 vapourPlace(vec4 seed, float k, float time, out float fade) {
-  float life = 7.0 + seed.z * 6.0;
-  float age = fract(seed.x + time / life) * life;
-  float rate = 0.066 * (0.75 + seed.w * 0.5) * 1.15;
-  // Born low in the bowl, a few higher, rising from there.
-  float t = 0.05 + seed.y * seed.y * 0.45 + rate * age;
-  float phase = seed.w * 6.28;
-  // The rift's curl, with height and slowly in time.
-  float y = t * 0.82;
-  float curlA = sin(y * 19.0 + time * 0.55 + phase) * 0.9 + sin(y * 43.0 - time * 0.9 + phase * 2.0) * 0.45;
-  float curlB = cos(y * 17.0 - time * 0.5 + phase) * 0.5;
-  float angle = seed.x * 6.2832 * 7.0 + curlB * 0.35 + time * 0.03;
-  float inner = bowl(min(t, 1.0)) * (0.3 + 0.7 * fract(seed.w * 5.3));
-  // Over the rim it opens out and thins, as the rift's does near the peak.
-  float r = inner + curlA * 0.012 + max(0.0, t - 1.0) * 0.25;
-  vec3 local = vec3(cos(angle) * r, uBulbBase + t * uBulbHeight, sin(angle) * r);
-  fade = min(1.0, age / 1.6) * (1.0 - smoothstep(life * 0.8, life, age)) * (1.0 - smoothstep(0.9, 1.15, t));
-  vec4 lamp = uLamp[int(k)];
-  return lamp.xyz + local * lamp.w;
-}
-vec3 vapourAt(vec4 seed, float k, float time, out vec3 velocity, out float fade) {
-  float before;
-  vec3 here = vapourPlace(seed, k, time, fade);
-  velocity = (here - vapourPlace(seed, k, time - 0.1, before)) / 0.1;
-  // Across the wrap from one life to the next, no streak.
-  if (length(velocity) > 0.5) velocity = vec3(0.0, 0.03, 0.0);
-  return here;
-}
-`;
-const LAMP_WISP_VERTEX = /* glsl */ `
-attribute vec4 iSeed;
-attribute float iLampIndex;
-varying vec2 vUv;
-varying vec4 vData;
-varying float vHeat;
-${LAMP_VAPOUR_HEAD}
-void main() {
-  vec3 velocity;
-  float fade;
-  vec3 world = vapourAt(iSeed, iLampIndex, uTime, velocity, fade);
-  vec4 centre = modelViewMatrix * vec4(world, 1.0);
-  vec3 motion = (modelViewMatrix * vec4(velocity, 0.0)).xyz;
-  vec2 along = length(motion.xy) > 0.00001 ? normalize(motion.xy) : vec2(0.0, 1.0);
-  vec2 across = vec2(along.y, -along.x);
-  float size = (0.026 + iSeed.w * 0.03) * (0.6 + min(1.0, (world.y - uLamp[int(iLampIndex)].y) / 0.2) * 0.7) * uLamp[int(iLampIndex)].w;
-  float stretch = 1.6 + min(0.8, length(velocity) * 4.0);
-  centre.xy += (across * position.x + along * position.y * stretch) * size;
-  vUv = position.xy * 2.0;
-  vData = vec4(size, fade * 0.38 * uLevel[int(iLampIndex)], fract(iSeed.y * 3.7 + iLampIndex * 0.23), iSeed.w);
-  vHeat = clamp(length(velocity) * 6.0, 0.0, 1.0);
-  gl_Position = projectionMatrix * centre;
-}
-`;
-const LAMP_WISP_FRAGMENT = /* glsl */ `
-precision highp float;
-uniform float uTime;
-uniform vec3 uLavender;
-uniform vec3 uViolet;
-uniform vec3 uIce;
-uniform vec3 uCyan;
-uniform vec3 uPink;
-uniform vec3 uCore;
-varying vec2 vUv;
-varying vec4 vData;
-varying float vHeat;
-float vHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vNoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(vHash(i), vHash(i + vec2(1.0, 0.0)), u.x), mix(vHash(i + vec2(0.0, 1.0)), vHash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
-float vFbm(vec2 p) {
-  float value = 0.0;
-  float amplitude = 0.5;
-  for (int i = 0; i < 4; i++) {
-    value += amplitude * vNoise(p);
-    p = p * 2.07 + vec2(3.1, 7.7);
-    amplitude *= 0.5;
-  }
-  return value;
-}
-void main() {
-  float r = length(vUv);
-  if (r > 1.0) discard;
-  float seed = vData.w * 31.0;
-  // The rift's filaments: noise drawn out along the wisp, flowing.
-  vec2 q = vec2(vUv.x * 1.3, vUv.y * 0.55 - uTime * 0.3) + seed;
-  float filaments = vFbm(q + vec2(vFbm(q * 0.7 + seed), 0.0) * 1.6);
-  float falloff = 1.0 - smoothstep(0.15, 1.0, r);
-  float shape = falloff * smoothstep(0.4, 0.72, filaments);
-  float threads = (1.0 - smoothstep(0.0, 0.045, abs(filaments - 0.55))) * falloff;
-  float alpha = (shape * 0.6 + threads * 0.15) * vData.y;
-  if (alpha < 0.003) discard;
-  float c = fract(vData.z + filaments * 0.35);
-  vec3 colour = mix(uViolet, uIce, smoothstep(0.0, 0.25, c));
-  colour = mix(colour, uCyan, smoothstep(0.25, 0.45, c));
-  colour = mix(colour, uLavender, smoothstep(0.45, 0.65, c));
-  colour = mix(colour, uPink, smoothstep(0.65, 0.85, c));
-  colour = mix(colour, uViolet, smoothstep(0.85, 1.0, c));
-  colour = mix(colour, uCore, clamp(threads * (0.3 + vHeat * 0.2), 0.0, 0.55));
-  // Added light only: the gate canvas keeps its alpha for the sky.
-  gl_FragColor = vec4(colour * alpha * 1.35, 0.0);
-  #include <colorspace_fragment>
-}
-`;
-const LAMP_GLITTER_VERTEX = /* glsl */ `
-attribute vec4 iSeed;
-attribute float iLampIndex;
-uniform float uPixels;
-varying float vAlpha;
-${LAMP_VAPOUR_HEAD}
-void main() {
-  vec3 velocity;
-  float fade;
-  vec3 world = vapourAt(iSeed, iLampIndex, uTime, velocity, fade);
-  vec4 view = modelViewMatrix * vec4(world, 1.0);
-  float twinkle = pow(0.5 + 0.5 * sin(uTime * (2.0 + iSeed.w * 5.0) + iSeed.w * 40.0), 4.0);
-  vAlpha = twinkle * fade * uLevel[int(iLampIndex)];
-  gl_PointSize = uPixels * 0.02 / max(0.05, -view.z) * (0.6 + twinkle * 1.2);
-  gl_Position = projectionMatrix * view;
-}
-`;
-const LAMP_GLITTER_FRAGMENT = /* glsl */ `
-precision highp float;
-varying float vAlpha;
-void main() {
-  vec2 p = gl_PointCoord - 0.5;
-  float d = length(p);
-  float glint = smoothstep(0.5, 0.0, d);
-  glint += (smoothstep(0.06, 0.0, abs(p.x)) + smoothstep(0.06, 0.0, abs(p.y))) * smoothstep(0.5, 0.1, d) * 0.6;
-  float a = glint * vAlpha;
-  gl_FragColor = vec4(vec3(0.93, 0.92, 1.0) * a, 0.0);
 }
 `;
 
@@ -644,7 +449,6 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
     geometry.computeVertexNormals();
     return geometry;
   })();
-  const stemMaterial = new MeshStandardMaterial({ color: 0x24232a, roughness: 0.45, metalness: 0.5 });
   const EMBERS = 9;
 
   const parts = lamps.map((at, index) => {
@@ -671,23 +475,6 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
     const bulb = new Mesh(bulbGeometry, glass);
     bulb.position.y = STEM;
     bulb.rotation.y = rng() * Math.PI;
-    // The flame fills most of the bowl; its tip rises out through the rim.
-    const flame = sprite(FLAME_FRAGMENT, [0.18, 0.2], FIRE);
-    flame.mesh.position.y = STEM + BULB_HEIGHT * 0.52;
-    const tip = sprite(FLAME_FRAGMENT, [0.04, 0.12], FIRE_EDGE);
-    tip.mesh.position.y = STEM + BULB_HEIGHT * 1.02;
-    const halo = sprite(GLOW_FRAGMENT, [0.55, 0.55], FIRE.clone().lerp(BULB_LIT, 0.4));
-    halo.mesh.position.y = BULB_CENTRE;
-    const poolMaterial = new ShaderMaterial({
-      vertexShader: POOL_VERTEX,
-      fragmentShader: POOL_FRAGMENT,
-      uniforms: { uColour: { value: FIRE.clone().lerp(BULB_LIT, 0.35) }, uStrength: { value: 0 } },
-      ...ADD,
-    });
-    const pool = new Mesh(new PlaneGeometry(2.8, 2.8), poolMaterial);
-    pool.rotation.x = -Math.PI / 2;
-    pool.position.y = 0.08;
-    pool.renderOrder = 2;
     // Embers thrown up as the lamp catches: each its own drift and life.
     const embers = Array.from({ length: EMBERS }, () => {
       const ember = sprite(GLOW_FRAGMENT, [0.03, 0.03], FIRE.clone().lerp(FIRE_EDGE, 0.5));
@@ -701,94 +488,16 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
       };
     });
     /*
-     * No painted glow: no halo, no light disc on the water, no flame sprite.
-     * The vapour and its glitter are what shine; a small real light lets the
-     * stones and the water take it.
+     * No painted glow: the vapour is what shines, and a small real light lets
+     * the stones and the water take it.
      */
     const glow = new PointLight(0xb98cff, 0, 3.2, 2);
     glow.position.y = BULB_CENTRE;
     lamp.add(stem, bulb, glow);
     group.add(lamp);
     lamp.visible = false;
-    return { lamp, along, glass, flame, tip, halo, pool: poolMaterial, embers, glow };
+    return { lamp, along, glass, embers, glow, grown: 0 };
   });
-
-  // ---- the rift's vapour in every lamp, one draw for all four
-  const lampUniform = lamps.map((at) => new Vector4(at.x, 0.02, at.z, 0));
-  const lampLevel = lamps.map(() => 0);
-  const vapourShared = {
-    uTime: { value: 0 },
-    uLamp: { value: lampUniform },
-    uLevel: { value: lampLevel },
-    uBulbBase: { value: STEM },
-    uBulbHeight: { value: BULB_HEIGHT },
-  };
-  const vapourSeeds = (perLamp: number) => {
-    const seeds = new Float32Array(lamps.length * perLamp * 4);
-    const index = new Float32Array(lamps.length * perLamp);
-    for (let k = 0; k < lamps.length; k++) {
-      for (let w = 0; w < perLamp; w++) {
-        const n = k * perLamp + w;
-        seeds[n * 4] = (w + rng()) / perLamp;
-        seeds[n * 4 + 1] = rng();
-        seeds[n * 4 + 2] = rng();
-        seeds[n * 4 + 3] = rng();
-        index[n] = k;
-      }
-    }
-    return { seeds, index };
-  };
-  const wispGeometry = new InstancedBufferGeometry();
-  {
-    const quad = new PlaneGeometry(1, 1);
-    wispGeometry.index = quad.index;
-    wispGeometry.setAttribute("position", quad.getAttribute("position"));
-    const { seeds, index } = vapourSeeds(LAMP_WISPS);
-    wispGeometry.setAttribute("iSeed", new InstancedBufferAttribute(seeds, 4));
-    wispGeometry.setAttribute("iLampIndex", new InstancedBufferAttribute(index, 1));
-    wispGeometry.instanceCount = lamps.length * LAMP_WISPS;
-  }
-  const wispMaterial = new ShaderMaterial({
-    vertexShader: LAMP_WISP_VERTEX,
-    fragmentShader: LAMP_WISP_FRAGMENT,
-    uniforms: {
-      ...vapourShared,
-      uLavender: { value: new Color("#b98cff") },
-      uViolet: { value: new Color("#8a4dff") },
-      uIce: { value: new Color("#4f9dff") },
-      uCyan: { value: new Color("#5cf0ff") },
-      uPink: { value: new Color("#ff7fd8") },
-      uCore: { value: new Color("#ffffff") },
-    },
-    side: DoubleSide,
-    ...ADD,
-  });
-  const lampWisps = new Mesh(wispGeometry, wispMaterial);
-  lampWisps.frustumCulled = false;
-  lampWisps.renderOrder = 3;
-  const glitterGeometry = new InstancedBufferGeometry();
-  {
-    glitterGeometry.setAttribute("position", new BufferAttribute(new Float32Array(3), 3));
-    const { seeds, index } = vapourSeeds(LAMP_GLITTER);
-    glitterGeometry.setAttribute("iSeed", new InstancedBufferAttribute(seeds, 4));
-    glitterGeometry.setAttribute("iLampIndex", new InstancedBufferAttribute(index, 1));
-    glitterGeometry.instanceCount = lamps.length * LAMP_GLITTER;
-  }
-  const glitterMaterial = new ShaderMaterial({
-    vertexShader: LAMP_GLITTER_VERTEX,
-    fragmentShader: LAMP_GLITTER_FRAGMENT,
-    uniforms: { ...vapourShared, uPixels: { value: 900 } },
-    ...ADD,
-  });
-  const lampGlitter = new Points(glitterGeometry, glitterMaterial);
-  lampGlitter.frustumCulled = false;
-  lampGlitter.renderOrder = 4;
-  const viewport = new Vector2();
-  lampGlitter.onBeforeRender = (renderer, _scene, camera) => {
-    renderer.getDrawingBufferSize(viewport);
-    const projection = (camera as unknown as { projectionMatrix: { elements: number[] } }).projectionMatrix;
-    glitterMaterial.uniforms.uPixels!.value = (viewport.y * projection.elements[5]!) / 2;
-  };
 
   /*
    * The About rift itself in every lamp: createRiftVapour, unchanged, with the
@@ -806,7 +515,9 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
     const y = (k / 24) * RIFT_APEX;
     const u = y / RIFT_APEX;
     // Narrow at the floor, fullest low in the bowl, drawn to a point at the peak.
-    const half = 0.016 + 0.125 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.pow(u, 0.7))), 0.8) * (1 - u * 0.25);
+    const half =
+      0.016 +
+      0.125 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.pow(u, 0.7))), 0.8) * (1 - u * 0.25);
     riftRows.push([y, -half, half]);
   }
   const riftCopies: { holder: Group; vapour: RiftVapour }[] = lamps.map((at) => {
@@ -839,7 +550,7 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
   const landsAt = (index: number) => FIRST_LANDING + Math.min(index, LAMPS - 1) * HOP_LENGTH;
   const landing = (index: number) => lightStart + landsAt(index);
   const heart = (i: number) => lamps[i]!.clone().setY(0.02 + BULB_CENTRE);
-  /** Just over the rim, where the flame gathers before it leaps. */
+  /** Just over the rim, where the light gathers before it leaps. */
   const mouth = (i: number) => lamps[i]!.clone().setY(0.02 + STEM + BULB_HEIGHT + 0.05);
   const c1 = new Vector3();
   const c2 = new Vector3();
@@ -878,7 +589,9 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
       const t = time / FIRST_LANDING;
       const u = t * (1.3 - 0.3 * t);
       const target = heart(0);
-      c1.copy(from).lerp(target, 0.55).setY(from.y + 0.5);
+      c1.copy(from)
+        .lerp(target, 0.55)
+        .setY(from.y + 0.5);
       c2.copy(target).setY(target.y + 1.1);
       cubic(from, c1, c2, target, u, out);
       return FLYING;
@@ -908,7 +621,9 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
     // Over the top and down into the next lamp, steeply, gathering speed.
     const u = Math.pow((local - HOP.rest - HOP.swell - HOP.climb) / HOP.arc, 1.35);
     const next = heart(hop + 1);
-    c1.copy(top).lerp(next, 0.3).setY(top.y + 0.7);
+    c1.copy(top)
+      .lerp(next, 0.3)
+      .setY(top.y + 0.7);
     c2.copy(next).setY(next.y + 2.3);
     cubic(top, c1, c2, next, u, out);
     return FLYING;
@@ -923,12 +638,16 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
   const TRAIL_SPAN = 0.42;
   const trailSamples = Array.from({ length: TRAIL_SAMPLES }, () => new Vector4());
   const grainGeometry = new InstancedBufferGeometry();
-  grainGeometry.setAttribute("corner", new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2));
+  grainGeometry.setAttribute(
+    "corner",
+    new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2),
+  );
   grainGeometry.setIndex([0, 1, 2, 0, 2, 3]);
   {
     const seeds = new Float32Array(GRAIN_COUNT * 4);
     const scatter = new Float32Array(GRAIN_COUNT * 4);
-    const gaussian = () => Math.sqrt(-2 * Math.log(Math.max(1e-6, rng()))) * Math.cos(2 * Math.PI * rng());
+    const gaussian = () =>
+      Math.sqrt(-2 * Math.log(Math.max(1e-6, rng()))) * Math.cos(2 * Math.PI * rng());
     for (let g = 0; g < GRAIN_COUNT; g++) {
       seeds[g * 4] = rng();
       seeds[g * 4 + 1] = Math.pow(rng(), 1.6);
@@ -968,11 +687,17 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
   const here = new Vector3();
   const past = new Vector3();
 
-  const update = (time: number, elapsed: number, from: Vector3, eye?: Vector3, pointer?: Vector3 | null) => {
+  const update = (
+    time: number,
+    elapsed: number,
+    from: Vector3,
+    eye: Vector3,
+    pointer: Vector3 | null,
+  ) => {
     const front = riseFront(time);
     paving.setFront(front);
     // The joints light just ahead of the camera as it walks, and under the mouse.
-    if (eye && time > 0) {
+    if (time > 0) {
       let best = 0;
       let bestD = Infinity;
       for (let k = 0; k < pathSamples.length; k++) {
@@ -999,7 +724,7 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
       const grow = u <= 0 ? 0 : 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2);
       part.lamp.visible = grow > 0.001;
       part.lamp.scale.setScalar(Math.max(0.001, grow));
-      lampUniform[parts.indexOf(part)]!.w = grow;
+      part.grown = grow;
     });
 
     const light = time - lightStart;
@@ -1026,12 +751,17 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
       const state = lightAt(at, from, past);
       // Gathering on a rim it is as alive as it has swelled; by the lens it thins in.
       const alive =
-        state === FLYING ? (at < FIRST_LANDING && !approaching ? Math.min(1, at / 0.12) : 1) : state > 0 ? state : 0;
+        state === FLYING
+          ? at < FIRST_LANDING && !approaching
+            ? Math.min(1, at / 0.12)
+            : 1
+          : state > 0
+            ? state
+            : 0;
       trailSamples[k]!.set(past.x, past.y, past.z, alive);
     }
     grainMaterial.uniforms.uTime!.value = light;
     grainMaterial.uniforms.uElapsed!.value = elapsed;
-    vapourShared.uTime.value = elapsed;
 
     parts.forEach((part, i) => {
       const age = time - landing(i);
@@ -1043,19 +773,15 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
       // Clear glass: it only catches a little of the vapour's light.
       part.glass.uniforms.uLit!.value = Math.min(1, level) * 0.3;
       part.glow.intensity = level * 1.6;
-      // As it catches the flame licks up tall and ragged, then settles in the bowl.
-      const lick = age > 0 ? Math.exp(-age * 5) : 0;
-      part.flame.material.uniforms.uSize!.value.set(0.18 * (1 + 0.5 * lick), 0.2 * (1 + 1.6 * lick));
-      part.flame.mesh.position.y = STEM + BULB_HEIGHT * 0.52 + 0.2 * 1.6 * lick * 0.6;
-      part.tip.material.uniforms.uSize!.value.set(0.04 * (1 + lick), 0.12 * (1 + 2.5 * lick));
-      part.tip.mesh.position.y = STEM + BULB_HEIGHT * 1.02 + 0.12 * 2.5 * lick * 0.7;
-      lampLevel[i] = level;
       {
         const copy = riftCopies[i]!;
-        const grown = lampUniform[i]!.w;
-        copy.holder.visible = level > 0.01 && grown > 0.01;
-        copy.holder.scale.setScalar(RIFT_SCALE * Math.max(0.001, grown));
-        if (eye) copy.holder.rotation.y = Math.atan2(eye.x - copy.holder.position.x, eye.z - copy.holder.position.z);
+        copy.holder.visible = level > 0.01 && part.grown > 0.01;
+        copy.holder.scale.setScalar(RIFT_SCALE * Math.max(0.001, part.grown));
+        // Turned to the viewer, as the mountain's opening faces the About camera.
+        copy.holder.rotation.y = Math.atan2(
+          eye.x - copy.holder.position.x,
+          eye.z - copy.holder.position.z,
+        );
         if (copy.holder.visible) {
           copy.vapour.update({
             delta: lastElapsed < 0 ? 1 / 60 : Math.max(0, elapsed - lastElapsed),
@@ -1067,11 +793,6 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
           });
         }
       }
-      // The vapour is what fills the glass now; the flame is only its faint heart.
-      part.flame.material.uniforms.uStrength!.value = level * 0.45;
-      part.flame.material.uniforms.uTime!.value = elapsed + i;
-      part.tip.material.uniforms.uStrength!.value = level * 0.25;
-      part.tip.material.uniforms.uTime!.value = elapsed * 1.3 + i;
       part.embers.forEach((ember, k) => {
         const life = Math.max(0, age / ember.life);
         const alive = age > 0 && life < 1;
@@ -1100,20 +821,13 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
       approaching = Boolean(behind);
       if (behind) approach.copy(behind);
     },
-    landing,
-    lamps,
     curve,
     dispose: () => {
       paving.dispose();
       bulbGeometry.dispose();
       stemGeometry.dispose();
-      stemMaterial.dispose();
       grainGeometry.dispose();
       grainMaterial.dispose();
-      wispGeometry.dispose();
-      wispMaterial.dispose();
-      glitterGeometry.dispose();
-      glitterMaterial.dispose();
       riftCopies.forEach((copy) => copy.vapour.dispose());
       group.traverse((item) => {
         if (item instanceof Mesh && item.material instanceof ShaderMaterial) {
