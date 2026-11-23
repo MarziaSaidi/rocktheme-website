@@ -13,7 +13,13 @@ import type {
  * so the page renders on the server and the engine composes the frames.
  */
 
-export type Shot = Readonly<{ src: string; width: number; height: number; label?: string }>;
+export type Shot = Readonly<{
+  src: string;
+  width: number;
+  height: number;
+  label?: string;
+  alt?: string;
+}>;
 
 export type FrameSpec =
   | Readonly<{ kind: "screens"; shots: readonly Shot[] }>
@@ -40,18 +46,22 @@ export type ReelFrame = Readonly<{
   mobile?: FrameSpec;
   mobileAspect?: number;
   label: string;
+  title?: string;
+  annotations?: CaseStudyStory["annotations"];
 }>;
 
 export type ReelCard = Readonly<{
   type: "card";
   key: string;
   id: string;
+  anchorAliases?: readonly string[];
   /** The stage's id, so a link to a stage (`#problem`) still lands on it. */
   stage: string;
   number: string;
   label: string;
   title: string;
   body: readonly string[];
+  summary: string;
   points: readonly string[];
   notes: readonly (readonly [string, string])[];
   quote?: Readonly<{ text: string; attribution?: string }>;
@@ -85,6 +95,7 @@ const shot = (media: ImageMedia, label?: string): Shot => ({
   width: media.width,
   height: media.height,
   label,
+  alt: media.alt,
 });
 
 /** Shots of mixed shapes side by side at one height, with room for labels. */
@@ -197,19 +208,18 @@ function cardFor(
   const notes = notesOf(story);
   const points = story.supportingPoints ?? [];
   const length =
-    story.title.length +
-    body.join("").length +
-    points.join("").length +
-    notes.reduce((sum, [, text]) => sum + text.length, 0);
+    story.title.length + (story.summary ?? body[0] ?? "").length + points.join("").length;
   return {
     type: "card",
     key: `card-${story.id}`,
     id: story.id,
+    anchorAliases: story.anchorAliases,
     stage,
     number,
     label,
     title: story.title,
     body,
+    summary: story.summary ?? body[0] ?? "",
     points,
     notes,
     quote: story.quote,
@@ -227,13 +237,23 @@ export function buildReel(
   const items: ReelItem[] = [];
   const first = stages[0]?.stories[0];
   const firstBody = first ? paragraphs(first.description) : [];
+  const contributionNotes: readonly (readonly [string, string])[] = [
+    ...(info?.roleNote ? [["Project context", info.roleNote] as const] : []),
+    ...(info?.responsibilities?.length
+      ? [["My contribution", info.responsibilities.join(" · ")] as const]
+      : []),
+    ...(info?.tools?.length ? [["Tools", info.tools.join(" · ")] as const] : []),
+  ];
 
   stages.forEach((stage, stageIndex) => {
     const number = String(stageIndex + 1).padStart(2, "0");
     stage.stories.forEach((story) => {
       const isFirst = story === first;
       const full = reel?.fullStory === story.id;
-      const frame = story.visual ? frameFor(story.visual, `frame-${story.id}`, full) : null;
+      const baseFrame = story.visual ? frameFor(story.visual, `frame-${story.id}`, full) : null;
+      const frame = baseFrame
+        ? { ...baseFrame, title: story.title, annotations: story.annotations }
+        : null;
       const extra = story.supportingVideo
         ? frameFor(
             {
@@ -251,8 +271,16 @@ export function buildReel(
         // the first frame, already in view; the rest of it follows as a card.
         if (frame) items.push(frame);
         const rest = firstBody.slice(1);
-        if (rest.length || notesOf(story).length || story.supportingPoints?.length) {
-          items.push(cardFor(story, stage.id, number, stage.label, rest));
+        if (
+          rest.length ||
+          notesOf(story).length ||
+          contributionNotes.length ||
+          story.supportingPoints?.length
+        ) {
+          items.push({
+            ...cardFor(story, stage.id, number, stage.label, story.summary ? firstBody : rest),
+            notes: [...notesOf(story), ...contributionNotes],
+          });
         }
         if (extra) items.push(extra);
         return;
@@ -263,21 +291,24 @@ export function buildReel(
     });
   });
 
-  const facts = [info?.timeline, project.role[0], info?.status, info?.tools?.join(" · ")].filter(
-    (f): f is string => Boolean(f),
-  );
+  const facts = [
+    project.role[0],
+    info?.timeline ?? String(project.year),
+    info?.status,
+    info?.platform,
+  ].filter((f): f is string => Boolean(f));
   const lists = [
-    info?.responsibilities?.length
-      ? { title: info.deliverablesLabel ?? "My work", rows: info.responsibilities }
-      : null,
     facts.length ? { title: "Facts", rows: facts } : null,
-  ].filter((l): l is { title: string; rows: readonly string[] } => l !== null);
+    info?.responsibilities?.length
+      ? { title: info.deliverablesLabel ?? "My work", rows: info.responsibilities.slice(0, 3) }
+      : null,
+  ].filter((l): l is { title: string; rows: string[] } => l !== null);
 
   return {
     intro: {
       meta: `${project.category} · ${project.year}`,
       title: project.title,
-      lead: [project.shortDescription, ...firstBody.slice(0, 1)].filter(
+      lead: [project.shortDescription, ...(first?.summary ? [] : firstBody.slice(0, 1))].filter(
         (p, i, all) => all.indexOf(p) === i,
       ),
       lists,

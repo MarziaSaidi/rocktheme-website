@@ -1,6 +1,7 @@
 import type { CaseStudyColors } from "@/content/projects";
 
 import type { FrameSpec, Shot } from "./reelItems";
+import { advanceBoundary, type BoundaryProgress, type ReelDirection } from "./reelBoundary";
 
 /**
  * The case-study reel's motion.
@@ -9,8 +10,8 @@ import type { FrameSpec, Shot } from "./reelItems";
  * horizontal strip (vertical below 1000px). Every frame is an empty box in the
  * DOM, and one WebGL canvas draws the work into those boxes: each frame zooms
  * in as it arrives, drifts inside its frame, and bends and blurs with the
- * speed of the scroll. Pushing past the end carries the visitor on to the
- * next study.
+ * speed of the scroll. Continuing past either edge carries the visitor to
+ * the adjacent study.
  */
 
 export type ReelFrameNode = Readonly<{
@@ -28,16 +29,19 @@ export type ReelEngineOptions = Readonly<{
   hint: HTMLElement | null;
   next: HTMLElement | null;
   nextBar: HTMLElement | null;
+  previous: HTMLElement | null;
+  previousBar: HTMLElement | null;
   loader: HTMLElement | null;
   count: HTMLElement | null;
   cards: readonly HTMLElement[];
   frames: readonly ReelFrameNode[];
   colors: CaseStudyColors;
   nextColors?: CaseStudyColors;
-  /** The visitor pushed past the end. */
-  onCarry: () => void;
-  /** The page's colours should become the next study's (true) or this one's again. */
-  onNextInView: (inView: boolean) => void;
+  onStageChange?: (stage: string | null) => void;
+  /** The visitor deliberately continued past an edge. */
+  onCarry: (direction: ReelDirection) => void;
+  /** Match the visible boundary panel, or restore this study's colours. */
+  onBoundaryInView: (direction: ReelDirection | null) => void;
 }>;
 
 export type ReelEngine = Readonly<{
@@ -450,34 +454,56 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
   let target = 0;
   let current = 0;
   let max = 0;
+  let min = 0;
   let lastPush = 0;
   let pushDir = 0;
   let lockUntil = 0;
+  let measuredPage = vertical ? innerHeight : innerWidth;
+  let anchors: { el: HTMLElement; offset: number }[] = [];
+  let chapterPositions: { stage: string; offset: number }[] = [];
+  let reportedStage: string | null | undefined;
   const offsetOf = (el: HTMLElement) => (vertical ? el.offsetTop : el.offsetLeft);
   const measure = () => {
+    min = o.previous ? offsetOf(o.previous) : 0;
+    chapterPositions = o.cards.map((el) => ({
+      stage: el.dataset.stage ?? "",
+      offset: offsetOf(el),
+    }));
+    anchors = [
+      ...(o.previous ? [o.previous] : []),
+      o.intro,
+      ...o.track.querySelectorAll<HTMLElement>("[data-reel-item]"),
+    ].map((el) => ({
+      el,
+      offset: offsetOf(el),
+    }));
     max = o.next
       ? offsetOf(o.next)
       : Math.max(
           0,
           vertical ? o.track.scrollHeight - innerHeight : o.track.scrollWidth - innerWidth,
         );
-    target = clamp(target, 0, max);
+    target = clamp(target, min, max);
   };
   const add = (d: number) => {
     if (performance.now() < lockUntil) return;
-    target = clamp(target + d, 0, max);
+    target = clamp(target + d, min, max);
     lastPush = performance.now();
     pushDir = Math.sign(d);
   };
   const to = (v: number) => {
-    target = clamp(v, 0, max);
+    target = clamp(v, min, max);
   };
 
   on(
     window,
     "wheel",
     (e) => {
-      if ((e.target as Element | null)?.closest?.("[data-reel-menu]")) return;
+      if (
+        document.querySelector("[data-reel-dialog][open]") ||
+        (e.target as Element | null)?.closest?.("[data-reel-menu]")
+      )
+        return;
       e.preventDefault();
       const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1;
       add((Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * unit);
@@ -487,7 +513,12 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
 
   let drag: { p: number; t: number; v: number } | null = null;
   on(window, "pointerdown", (e) => {
-    if (e.pointerType === "mouse" || (e.target as Element).closest("a,button,[data-reel-menu]"))
+    if (
+      document.querySelector("[data-reel-dialog][open]") ||
+      e.pointerType === "mouse" ||
+      ((e.target as Element).closest("a,button,[data-reel-menu]") &&
+        !(e.target as Element).closest("[data-reel-previous],[data-reel-next]"))
+    )
       return;
     drag = { p: vertical ? e.clientY : e.clientX, t: performance.now(), v: 0 };
   });
@@ -513,12 +544,25 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
     window,
     "touchmove",
     (e) => {
-      if (!(e.target as Element).closest("[data-reel-menu]")) e.preventDefault();
+      if (
+        !document.querySelector("[data-reel-dialog][open]") &&
+        !(e.target as Element).closest("[data-reel-menu]")
+      )
+        e.preventDefault();
     },
     { passive: false },
   );
   on(window, "keydown", (e) => {
-    if ((e.target as Element).closest("input,textarea,[data-reel-menu]")) return;
+    if (
+      document.querySelector("[data-reel-dialog][open]") ||
+      (e.target as Element).closest("a,button,input,textarea,select,[data-reel-menu]")
+    )
+      return;
+    if (e.key === "Home" && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault();
+      to(0);
+      return;
+    }
     const page = vertical ? innerHeight : innerWidth;
     const step: Record<string, number> = {
       ArrowRight: 120,
@@ -528,7 +572,6 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       PageDown: page * 0.8,
       PageUp: -page * 0.8,
       " ": page * 0.8,
-      Home: -1e9,
       End: 1e9,
     };
     const m = step[e.key];
@@ -551,12 +594,21 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
 
   /* canvas size */
   const resize = () => {
-    vertical = window.innerWidth < BREAK;
+    const nextVertical = window.innerWidth < BREAK;
+    const changedDirection = nextVertical !== vertical;
+    const anchor = changedDirection
+      ? anchors.filter((a) => a.offset <= current + measuredPage * 0.25).at(-1)?.el
+      : undefined;
+    vertical = nextVertical;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     o.canvas.width = Math.round(innerWidth * dpr);
     o.canvas.height = Math.round(innerHeight * dpr);
     glh?.gl.viewport(0, 0, o.canvas.width, o.canvas.height);
     measure();
+    if (anchor) {
+      target = current = clamp(offsetOf(anchor) - (vertical ? 120 : innerWidth * 0.12), min, max);
+    }
+    measuredPage = vertical ? innerHeight : innerWidth;
     // A frame composed for the other orientation is composed again.
     for (const f of frames) {
       if (f.loaded && f.mobile && f.vertical !== vertical) void load(f);
@@ -575,7 +627,7 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       // No WebGL: the composite itself sits in the frame.
       const c = f.composite.canvas;
       if (c.parentElement !== f.el) {
-        f.el.replaceChildren(c);
+        f.el.prepend(c);
         Object.assign(c.style, {
           width: "100%",
           height: "100%",
@@ -616,6 +668,10 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
   };
 
   /* loader: counts what has actually arrived, then opens with a wipe */
+  // Entrances must start after the loading cover begins to reveal the page,
+  // rather than finishing underneath it. Client-side project changes have
+  // no cover, but still get a fresh entrance on every mount.
+  let textReadyAt = o.loader ? Infinity : performance.now() + 80;
   let loaded = 0;
   const jobs = frames.map((f) =>
     load(f).finally(() => {
@@ -635,6 +691,7 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       if (shown > 99.4 || reduce) {
         o.count!.textContent = "100";
         o.loader!.dataset.done = "";
+        textReadyAt = performance.now() + (reduce ? 0 : 400);
         return;
       }
       requestAnimationFrame(count);
@@ -646,22 +703,33 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
   /* deep links: #story-id lands on that story */
   const hash = decodeURIComponent(location.hash.slice(1));
   const linked = hash
-    ? (o.cards.find((c) => c.id === hash) ?? o.cards.find((c) => c.dataset.stage === hash))
+    ? (o.cards.find((c) => c.id === hash || c.dataset.anchorAliases?.split(" ").includes(hash)) ??
+      o.cards.find((c) => c.dataset.stage === hash))
     : undefined;
 
   measure();
   resize();
   if (linked) {
     target = current = clamp(offsetOf(linked) - (vertical ? 120 : innerWidth * 0.12), 0, max);
+  } else if (hash === "reel-end") {
+    const ending = o.track.querySelectorAll<HTMLElement>("[data-reel-item]:not([data-reel-next])");
+    const lastContent = ending[ending.length - 1];
+    if (lastContent)
+      target = current = clamp(
+        offsetOf(lastContent) -
+          (vertical ? 120 : Math.max(0, (innerWidth - lastContent.offsetWidth) / 2)),
+        0,
+        max,
+      );
   }
 
   /* frame loop */
   let speed = 0;
   let prev = current;
   let last = performance.now();
-  let overscroll = 0;
+  let boundaryProgress: BoundaryProgress = { direction: null, progress: 0 };
   let carried = false;
-  let nextInView = false;
+  let boundaryInView: ReelDirection | null = null;
   const hl = hexRgb(o.colors.highlight);
 
   const frame = (now: number) => {
@@ -681,34 +749,58 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
     o.track.style.transform = vertical
       ? `translate3d(0,${-current}px,0)`
       : `translate3d(${-current}px,0,0)`;
-    o.intro.style.opacity = String(1 - fit(current, 0, page * 0.42, 0, 1));
-    if (o.hint) o.hint.style.opacity = current > 30 ? "0" : "";
-
-    // The next study's colours take over once its panel fills the screen.
-    if (o.next) {
-      const inView = current > max - page * 0.5;
-      if (inView !== nextInView) {
-        nextInView = inView;
-        o.onNextInView(inView);
-      }
-      const push = performance.now() - lastPush < 140 ? pushDir : 0;
-      if (target >= max - 1 && push > 0) overscroll += dt * 3;
-      else if (push < 0) overscroll -= dt * 5;
-      else overscroll -= dt * 0.2;
-      overscroll = clamp(overscroll, 0, 1);
-      if (o.nextBar) o.nextBar.style.transform = `scaleX(${overscroll})`;
-      if (overscroll >= 1 && !carried) {
-        carried = true;
-        lockUntil = performance.now() + 1200;
-        o.onCarry();
-      }
+    // The reference's text becomes quieter during a scroll, then returns
+    // as its momentum settles. Use the existing smoothed velocity so the
+    // response works in either direction and never needs another timer.
+    const textOpacity = reduce ? 1 : 1 - Math.min(vertical ? 0.3 : 0.72, speed * 24);
+    o.root.style.setProperty("--reel-text-opacity", String(textOpacity));
+    const introFocused = o.intro.contains(document.activeElement);
+    o.intro.style.opacity = String(
+      reduce || introFocused ? 1 : (1 - fit(Math.abs(current), 0, page * 0.42, 0, 1)) * textOpacity,
+    );
+    if (o.hint) o.hint.style.opacity = Math.abs(current) > 30 ? "0" : "";
+    const activeStage =
+      chapterPositions.filter((chapter) => chapter.offset <= current + page * 0.35).at(-1)?.stage ??
+      null;
+    if (activeStage !== reportedStage) {
+      reportedStage = activeStage;
+      o.onStageChange?.(activeStage);
     }
 
-    // Story cards rise in as they reach the screen.
-    for (const card of o.cards) {
-      if (card.dataset.in !== undefined) continue;
-      const r = card.getBoundingClientRect();
-      if ((vertical ? r.top : r.left) < page * 0.86) card.dataset.in = "";
+    const inView =
+      o.previous && current < min + page * 0.5
+        ? "previous"
+        : o.next && current > max - page * 0.5
+          ? "next"
+          : null;
+    if (inView !== boundaryInView) {
+      boundaryInView = inView;
+      o.onBoundaryInView(inView);
+    }
+    boundaryProgress = advanceBoundary(boundaryProgress, {
+      atPrevious: Boolean(o.previous) && target <= min + 1 && current <= min + page * 0.12,
+      atNext: Boolean(o.next) && target >= max - 1 && current >= max - page * 0.12,
+      push: performance.now() - lastPush < 140 ? pushDir : 0,
+      dt,
+    });
+    if (o.nextBar)
+      o.nextBar.style.transform = `scaleX(${boundaryProgress.direction === "next" ? boundaryProgress.progress : 0})`;
+    if (o.previousBar)
+      o.previousBar.style.transform = `scaleX(${boundaryProgress.direction === "previous" ? boundaryProgress.progress : 0})`;
+    if (boundaryProgress.progress >= 1 && boundaryProgress.direction && !carried) {
+      carried = true;
+      lockUntil = performance.now() + 1200;
+      o.onCarry(boundaryProgress.direction);
+    }
+
+    // Reveal the opening hierarchy on arrival, and story cards as they enter.
+    if (reduce || now >= textReadyAt) {
+      o.intro.dataset.in = "";
+      for (const card of o.cards) {
+        if (card.dataset.in !== undefined) continue;
+        const r = card.getBoundingClientRect();
+        if ((vertical ? r.top : r.left) < page * 0.86) card.dataset.in = "";
+      }
     }
 
     const gl = glh?.gl;
@@ -773,6 +865,10 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
         if (f.tex && glh) glh.gl.deleteTexture(f.tex);
       }
       glh?.release();
+      o.root.style.removeProperty("--reel-text-opacity");
+      o.intro.style.removeProperty("opacity");
+      delete o.intro.dataset.in;
+      for (const card of o.cards) delete card.dataset.in;
       delete html.dataset.reel;
     },
   };

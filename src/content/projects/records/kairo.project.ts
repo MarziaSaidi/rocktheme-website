@@ -69,6 +69,12 @@ export const kairoProject = {
         stories: [
           {
             id: "live-experience",
+            summary: "Turn a visitor’s own words into a working product demo.",
+            supportingPoints: [
+              "Describe a need.",
+              "Try the generated workflow.",
+              "Ask for a change.",
+            ],
             title: "Type what you need. Get a working demo.",
             description:
               "Kairo turns a visitor's description of their need into a working demo of a real product, with Calendly as the example. I designed and built it, from the idea to the code. The recording shows a demo being generated, booked and then changed.",
@@ -88,6 +94,32 @@ export const kairoProject = {
         stories: [
           {
             id: "different-contexts",
+            annotations: [
+              {
+                x: 43,
+                y: 39,
+                title: "Start with their own words",
+                body: "The visitor describes what they do and need, rather than choosing from a feature list.",
+              },
+              {
+                x: 73,
+                y: 39,
+                title: "Turn the context into a demo",
+                body: "Evolve uses that description to generate a workflow grounded in Calendly’s real capabilities.",
+              },
+              {
+                x: 44,
+                y: 80,
+                title: "Let them try the workflow",
+                body: "The generated example lets visitors select a time and continue through the booking steps. This prototype has only been tested by me so far.",
+              },
+            ],
+            summary: "A dentist, recruiter, and conservator need different scheduling workflows.",
+            supportingPoints: [
+              "Start with the visitor’s words.",
+              "Use Calendly as the example product.",
+              "Generate a scenario for their context.",
+            ],
             title: "What if software could introduce itself differently to everyone?",
             description:
               "Product demos show every visitor the same thing. A dentist, a recruiter and a conservator might all need a scheduling tool, but for different reasons. Using Calendly, I built one system that turns each visitor's own words into a demo of their workflow, with no hand-made demo per audience.",
@@ -102,6 +134,12 @@ export const kairoProject = {
         stories: [
           {
             id: "grounded-composition",
+            summary: "Let the model choose the scenario and keep the behavior in code.",
+            supportingPoints: [
+              "Choose from real Calendly capabilities.",
+              "Validate the typed specification.",
+              "Calculate times and booking state in code.",
+            ],
             title: "The model picks the features. The code makes them work.",
             description:
               "A generated demo is useless if it shows features the product doesn't have. Claude chooses only from Calendly's real capabilities (availability, invitee questions, reminders, group scheduling) and returns a typed spec. Schema checks reject anything else. The app's own code then works out the times and keeps the booking consistent.",
@@ -124,6 +162,12 @@ export const kairoProject = {
         stories: [
           {
             id: "refinement",
+            summary: "Change the lesson duration and buffer while keeping the useful context.",
+            supportingPoints: [
+              "Update to a 60-minute lesson.",
+              "Add a 30-minute buffer.",
+              "Keep the student question and reminder.",
+            ],
             title: "Ask for a change. The demo keeps what still fits.",
             description:
               "After trying the generated piano-teaching demo, the visitor requests a 60-minute lesson with 30 minutes afterward. Kairo includes the earlier context when generating the revision. Duration and buffer change, while the student question and reminder remain. The revised example resets its selections so the visitor chooses a time that fits the new constraints.",
@@ -139,6 +183,12 @@ export const kairoProject = {
           },
           {
             id: "connected-confirmation",
+            summary: "Confirm the example while making its limits explicit.",
+            supportingPoints: [
+              "Retain the time, student level, and reminder.",
+              "Clearly label the booking as a demo.",
+              "Create no real booking or email.",
+            ],
             title: "Book it, with a clear note that it isn't real.",
             description:
               "The visitor selects a new time, supplies a student level, reviews a reminder and confirms the example. The confirmation retains those choices and explicitly states that no real booking or email was created.",
@@ -160,6 +210,12 @@ export const kairoProject = {
         stories: [
           {
             id: "result",
+            summary: "Designed and built end to end; only tested by me so far.",
+            supportingPoints: [
+              "Generate a working demo from a sentence.",
+              "Refine the scenario on request.",
+              "Next: compare understanding against a standard tour.",
+            ],
             eyebrow: "Outcome / what was built",
             title: "One system, a different demo for every visitor.",
             description:
