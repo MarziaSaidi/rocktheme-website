@@ -443,6 +443,15 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
 
       const smooth = (edge0: number, edge1: number, value: number) =>
         THREE.MathUtils.smoothstep(value, edge0, edge1);
+      /*
+       * Smootherstep, kept to 0..1. Unclamped, an input a hair under 1 comes
+       * out a hair over it (1 + 1e-15), and a curve sampled past its end
+       * throws inside three.js, which stops the frame loop for good.
+       */
+      const settle = (u: number) => {
+        const c = Math.min(1, Math.max(0, u));
+        return Math.min(1, Math.max(0, c * c * c * (c * (c * 6 - 15) + 10)));
+      };
 
       function step(deltaSeconds: number) {
         const follow = 1 - Math.exp(-deltaSeconds * 9);
@@ -500,14 +509,12 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
         const t = clock - lead;
         if (t < 0) {
           // Round to the doorway's front, eased in and out, looking at it all the way.
-          const u = clock / lead;
-          const along = u * u * u * (u * (u * 6 - 15) + 10);
+          const along = settle(clock / lead);
           swingEyes.getPoint(swingEyes.getUtoTmapping(along, 0), eye);
           swingAims.getPoint(along, aim);
         } else if (t < JOURNEY.through) {
           // Eased in and out: it comes to rest just past the doorway.
-          const u = t / JOURNEY.through;
-          const along = u * u * u * (u * (u * 6 - 15) + 10);
+          const along = settle(t / JOURNEY.through);
           const at = throughEyes.getUtoTmapping(along, 0);
           throughEyes.getPoint(at, eye);
           throughAims.getPoint(at, aim);
@@ -517,7 +524,7 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
         } else {
           // Eased in, never out: still moving as the gate dissolves.
           const u = Math.min(1, (t - JOURNEY.hold) / (JOURNEY.end - JOURNEY.hold));
-          const along = u * u * (2 - u);
+          const along = Math.min(1, u * u * (2 - u));
           const at = craneEyes.getUtoTmapping(along, 0);
           craneEyes.getPoint(at, eye);
           craneAims.getPoint(at, aim);

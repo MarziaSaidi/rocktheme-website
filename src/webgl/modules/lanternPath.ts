@@ -489,11 +489,16 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
     });
     /*
      * No painted glow: the vapour is what shines, and a small real light lets
-     * the stones and the water take it.
+     * the stones and the water take it. The light stands outside the lamp,
+     * which is hidden until it grows: a light that appears changes the light
+     * count, and every lit material in the scene (doorway, water, paving)
+     * would rebuild its shader on the spot, stalling the walk. It is always
+     * there, dark until its lamp is lit.
      */
     const glow = new PointLight(0xb98cff, 0, 3.2, 2);
-    glow.position.y = BULB_CENTRE;
-    lamp.add(stem, bulb, glow);
+    glow.position.copy(at).setY(0.02 + BULB_CENTRE);
+    group.add(glow);
+    lamp.add(stem, bulb);
     group.add(lamp);
     lamp.visible = false;
     return { lamp, along, glass, embers, glow, grown: 0 };
@@ -611,7 +616,8 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
       out.copy(rim);
       return Math.max(0.001, (local - HOP.rest) / HOP.swell);
     }
-    const top = rim.clone().setY(rim.y + 1.5);
+    // Low enough that the whole hop, climb and arc, stays inside the resting frame.
+    const top = rim.clone().setY(rim.y + 0.8);
     if (local < HOP.rest + HOP.swell + HOP.climb) {
       // Straight up out of the lamp, slowing toward the top.
       const u = (local - HOP.rest - HOP.swell) / HOP.climb;
@@ -623,8 +629,8 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
     const next = heart(hop + 1);
     c1.copy(top)
       .lerp(next, 0.3)
-      .setY(top.y + 0.7);
-    c2.copy(next).setY(next.y + 2.3);
+      .setY(top.y + 0.35);
+    c2.copy(next).setY(next.y + 1.3);
     cubic(top, c1, c2, next, u, out);
     return FLYING;
   };
@@ -772,7 +778,7 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
       const level = catching * (steady + flare);
       // Clear glass: it only catches a little of the vapour's light.
       part.glass.uniforms.uLit!.value = Math.min(1, level) * 0.3;
-      part.glow.intensity = level * 1.6;
+      part.glow.intensity = level * 1.6 * part.grown;
       {
         const copy = riftCopies[i]!;
         copy.holder.visible = level > 0.01 && part.grown > 0.01;
