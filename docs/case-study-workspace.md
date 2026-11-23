@@ -129,3 +129,7 @@ Stories with evidence offer a direct primary action to their corresponding frame
 The persistent Jump to select lists unique stages, scrolls using the reel engine, updates the fragment and focuses the selected heading. On a horizontal/vertical breakpoint change, the engine maps the reader's cached content anchor into the new layout instead of reusing the old pixel offset. Detail dialogs explicitly retain project color variables.
 
 The screen inspector has a selected annotation, Previous/Next controls, a position announcement, and a pointer-visibility switch. Marker disks are 28px inside 44px buttons. Zoom and pointer visibility share a toolbar below the image. Annotated comparisons retain the same evidence column when switching to the original state.
+
+### Current section picker
+
+`CaseStudyContents` replaces the native Jump to select. It shows the current section and position and opens a palette-matched contents popover. The engine reports stage changes through `onStageChange`; the popover marks the active link, supports arrows/Home/End, and uses native Escape/outside dismissal. Selecting a section keeps the existing deep-link and heading-focus behavior. This navigation-only revision does not modify story action buttons or StudyExplorer.

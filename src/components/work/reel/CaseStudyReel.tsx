@@ -11,6 +11,7 @@ import type { ReelCard, ReelFrame, ReelIntro, ReelItem, ReelNext } from "./reelI
 
 import styles from "./CaseStudyReel.module.css";
 import { StudyExplorer } from "./StudyExplorer";
+import { CaseStudyContents } from "./CaseStudyContents";
 
 /** The counting loader opens a hard load only; moving between studies never shows it. */
 let mountedBefore = false;
@@ -171,6 +172,7 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
   const frameEls = useRef(new Map<string, HTMLDivElement>());
   const engine = useRef<ReelEngine | null>(null);
   const [exploring, setExploring] = useState<ReelCard | ReelFrame | null>(null);
+  const [currentStage, setCurrentStage] = useState<string | null>(null);
 
   useEffect(() => {
     mountedBefore = true;
@@ -199,6 +201,7 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
       frames,
       colors,
       nextColors: next?.colors,
+      onStageChange: setCurrentStage,
       onNextInView: (inView) => {
         applyColors([el, document.documentElement], inView && next ? next.colors : colors);
       },
@@ -322,35 +325,23 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
       <p ref={hint} className={styles.hint} aria-hidden="true">
         Scroll to explore <span>→</span>
       </p>
-      <nav className={styles.chapterNav} aria-label="Case study sections" data-reel-menu="">
-        <label htmlFor="study-chapter">Jump to</label>
-        <select
-          id="study-chapter"
-          value=""
-          onChange={(event) => {
-            const el = root.current?.querySelector<HTMLElement>(
-              `[id="${CSS.escape(event.target.value)}"]`,
-            );
-            if (el) {
-              engine.current?.scrollTo(el);
-              el.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
-              history.replaceState(null, "", `#${encodeURIComponent(event.target.value)}`);
-            }
-          }}
-        >
-          <option value="" disabled>
-            Choose a section
-          </option>
-          {items
-            .filter((i): i is ReelCard => i.type === "card")
-            .filter((i, index, all) => all.findIndex((c) => c.stage === i.stage) === index)
-            .map((card) => (
-              <option key={card.stage} value={card.id}>
-                {card.label}
-              </option>
-            ))}
-        </select>
-      </nav>
+      <CaseStudyContents
+        chapters={items
+          .filter((item): item is ReelCard => item.type === "card")
+          .filter(
+            (item, index, all) =>
+              all.findIndex((chapter) => chapter.stage === item.stage) === index,
+          )}
+        currentStage={currentStage}
+        onNavigate={(id) => {
+          const el = root.current?.querySelector<HTMLElement>(`[id="${CSS.escape(id)}"]`);
+          if (el) {
+            engine.current?.scrollTo(el);
+            el.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+            history.replaceState(null, "", `#${encodeURIComponent(id)}`);
+          }
+        }}
+      />
       {exploring ? (
         <StudyExplorer
           key={exploring.key}
