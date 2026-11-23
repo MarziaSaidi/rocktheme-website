@@ -2,6 +2,7 @@ export {
   getAllProjects,
   getFeaturedProjects,
   getNextProject,
+  getPreviousProject,
   getProjectBySlug,
   getProjectRoute,
   getProjectStaticParams,

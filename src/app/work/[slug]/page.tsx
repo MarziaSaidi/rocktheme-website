@@ -8,6 +8,7 @@ import {
   getCaseStudyColors,
   getCaseStudyStages,
   getNextProject,
+  getPreviousProject,
   getProjectBySlug,
   getProjectRoute,
   getProjectStaticParams,
@@ -51,6 +52,7 @@ export default async function CaseStudyPage({ params }: CaseStudyPageProps) {
   }
 
   const next = getNextProject(project);
+  const previous = getPreviousProject(project);
   const { intro, items } = buildReel(project, getCaseStudyStages(project));
 
   return (
@@ -61,6 +63,15 @@ export default async function CaseStudyPage({ params }: CaseStudyPageProps) {
         intro={intro}
         items={items}
         colors={getCaseStudyColors(project)}
+        previous={
+          previous
+            ? {
+                title: previous.title,
+                href: getProjectRoute(previous),
+                colors: getCaseStudyColors(previous),
+              }
+            : undefined
+        }
         next={
           next.slug !== project.slug
             ? { title: next.title, href: getProjectRoute(next), colors: getCaseStudyColors(next) }

@@ -10,9 +10,13 @@ import { createReelEngine, type ReelEngine } from "./reelEngine";
 import type { ReelCard, ReelFrame, ReelIntro, ReelItem, ReelNext } from "./reelItems";
 
 import styles from "./CaseStudyReel.module.css";
+import { StudyExplorer } from "./StudyExplorer";
+import { CaseStudyContents } from "./CaseStudyContents";
 
 /** The counting loader opens a hard load only; moving between studies never shows it. */
 let mountedBefore = false;
+// Remember actual forward visits as well as the registry's default order.
+const previousVisits = new Map<string, ReelNext>();
 
 const colorVars = (c: CaseStudyColors) =>
   ({
@@ -42,7 +46,24 @@ function clearColors(el: HTMLElement) {
   }
 }
 
-function Card({ card }: Readonly<{ card: ReelCard }>) {
+const frameAction = (frame: ReelFrame) => {
+  if (frame.spec.kind === "video") return "Watch demo";
+  if (frame.spec.shots.some((shot) => shot.label === "Before")) return "Compare designs";
+  if (frame.annotations?.length) return "View annotated screen";
+  return frame.spec.shots.length > 1 ? "View screens" : "View full screen";
+};
+
+function Card({
+  card,
+  frame,
+  onExplore,
+  onViewScreen,
+}: Readonly<{
+  card: ReelCard;
+  frame?: ReelFrame;
+  onExplore: () => void;
+  onViewScreen: () => void;
+}>) {
   return (
     <article
       id={card.id}
@@ -51,21 +72,22 @@ function Card({ card }: Readonly<{ card: ReelCard }>) {
       data-reel-item=""
       data-reel-card=""
       data-stage={card.stage}
+      data-anchor-aliases={card.anchorAliases?.join(" ")}
     >
       <p className={styles.cardLabel}>
         <span>{card.number}</span>
         <span>{card.label}</span>
       </p>
-      <h2 className={styles.cardTitle}>{card.title}</h2>
+      <h2 className={styles.cardTitle} tabIndex={-1}>
+        {card.title}
+      </h2>
       {card.metric ? (
         <p className={styles.metric}>
           <span>{card.metric.value}</span> {card.metric.label}
         </p>
       ) : null}
       <div className={styles.cardBody}>
-        {card.body.map((p) => (
-          <p key={p}>{p}</p>
-        ))}
+        {card.summary ? <p>{card.summary}</p> : null}
         {card.points.length ? (
           <ul>
             {card.points.map((p) => (
@@ -80,12 +102,20 @@ function Card({ card }: Readonly<{ card: ReelCard }>) {
           </blockquote>
         ) : null}
       </div>
-      {card.notes.map(([label, text]) => (
-        <div key={label} className={styles.note}>
-          <p className={styles.noteLabel}>{label}</p>
-          <p>{text}</p>
-        </div>
-      ))}
+      <div className={styles.cardActions}>
+        {frame ? (
+          <button className={styles.viewScreen} onClick={onViewScreen} aria-haspopup="dialog">
+            {frameAction(frame)}
+            <span className={styles.srOnly}>: {card.title}</span>
+          </button>
+        ) : null}
+        {card.notes.length || card.body.join(" ") !== card.summary ? (
+          <button className={styles.readMore} onClick={onExplore} aria-haspopup="dialog">
+            Design details<span className={styles.srOnly}> about {card.title}</span>{" "}
+            <span aria-hidden="true">+</span>
+          </button>
+        ) : null}
+      </div>
     </article>
   );
 }
@@ -93,13 +123,18 @@ function Card({ card }: Readonly<{ card: ReelCard }>) {
 function Frame({
   frame,
   refFn,
-}: Readonly<{ frame: ReelFrame; refFn: (el: HTMLDivElement | null) => void }>) {
+  onExplore,
+}: Readonly<{
+  frame: ReelFrame;
+  refFn: (el: HTMLDivElement | null) => void;
+  onExplore: () => void;
+}>) {
   return (
     <div
       ref={refFn}
       className={styles.frame}
-      role="img"
-      aria-label={frame.label}
+      role="group"
+      aria-label={frame.title ?? frame.label}
       data-reel-item=""
       data-full={frame.full ? "" : undefined}
       style={
@@ -108,7 +143,12 @@ function Frame({
           "--aspect-phone": frame.mobileAspect ?? (frame.full ? 1 : Math.max(frame.aspect, 0.8)),
         } as CSSProperties
       }
-    />
+    >
+      <button className={styles.exploreButton} onClick={onExplore} aria-haspopup="dialog">
+        <span aria-hidden="true">+</span> {frameAction(frame)}
+        <span className={styles.srOnly}>: {frame.title ?? frame.label}</span>
+      </button>
+    </div>
   );
 }
 
@@ -118,10 +158,19 @@ export type CaseStudyReelProps = Readonly<{
   items: readonly ReelItem[];
   colors: CaseStudyColors;
   next?: ReelNext;
+  previous?: ReelNext;
 }>;
 
-export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyReelProps) {
+export function CaseStudyReel({
+  slug,
+  intro,
+  items,
+  colors,
+  next,
+  previous: defaultPrevious,
+}: CaseStudyReelProps) {
   const router = useRouter();
+  const [previous] = useState(() => previousVisits.get(`/work/${slug}`) ?? defaultPrevious);
   const [showLoader] = useState(() => !mountedBefore);
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -130,10 +179,14 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
   const hint = useRef<HTMLParagraphElement>(null);
   const nextRef = useRef<HTMLAnchorElement>(null);
   const nextBar = useRef<HTMLSpanElement>(null);
+  const previousRef = useRef<HTMLAnchorElement>(null);
+  const previousBar = useRef<HTMLSpanElement>(null);
   const loader = useRef<HTMLDivElement>(null);
   const count = useRef<HTMLSpanElement>(null);
   const frameEls = useRef(new Map<string, HTMLDivElement>());
   const engine = useRef<ReelEngine | null>(null);
+  const [exploring, setExploring] = useState<ReelCard | ReelFrame | null>(null);
+  const [currentStage, setCurrentStage] = useState<string | null>(null);
 
   useEffect(() => {
     mountedBefore = true;
@@ -156,32 +209,42 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
       hint: hint.current,
       next: nextRef.current,
       nextBar: nextBar.current,
+      previous: previousRef.current,
+      previousBar: previousBar.current,
       loader: loader.current,
       count: count.current,
       cards: [...el.querySelectorAll<HTMLElement>("[data-reel-card]")],
       frames,
       colors,
       nextColors: next?.colors,
-      onNextInView: (inView) => {
-        applyColors([el, document.documentElement], inView && next ? next.colors : colors);
+      onStageChange: setCurrentStage,
+      onBoundaryInView: (boundary) => {
+        const adjacent =
+          boundary === "next" ? next : boundary === "previous" ? previous : undefined;
+        applyColors([el, document.documentElement], adjacent?.colors ?? colors);
       },
-      onCarry: () => {
-        if (!next) return;
-        // The next study's colours stay on the root across the route change, so nothing flashes.
-        applyColors([document.documentElement], next.colors);
+      onCarry: (direction) => {
+        const adjacent = direction === "next" ? next : previous;
+        if (!adjacent) return;
+        if (direction === "next")
+          previousVisits.set(adjacent.href, { title: intro.title, href: `/work/${slug}`, colors });
+        applyColors([document.documentElement], adjacent.colors);
         carrying = true;
-        router.push(next.href, { scroll: false });
+        router.push(direction === "previous" ? `${adjacent.href}#reel-end` : adjacent.href, {
+          scroll: false,
+        });
       },
     });
     let carrying = false;
-    applyColors([document.documentElement], colors);
+    applyColors([el, document.documentElement], colors);
     if (next) router.prefetch(next.href);
+    if (previous) router.prefetch(previous.href);
     return () => {
       engine.current?.destroy();
       engine.current = null;
       if (!carrying) clearColors(document.documentElement);
     };
-  }, [slug, items, colors, next, router]);
+  }, [slug, intro.title, items, colors, next, previous, router]);
 
   return (
     <div ref={root} className={styles.reel} style={colorVars(colors)} data-case-reel="">
@@ -189,6 +252,31 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
 
       <div className={styles.view}>
         <div ref={track} className={styles.track}>
+          {previous ? (
+            <Link
+              ref={previousRef}
+              href={`${previous.href}#reel-end`}
+              scroll={false}
+              className={`${styles.next} ${styles.previous}`}
+              style={
+                {
+                  "--next-bg": previous.colors.bg,
+                  "--next-text": previous.colors.text,
+                  "--next-hl": previous.colors.highlight,
+                } as CSSProperties
+              }
+              data-reel-previous=""
+            >
+              <span className={styles.nextLabel}>Previous case study</span>
+              <span className={styles.nextTitle}>{previous.title}</span>
+              <span className={`${styles.nextTrack} ${styles.previousTrack}`} aria-hidden="true">
+                <span ref={previousBar} />
+              </span>
+              <span className={styles.nextHint} aria-hidden="true">
+                Keep scrolling back
+              </span>
+            </Link>
+          ) : null}
           <section ref={introRef} className={styles.intro} aria-labelledby="reel-title">
             <p className={styles.meta}>{intro.meta}</p>
             <h1 id="reel-title" className={styles.title}>
@@ -228,11 +316,25 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
 
           {items.map((item) =>
             item.type === "card" ? (
-              <Card key={item.key} card={item} />
+              <Card
+                key={item.key}
+                card={item}
+                frame={items.find(
+                  (f): f is ReelFrame => f.type === "frame" && f.key === `frame-${item.id}`,
+                )}
+                onExplore={() => setExploring(item)}
+                onViewScreen={() => {
+                  const frame = items.find(
+                    (f) => f.type === "frame" && f.key === `frame-${item.id}`,
+                  );
+                  if (frame) setExploring(frame);
+                }}
+              />
             ) : (
               <Frame
                 key={item.key}
                 frame={item}
+                onExplore={() => setExploring(item)}
                 refFn={(el) => {
                   if (el) frameEls.current.set(item.key, el);
                   else frameEls.current.delete(item.key);
@@ -245,6 +347,10 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
             <Link
               ref={nextRef}
               href={next.href}
+              scroll={false}
+              onNavigate={() =>
+                previousVisits.set(next.href, { title: intro.title, href: `/work/${slug}`, colors })
+              }
               className={styles.next}
               style={
                 {
@@ -254,6 +360,7 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
                 } as CSSProperties
               }
               data-reel-item=""
+              data-reel-next=""
             >
               <span className={styles.nextLabel}>Next case study</span>
               <span className={styles.nextTitle}>{next.title}</span>
@@ -271,6 +378,31 @@ export function CaseStudyReel({ slug, intro, items, colors, next }: CaseStudyRee
       <p ref={hint} className={styles.hint} aria-hidden="true">
         Scroll to explore <span>→</span>
       </p>
+      <CaseStudyContents
+        chapters={items
+          .filter((item): item is ReelCard => item.type === "card")
+          .filter(
+            (item, index, all) =>
+              all.findIndex((chapter) => chapter.stage === item.stage) === index,
+          )}
+        currentStage={currentStage}
+        onNavigate={(id) => {
+          const el = root.current?.querySelector<HTMLElement>(`[id="${CSS.escape(id)}"]`);
+          if (el) {
+            engine.current?.scrollTo(el);
+            el.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+            history.replaceState(null, "", `#${encodeURIComponent(id)}`);
+          }
+        }}
+      />
+      {exploring ? (
+        <StudyExplorer
+          key={exploring.key}
+          item={exploring}
+          style={colorVars(colors)}
+          onClose={() => setExploring(null)}
+        />
+      ) : null}
 
       {showLoader ? (
         <div ref={loader} className={styles.loader} data-reel-loader="" aria-hidden="true">

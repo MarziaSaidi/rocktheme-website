@@ -39,6 +39,14 @@ export function getNextProject(project: Project): Project {
   return requireProjectBySlug(project.nextProjectSlug);
 }
 
+/** Invert the authored links; featured studies take priority over old draft branches. */
+export function getPreviousProject(project: Project): Project | undefined {
+  const candidates = getAllProjects().filter(
+    (candidate) => candidate.slug !== project.slug && candidate.nextProjectSlug === project.slug,
+  );
+  return candidates.find((candidate) => candidate.featured) ?? candidates[0];
+}
+
 export function getProjectRoute(project: Pick<Project, "caseStudyUrl">): `/work/${string}` {
   return project.caseStudyUrl;
 }
