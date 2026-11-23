@@ -72,6 +72,7 @@ function Card({
       data-reel-item=""
       data-reel-card=""
       data-stage={card.stage}
+      data-anchor-aliases={card.anchorAliases?.join(" ")}
     >
       <p className={styles.cardLabel}>
         <span>{card.number}</span>

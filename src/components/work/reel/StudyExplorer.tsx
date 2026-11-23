@@ -1,9 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import Image from "next/image";
 import type { ReelCard, ReelFrame } from "./reelItems";
 import styles from "./CaseStudyReel.module.css";
+
+const subscribeToViewport = (notify: () => void) => {
+  const query = window.matchMedia("(max-width: 999px)");
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+};
+const isNarrowViewport = () => window.matchMedia("(max-width: 999px)").matches;
+const serverViewport = () => false;
 
 /** Original evidence, with visitor-controlled states and authored pointers. */
 export function StudyExplorer({
@@ -28,7 +36,11 @@ export function StudyExplorer({
   }, []);
 
   const frame = item.type === "frame" ? item : null;
-  const spec = frame?.spec;
+  const narrow = useSyncExternalStore(subscribeToViewport, isNarrowViewport, serverViewport);
+  // Authored pointers use the original image coordinates. Only substitute
+  // an unannotated responsive asset, so those coordinates never drift.
+  const mobileEvidence = narrow && frame?.mobile && !frame.annotations?.length;
+  const spec = mobileEvidence ? frame.mobile : frame?.spec;
   const shots = spec && spec.kind !== "video" ? spec.shots : [];
   const shot = shots[shotIndex];
   const annotations = frame?.annotations?.filter((a) => (a.shot ?? 0) === shotIndex) ?? [];
@@ -113,7 +125,11 @@ export function StudyExplorer({
               className={styles.explorerEvidence}
               data-annotated={frame?.annotations?.length ? "" : undefined}
             >
-              <div className={styles.screenStage} data-enlarged={enlarged ? "" : undefined}>
+              <div
+                className={styles.screenStage}
+                data-mobile-evidence={mobileEvidence ? "" : undefined}
+                data-enlarged={enlarged ? "" : undefined}
+              >
                 <div
                   className={styles.annotatedImage}
                   style={{ "--image-ratio": shot.width / shot.height } as CSSProperties}
@@ -142,13 +158,15 @@ export function StudyExplorer({
                     : null}
                 </div>
                 <div className={styles.screenTools}>
-                  <button
-                    className={styles.enlargeScreen}
-                    aria-pressed={enlarged}
-                    onClick={() => setEnlarged(!enlarged)}
-                  >
-                    {enlarged ? "Fit to view" : "Zoom in"}
-                  </button>
+                  {!mobileEvidence ? (
+                    <button
+                      className={styles.enlargeScreen}
+                      aria-pressed={enlarged}
+                      onClick={() => setEnlarged(!enlarged)}
+                    >
+                      {enlarged ? "Fit to view" : "Zoom in"}
+                    </button>
+                  ) : null}
                   {annotations.length ? (
                     <button
                       className={styles.pointerToggle}

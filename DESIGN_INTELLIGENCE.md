@@ -112,6 +112,24 @@ Considered a styled select, a full persistent chapter rail, and a compact curren
 
 Verified the picker on Quill's light palette and Survue's dark palette, at a short 433 × 573 window, desktop 1280 × 720 and phone 390 × 844. Checked selected-row styling, current-section updates during navigation, ArrowDown then Enter selecting a new section, heading focus, Escape returning focus to the trigger, and outside-click dismissal. Increased icon/check and focus-outline contrast during the dark-theme critique. The default select and its placeholder are gone. The details renderer, existing action buttons and project records have no diff from the committed version. Changed-file ESLint, TypeScript, content validation and production build pass; assistive-technology speech and real touch hardware remain untested.
 
+## Cross-case-study consistency audit — 2026-11-23
+
+Scope: audit only; no UI changes. Compared Quill & Pigeon, Survue, Forma and Kairo in the browser at 1280 × 720; checked Survue's evidence dialog at 390 × 844. Findings below are observations and design judgments, not measured user-test results.
+
+### Five principal weaknesses and proposed fixes
+
+1. **High — Mobile evidence changes format when opened.** Survue's flow has a portrait mobile asset in the reel, but StudyExplorer always uses frame.spec. On the tested phone its detail view displayed user-flow-wide.png at 316 × 158, making the flow difficult to read. Use the appropriate mobile evidence in the viewer or offer a readable, visitor-controlled pan/zoom view. Preserve original evidence and pointer coordinates when choosing variants.
+2. **Medium — Intro alignment depends on metadata density.** Quill's longer My work/Facts stack and Forma's two-line Facts block produce visibly different vertical title positions because the entire intro grid is centered. Establish a shared opening alignment and consistent core fields: role, time, project context and status, using only known information. Keep project-specific extras optional. The current adapter omits authored roleNote and platform fields.
+3. **Medium — Decision annotations are uneven.** Kairo has no authored annotations; Quill has them on Errors, Survue on the final warning states, and Forma on booking confirmation. Give each study a comparable key decision to explore, with a few precise pointers where supported by real evidence. Do not add interactions merely to equalize counts.
+4. **Medium — Forma's pacing becomes text-heavy.** Questions, Choosing and Tasks are three successive text-only cards before the next screenshot. Other studies interleave evidence more frequently. Consolidate the visible research summary and associate the task findings with their existing screens; retain complete prose in Design details.
+5. **Medium — Important intro information is visually secondary.** Responsibilities and facts render at 12px while summary and card body copy render at 16px. This is a shared hierarchy weakness rather than a per-project CSS difference, and the denser Quill/Survue lists accentuate it. Use a readable, shared metadata scale and shorten the initial responsibility list without discarding detail.
+
+### Reference refresh and application
+
+Rechecked official [Work & Co work index](https://work.co/work/), [Clay work index](https://clay.global/work), and [Metalab work index](https://www.metalab.com/work) on 2026-11-23. Reviewed published descriptions for Canada Goose, Pfizer, JW Anderson, Slack, Discover, Midjourney and Suno. Publication and launch dates are not established by these index observations; no recency or live motion claims are made. Confidence is high for the published project descriptions, limited for visual/interaction comparisons because this refresh used page text.
+
+Reference matrix: Work & Co's succinct project framing informs the proposed consistent intro fields; Clay's separation of product purpose and disciplines informs a clearer metadata hierarchy; Metalab's concise purpose and service summaries inform evidence-led pacing. These are editorial adaptations, not copied layouts. The site's own browser observations above are the primary audit evidence. Preserve the approved template, palettes, contents picker and existing action styles. Fixing readability and presentation consistency is the recommended direction; implementation requires a subsequent change request.
+
 ## Bidirectional case-study navigation — 2026-11-23
 
 Functional motion repair requested after the user found that scrolling advanced to the next study but could not return to the previous one. Source evidence: the route supplied only `next`, the scroll engine clamped positions at zero, and carry/color transitions existed only at the forward edge. This pass preserves the current design and repairs the missing reverse behavior; it does not introduce new visual direction or new agency claims.
@@ -125,3 +143,15 @@ Five weaknesses and fixes for the case-study journey:
 5. Edge state could carry between gestures or directions: cancel when moving away, decay an isolated pulse and require continued input once the boundary panel is substantially in view. Keep Home at the current introduction and let touch drags reach either boundary link.
 
 Verification: browser-tested Survue → Quill & Pigeon via reverse wheel input, confirmed the Quill outcome in view with #reel-end and its original color, then verified forward scrolling returned to Survue. Repeated reverse navigation in the 390 × 844 vertical layout. Six new regression tests plus ten existing scroll tests pass, as do TypeScript, content validation, changed-file ESLint and the production build. Real touch hardware and screen-reader speech were not tested. No details, project content, dropdown design or existing button styles changed.
+
+## Consistency fixes implemented — 2026-11-23
+
+Applied the approved audit direction using the reference refresh above. Preserved the existing reel template, palettes, contents picker and action styles.
+
+- Intro grids now share a starting baseline rather than centering according to content height. Facts consistently show role, time, status where known, and platform. Metadata increased from 12px to 14px. Show three core responsibilities initially; preserve complete contributions, tools and project context in the opening Design details.
+- Survue's unannotated responsive evidence uses its mobile asset below 1000px in the inspector, at full available width with internal scrolling and a sticky close control. Annotated images retain their original coordinate system. Removed a redundant zoom control for the full-width responsive asset.
+- Added three pointers to Kairo's existing context-to-demo screen, explaining the visitor input, Evolve action and generated workflow. Retained the self-testing limitation.
+- Consolidated Forma's two research cards and combined testing tasks with the existing schedule evidence. Preserved every original description paragraph. Existing #choosing and #tasks links resolve to the consolidated cards through anchor aliases.
+- Removed Quill's one-off fullStory setting for inline-errors: its sage plate now uses the same 70.9vh media height and rounded treatment as the surrounding frames.
+
+Verification: TypeScript, authored-content validation, changed-file ESLint, all 16 scroll tests and production build pass. Browser comparison at 1280 × 720 measured all four intro titles at y=159.59px and metadata at 14px. All six Quill media frames measured 510.48px high, including Errors. Checked Kairo pointer placement and decision switching. Survue mobile inspector uses app-flow-mobile.png at 316px wide in a 390 × 844 viewport, replacing the previous 316 × 158 desktop overview. Browser critique confirmed the mobile flow is readable by scrolling and the sticky close control stays available. Physical touch hardware and screen-reader speech were not tested. Screenshot proof: verification/case-study-consistency/.

@@ -289,6 +289,8 @@ export type StoryVisual =
 
 export type CaseStudyStory = Readonly<{
   id: string;
+  /** Previous story links retained when visible summaries are consolidated. */
+  anchorAliases?: readonly string[];
   eyebrow?: string;
   title: string;
   description: string;

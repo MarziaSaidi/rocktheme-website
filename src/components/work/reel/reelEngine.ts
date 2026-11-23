@@ -698,7 +698,8 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
   /* deep links: #story-id lands on that story */
   const hash = decodeURIComponent(location.hash.slice(1));
   const linked = hash
-    ? (o.cards.find((c) => c.id === hash) ?? o.cards.find((c) => c.dataset.stage === hash))
+    ? (o.cards.find((c) => c.id === hash || c.dataset.anchorAliases?.split(" ").includes(hash)) ??
+      o.cards.find((c) => c.dataset.stage === hash))
     : undefined;
 
   measure();
