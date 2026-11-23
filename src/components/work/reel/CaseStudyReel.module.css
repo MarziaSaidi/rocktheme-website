@@ -520,3 +520,484 @@
     animation-duration: 0.01s;
   }
 }
+
+/* Controls sit over the existing evidence; the reel's composition stays intact. */
+.frame {
+  position: relative;
+}
+.reel .exploreButton {
+  position: absolute;
+  left: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1;
+  min-height: 2.75rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--reel-text) 24%, transparent);
+  border-radius: 2rem;
+  background: var(--reel-bg);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.exploreButton > span:first-child {
+  margin-right: 0.5rem;
+}
+.reel .readMore {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 2.75rem;
+  margin-top: 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--reel-text) 32%, transparent);
+  font-size: 0.875rem;
+}
+.readMore > span:last-child {
+  font-size: 1.25rem;
+}
+.cardBody li + li {
+  margin-top: 0.5rem;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.explorer {
+  position: fixed;
+  inset: 0;
+  width: min(92vw, 90rem);
+  max-width: none;
+  max-height: 90dvh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--reel-text) 20%, transparent);
+  border-radius: var(--radius);
+  background: var(--reel-bg);
+  color: var(--reel-text);
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  overscroll-behavior: contain;
+}
+.explorer::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+.explorerInner {
+  padding: clamp(1.25rem, 3vw, 3rem);
+}
+.explorerHeader {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--reel-bg);
+  padding-block: 0.75rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-bottom: 1.75rem;
+}
+.explorerHeader h2 {
+  max-width: 32ch;
+  margin: 0;
+  font-weight: 400;
+  font-size: clamp(1.5rem, 2.7vw, 2.5rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.explorerHeader .noteLabel {
+  font-size: 0.875rem;
+}
+.reel .closeExplorer {
+  flex: none;
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0 0.5rem;
+  font-size: 0.875rem;
+}
+.closeExplorer span {
+  font-size: 1.75rem;
+}
+.fullStory {
+  max-width: 65ch;
+  margin: 0 auto;
+  padding-bottom: 1rem;
+}
+.fullStory > p + p {
+  margin-top: 1rem;
+}
+.fullStory .note {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.explorerVideo {
+  width: 100%;
+  max-height: 65dvh;
+  object-fit: contain;
+  background: var(--reel-plate);
+  border-radius: 0.5rem;
+}
+.screenChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+.reel .screenChoices button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--reel-text) 35%, transparent);
+  border-radius: 2rem;
+  font-size: 0.875rem;
+}
+.reel .screenChoices button[aria-pressed="true"] {
+  background: var(--reel-text);
+  color: var(--reel-bg);
+}
+.explorerEvidence {
+  display: grid;
+  gap: 2rem;
+  align-items: start;
+}
+.explorerEvidence[data-annotated] {
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
+}
+.screenStage {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: var(--reel-plate);
+  border-radius: 0.75rem;
+}
+.annotatedImage {
+  position: relative;
+  width: min(100%, calc(45dvh * var(--image-ratio)));
+}
+
+.screenStage[data-enlarged] .annotatedImage {
+  width: 100%;
+}
+.reel .enlargeScreen {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+.annotatedImage img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.25rem;
+}
+.reel .pointer {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--reel-bg);
+  color: var(--reel-text);
+  border: 2px solid var(--reel-text);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 65%);
+}
+.reel .pointer[aria-pressed="true"] {
+  background: var(--reel-text);
+  color: var(--reel-bg);
+}
+.annotations ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.annotations li {
+  border-top: 1px solid color-mix(in srgb, var(--reel-text) 22%, transparent);
+  padding: 0.5rem 0 1rem;
+}
+.annotations li[data-active] {
+  border-top: 2px solid var(--reel-text);
+}
+.reel .annotations button {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  min-height: 2.75rem;
+  text-align: left;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.annotations button span {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+}
+.annotations li p {
+  margin: 0 0 0 1.35rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+@media (max-width: 62.49rem) {
+  .explorer {
+    width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1rem);
+  }
+  .explorerEvidence[data-annotated] {
+    grid-template-columns: 1fr;
+  }
+  .explorerHeader {
+    gap: 0.75rem;
+  }
+  .reel .closeExplorer {
+    gap: 0.5rem;
+  }
+  .screenStage {
+    padding: 1rem;
+  }
+  .annotatedImage {
+    width: min(100%, calc(52dvh * var(--image-ratio)));
+  }
+  .reel .exploreButton {
+    left: 0.75rem;
+    bottom: 0.75rem;
+  }
+}
+
+/* Usability pass: clear actions and readable copy within the same reel. */
+.lead,
+.cardBody {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.card {
+  width: 28rem;
+}
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1.5rem;
+}
+.reel .cardActions .readMore {
+  margin: 0;
+}
+.reel .viewScreen {
+  min-height: 2.75rem;
+  padding: 0.65rem 1rem;
+  border-radius: 2rem;
+  border: 1px solid var(--reel-text);
+  background: var(--reel-text);
+  color: var(--reel-bg);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+.reel .viewScreen:hover {
+  background: var(--reel-hl);
+  border-color: var(--reel-hl);
+}
+.reel .readMore:hover {
+  border-bottom-color: var(--reel-text);
+}
+.chapterNav {
+  position: fixed;
+  z-index: 6;
+  bottom: calc(var(--frame-bottom) - 0.8rem);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 0.5rem 0 1rem;
+  border: 1px solid color-mix(in srgb, var(--reel-text) 24%, transparent);
+  border-radius: 2rem;
+  background: var(--reel-bg);
+  font-size: 0.875rem;
+}
+.chapterNav label {
+  color: var(--reel-muted);
+  white-space: nowrap;
+}
+.chapterNav select {
+  max-width: 12rem;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--reel-text);
+  font: inherit;
+  cursor: pointer;
+}
+.chapterNav option {
+  background: var(--reel-bg);
+  color: var(--reel-text);
+}
+.explorer[data-reading] {
+  width: min(92vw, 48rem);
+}
+.explorerToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1.25rem;
+}
+.explorerToolbar:empty {
+  display: none;
+}
+.explorerToolbar .screenChoices {
+  margin: 0;
+}
+.reel .pointerToggle {
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+  font-size: 0.875rem;
+}
+.reel .pointer {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.reel .pointer[aria-pressed="true"] {
+  background: transparent;
+}
+.pointer span {
+  width: 1.75rem;
+  height: 1.75rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--reel-text);
+  border-radius: 50%;
+  background: var(--reel-bg);
+  color: var(--reel-text);
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 80%);
+}
+.pointer[aria-pressed="true"] span {
+  background: var(--reel-text);
+  color: var(--reel-bg);
+}
+.annotations li {
+  padding-bottom: 0.5rem;
+}
+.annotations li[data-active] {
+  padding-bottom: 1rem;
+}
+.annotations li p {
+  font-size: 1rem;
+}
+.decisionNavigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--reel-text) 22%, transparent);
+}
+.reel .decisionNavigation button {
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+.reel .decisionNavigation button:disabled {
+  opacity: 0.4;
+  cursor: default;
+  text-decoration: none;
+}
+.decisionNavigation > span {
+  font-size: 0.875rem;
+  color: var(--reel-muted);
+}
+@media (min-width: 62.5rem) and (max-height: 47.99rem) {
+  .cardTitle {
+    font-size: 2rem;
+    margin-bottom: 1.25rem;
+  }
+  .cardLabel {
+    margin-bottom: 1rem;
+  }
+}
+@media (max-width: 62.49rem) {
+  .reel {
+    --gap: 3.5rem;
+  }
+  .card {
+    width: auto;
+  }
+  .track {
+    padding-bottom: 5rem;
+  }
+  .chapterNav {
+    bottom: 1rem;
+    box-shadow: 0 0.25rem 1.5rem rgb(0 0 0 / 12%);
+  }
+  .chapterNav select {
+    max-width: min(11rem, 45vw);
+  }
+  .explorerInner {
+    padding: 1rem;
+  }
+  .explorerHeader {
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+  .explorerHeader h2 {
+    font-size: 1.25rem;
+  }
+  .explorerHeader .noteLabel {
+    font-size: 0.75rem;
+  }
+  .explorerToolbar {
+    gap: 0.25rem;
+  }
+  .screenStage {
+    padding: 0.75rem;
+    gap: 0.5rem;
+  }
+  .annotatedImage {
+    width: min(100%, calc(38dvh * var(--image-ratio)));
+  }
+  .annotations ol {
+    display: grid;
+    gap: 0;
+  }
+  .annotations li p {
+    font-size: 0.9375rem;
+  }
+  .explorerEvidence {
+    gap: 1.25rem;
+  }
+}
+.screenTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+}
+.comparisonPrompt > p:not(.noteLabel) {
+  margin: 0 0 1.25rem;
+}
+.explorer {
+  --reel-muted: color-mix(in srgb, var(--reel-text) 64%, var(--reel-bg));
+}
+.reel .cardTitle:focus {
+  outline: none;
+}

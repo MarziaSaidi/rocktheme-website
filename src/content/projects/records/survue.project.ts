@@ -167,6 +167,12 @@ export const survueProject = {
         stories: [
           {
             id: "second-pair-of-eyes",
+            summary: "A companion app for a bike light that detects approaching cars.",
+            supportingPoints: [
+              "Connect the light before a ride.",
+              "See approaching cars during the ride.",
+              "Review recordings afterward.",
+            ],
             title: "Helping cyclists see what’s behind them",
             description:
               "Survue is a bike tail light with a camera that detects approaching cars. It tracks their position and movement, then warns the rider through a speaker and a phone app.\n\nI designed the app, including connecting the device, viewing approaching cars, reviewing recordings, and changing settings. I also helped build it in C# with two engineering interns.",
@@ -188,6 +194,12 @@ export const survueProject = {
         stories: [
           {
             id: "glance",
+            summary: "A rider needs to understand the warning with a brief glance.",
+            supportingPoints: [
+              "Make approaching traffic the focus.",
+              "Keep setup and recordings easy to find.",
+              "Work within the existing brand and typeface.",
+            ],
             title: "Riders need to understand a warning quickly",
             description:
               "The device could track a car’s speed, position, and path. My main design challenge was deciding how to show that information on a phone mounted to the handlebars.\n\nA rider shouldn’t need to study the screen to understand what’s happening behind them. I needed to make the warning clear while keeping setup, recordings, and settings easy to find when they weren’t riding.",
@@ -209,6 +221,12 @@ export const survueProject = {
         stories: [
           {
             id: "complete-flow",
+            summary: "Give setup, riding, and recordings their own places.",
+            supportingPoints: [
+              "Pair the light before riding.",
+              "Keep ride controls below the road view.",
+              "Separate automatic and personal recordings.",
+            ],
             title: "Separate setup, riding, and recordings",
             description:
               "I started by mapping the screens and how people would move between them.\n\nBefore a ride, riders connect the light to their phone. During the ride, they use the Detection screen to see approaching cars. Afterward, they can open Gallery to review recordings.\n\nPairing shows the connection progress, from searching for a device to confirming it’s ready. Gallery separates clips saved automatically by the light from recordings started by the rider.",
@@ -235,6 +253,12 @@ export const survueProject = {
         stories: [
           {
             id: "distance-and-risk",
+            summary: "Distance and risk numbers alone didn’t show where the car was.",
+            supportingPoints: [
+              "Distance showed proximity.",
+              "A risk number emphasized the warning.",
+              "The road view added vehicle position.",
+            ],
             title: "A number didn’t show enough",
             description:
               "My first concept showed the car’s distance from the cyclist. It showed how close the car was, but the rider still had to decide whether it was a threat.\n\nThe second concept used a large risk number. That made the warning more prominent, but didn’t show where the car was.\n\nI moved to a simple road view showing the car behind the cyclist. This let me show its position alongside the warning level.",
@@ -250,6 +274,56 @@ export const survueProject = {
           },
           {
             id: "final-direction",
+            summary: "Keep the road fixed while the warning and vehicle position change.",
+            supportingPoints: [
+              "Switch between the three states to compare.",
+              "An alarm supports the visual warning.",
+              "Rider testing is still needed.",
+            ],
+            annotations: [
+              {
+                x: 74,
+                y: 24,
+                shot: 0,
+                title: "A stable road view",
+                body: "The road stays in place across all warning states.",
+              },
+              {
+                x: 74,
+                y: 24,
+                shot: 1,
+                title: "A stable road view",
+                body: "The road stays in place across all warning states.",
+              },
+              {
+                x: 74,
+                y: 24,
+                shot: 2,
+                title: "A stable road view",
+                body: "The road stays in place across all warning states.",
+              },
+              {
+                x: 76,
+                y: 74,
+                shot: 0,
+                title: "Controls below the road",
+                body: "Recording and other ride controls stay outside the road view.",
+              },
+              {
+                x: 76,
+                y: 74,
+                shot: 1,
+                title: "Controls below the road",
+                body: "Recording and other ride controls stay outside the road view.",
+              },
+              {
+                x: 76,
+                y: 74,
+                shot: 2,
+                title: "Controls below the road",
+                body: "Recording and other ride controls stay outside the road view.",
+              },
+            ],
             title: "Keep the layout consistent as the warning changes",
             emphasis: "warning",
             description:
@@ -272,6 +346,12 @@ export const survueProject = {
         stories: [
           {
             id: "whole-product",
+            summary: "I designed the app and helped two engineering interns build it in C#.",
+            supportingPoints: [
+              "Delivered pairing, detection, gallery, and settings.",
+              "The app was built from these designs.",
+              "No rider-testing results are available.",
+            ],
             title: "I designed the app and helped build it",
             description:
               "I delivered the screens and interactive prototype for pairing, detection, recordings, and settings. I presented the design to the founder, then worked with two engineering interns to build the app in C#.",

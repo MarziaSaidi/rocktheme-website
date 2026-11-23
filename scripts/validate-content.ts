@@ -12,6 +12,7 @@ import {
   PROJECT_VISUAL_EMPHASIS,
   type CaseStudyBlock,
   type CaseStudyStage,
+  type CaseStudyStory,
   type ImageMedia,
   type Project,
   type ProjectMedia,
@@ -266,6 +267,37 @@ function validateStages(stages: readonly CaseStudyStage[], location: string): vo
       validateRequiredString(story.id, `${storyLocation}.id`);
       validateRequiredString(story.title, `${storyLocation}.title`);
       validateRequiredString(story.description, `${storyLocation}.description`);
+      if (story.summary !== undefined)
+        validateRequiredString(story.summary, `${storyLocation}.summary`);
+      story.annotations?.forEach(
+        (annotation: NonNullable<CaseStudyStory["annotations"]>[number], index: number) => {
+          const location = `${storyLocation}.annotations[${index}]`;
+          validateRequiredString(annotation.title, `${location}.title`);
+          validateRequiredString(annotation.body, `${location}.body`);
+          for (const axis of ["x", "y"] as const) {
+            if (
+              !Number.isFinite(annotation[axis]) ||
+              annotation[axis] < 0 ||
+              annotation[axis] > 100
+            )
+              addError(`${location}.${axis}`, "must be a percentage between 0 and 100");
+          }
+          const visual = story.visual;
+          const count =
+            visual?.type === "image"
+              ? 1
+              : visual?.type === "comparison"
+                ? 2
+                : visual?.type === "sequence"
+                  ? visual.items.length
+                  : visual?.type === "group"
+                    ? visual.images.length
+                    : 0;
+          const shot = annotation.shot ?? 0;
+          if (!Number.isInteger(shot) || shot < 0 || shot >= count)
+            addError(`${location}.shot`, "must refer to an existing screenshot");
+        },
+      );
       if (storyIds.has(story.id))
         addError(`${storyLocation}.id`, `duplicate story id: ${story.id}`);
       storyIds.add(story.id);

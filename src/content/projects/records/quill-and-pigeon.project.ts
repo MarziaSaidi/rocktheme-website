@@ -128,6 +128,12 @@ export const quillAndPigeonProject = {
         stories: [
           {
             id: "bulk-import",
+            summary: "Import up to 100 contacts without entering everyone by hand.",
+            supportingPoints: [
+              "Upload a CSV or Excel file.",
+              "Review and correct the list.",
+              "Save when the contacts are ready.",
+            ],
             title: "Adding a contact list should take less work",
             description:
               "Quill & Pigeon helps people send handwritten cards from local New England artists and remember birthdays, anniversaries, and holidays.\n\nBefore people can use those reminders, they need to add their recipients and dates. For someone with a spreadsheet of contacts, entering each person again is extra work.\n\nI designed and built a way to import up to 100 contacts at once. People can upload a CSV or Excel file, review the contacts, and fix mistakes before saving.",
@@ -147,6 +153,12 @@ export const quillAndPigeonProject = {
         stories: [
           {
             id: "recipient-setup",
+            summary: "A successful upload can still contain contacts that aren’t ready to save.",
+            supportingPoints: [
+              "Keep manual entry available.",
+              "Review the spreadsheet before saving.",
+              "Catch missing details and repeated contacts.",
+            ],
             title: "Uploading a file doesn’t mean the contacts are ready to save",
             description:
               "A spreadsheet can contain missing details, invalid dates, repeated nicknames, or contacts already in the account.\n\nThe feature needed to help people add their list without carrying those mistakes into their saved contacts.",
@@ -162,6 +174,12 @@ export const quillAndPigeonProject = {
         stories: [
           {
             id: "select",
+            summary: "Make the file requirements clear before people upload.",
+            supportingPoints: [
+              "CSV and Excel accepted.",
+              "A template shows the expected structure.",
+              "Check or remove the selected file.",
+            ],
             title: "Help people choose the right file",
             description:
               "The upload window shows the accepted file types. It also includes a template so people can check how to organize their spreadsheet before uploading it.\n\nAfter choosing a file, people can see its name and remove it if they picked the wrong one. Nothing is saved at this point.",
@@ -175,6 +193,12 @@ export const quillAndPigeonProject = {
         stories: [
           {
             id: "review-before-import",
+            summary: "Let people correct contacts in the app instead of starting again.",
+            supportingPoints: [
+              "Edit names and dates in place.",
+              "Keep the full list together.",
+              "Show how many contacts will be imported.",
+            ],
             title: "Let people fix mistakes without uploading again",
             description:
               "After uploading, people see their contacts in an editable table. They can correct a name or date directly in the app instead of returning to the spreadsheet and starting over.\n\nThe final button shows how many contacts they’re about to import.",
@@ -192,6 +216,32 @@ export const quillAndPigeonProject = {
         stories: [
           {
             id: "inline-errors",
+            summary: "Put each problem beside the field that needs attention.",
+            supportingPoints: [
+              "Summarize the issues at the top.",
+              "Explain the expected date format.",
+              "Distinguish errors from contacts that will merge.",
+            ],
+            annotations: [
+              {
+                x: 48,
+                y: 21,
+                title: "Start with the summary",
+                body: "See how many issues need attention before checking individual rows.",
+              },
+              {
+                x: 19,
+                y: 52,
+                title: "Explain the field error",
+                body: "A repeated nickname is marked beside the editable field.",
+              },
+              {
+                x: 75,
+                y: 74,
+                title: "Show the expected format",
+                body: "An unreadable date includes an example so people know how to correct it.",
+              },
+            ],
             title: "Show what needs fixing and where",
             emphasis: "and where",
             description:
@@ -219,6 +269,12 @@ export const quillAndPigeonProject = {
         stories: [
           {
             id: "merge-result",
+            summary: "Keep existing contact details unless someone chooses to replace them.",
+            supportingPoints: [
+              "Show differences from the spreadsheet.",
+              "Review an address before replacing it.",
+              "Make changes one contact at a time.",
+            ],
             title: "Keep saved details unless someone chooses to replace them",
             description:
               "When a spreadsheet includes someone already in the account, the import keeps their saved address and birthday. If the spreadsheet has different details, it shows the difference.\n\nPeople can choose “Use the sheet’s address” for an individual contact. This opens an address form where they can check the street, city, state, and ZIP before saving. The form also explains that shipping is available only within the United States.\n\nThis avoids replacing existing details without the person knowing.",
@@ -232,6 +288,12 @@ export const quillAndPigeonProject = {
         stories: [
           {
             id: "controlled-import",
+            summary: "Beta tested with 100 users and shipped to production in 2025.",
+            supportingPoints: [
+              "Show contacts added, merged, and flagged.",
+              "Beta users imported without asking for help.",
+              "Next: measure completion and review-screen exits.",
+            ],
             title: "A clear record of what was imported",
             description:
               "The final screen shows how many contacts were added, merged, or flagged with warnings. People can see the result and review any remaining differences.\n\nI owned the design and development of the import feature, including the upload, review, error handling, and confirmation screens.",

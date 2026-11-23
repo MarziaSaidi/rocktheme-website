@@ -113,3 +113,19 @@ When the next study's panel fills the screen, the header takes that study's colo
 ## Direct links
 
 `/work/slug#story-id` opens on that story's card. A stage id (`#problem`) also works and opens on the stage's first card.
+
+## Concise stories and interactive evidence (2026-11-22)
+
+The template, colors, scroll engine and original assets remain the same. A story can author `summary` for its visible sentence and `supportingPoints` for short bullets. Its original `description` and decision/research notes remain available through Read more. Cards are sized from visible copy rather than the full explanation. Authored concise copy currently covers Kairo, Quill & Pigeon, Survue and Forma; placeholder records retain their original material.
+
+`StudyExplorer` opens evidence in a native modal dialog. Image sequences have individually selectable screens, comparisons have Before/After controls, screenshots have Enlarge/Fit controls, and recordings expose native video controls. Escape closes the dialog and focus returns to its trigger. The reel's wheel, touch and key handlers yield while a dialog is open. The no-WebGL fallback preserves the new controls.
+
+Stories can supply `annotations`: `{ x, y, title, body, shot? }`. Coordinates refer to the original screenshot in percent; `shot` is a zero-based index for a group, sequence or comparison. The content validator checks coordinates and screenshot references. Selecting either a numbered pointer or its explanation updates both. Explanations sit beside the screen on desktop and below it on phones. Annotation examples: Quill's validation review, Survue's warning states and Forma's revised credit confirmation. Essential findings and testing limitations remain in the visible summary and bullets.
+
+### Usability refinements
+
+Stories with evidence offer a direct primary action to their corresponding frame. Shared action labels describe the destination (Compare designs, Watch demo, View annotated screen). Design details opens the preserved prose at a narrower reading width. Reading copy is 16px; the original template and colors remain.
+
+The persistent Jump to select lists unique stages, scrolls using the reel engine, updates the fragment and focuses the selected heading. On a horizontal/vertical breakpoint change, the engine maps the reader's cached content anchor into the new layout instead of reusing the old pixel offset. Detail dialogs explicitly retain project color variables.
+
+The screen inspector has a selected annotation, Previous/Next controls, a position announcement, and a pointer-visibility switch. Marker disks are 28px inside 44px buttons. Zoom and pointer visibility share a toolbar below the image. Annotated comparisons retain the same evidence column when switching to the original state.

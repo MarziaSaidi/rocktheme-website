@@ -292,6 +292,16 @@ export type CaseStudyStory = Readonly<{
   eyebrow?: string;
   title: string;
   description: string;
+  /** Short visible copy; the full description stays available in Read more. */
+  summary?: string;
+  /** Pointers on original screenshot coordinates (percent), optionally tied to a shot. */
+  annotations?: readonly Readonly<{
+    x: number;
+    y: number;
+    title: string;
+    body: string;
+    shot?: number;
+  }>[];
   visual?: StoryVisual;
   caption?: string;
   supportingPoints?: readonly string[];
