@@ -294,16 +294,21 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(base + offset, 1.0);
   vec4 clip = projectionMatrix * mv;
   float depth = max(-mv.z, 0.05);
-  // Nearer the lens a grain grows and goes out of focus, as the rift's dust does.
-  float soft = smoothstep(2.6, 0.7, depth);
-  float worldSize = mix(0.005, 0.02, iSeed.y * iSeed.y) * (1.0 + age01 * 0.5);
+  /*
+   * Every grain stays a grain: a small crisp spark, never a blurred disc,
+   * even right by the lens. Grown and defocused there, hundreds of them
+   * piled into one flat white blob.
+   */
+  float soft = 0.0;
+  float worldSize = mix(0.004, 0.012, iSeed.y * iSeed.y) * (1.0 + age01 * 0.4);
   float px = worldSize * projectionMatrix[1][1] * uViewport.y * 0.5 / depth;
-  px = clamp(px * (1.0 + soft * 1.6), 0.75, 70.0);
+  // Near the lens a little larger, so it keeps its weight, but still sharp.
+  px = clamp(px, 1.0, uViewport.y * mix(0.0042, 0.011, smoothstep(2.0, 0.6, depth)));
   clip.xy += corner * px * 2.0 / uViewport * clip.w;
 
   vCorner = corner;
   vSoft = soft;
-  vAlpha = alive * pow(1.0 - age01, 2.2) * (0.35 + 0.65 * iSeed.y) / (1.0 + soft * 2.5);
+  vAlpha = alive * pow(1.0 - age01, 2.2) * (0.45 + 0.75 * iSeed.y);
   float heat = clamp((1.0 - age01) * 0.85 + iSeed.z * 0.3 - 0.1, 0.0, 1.0);
   vColour = heat < 0.35
     ? mix(CRACK_DEEP, LAVENDER, heat / 0.35)
@@ -322,7 +327,10 @@ varying float vSoft;
 varying vec3 vColour;
 void main() {
   float d = length(vCorner);
-  float a = (1.0 - smoothstep(mix(0.3, 0.0, vSoft), 1.0, d)) * vAlpha * uStrength;
+  // A bright point with a faint glow round it.
+  float spark = 1.0 - smoothstep(0.12, 0.5, d);
+  float glow = exp(-d * d * 7.0) * 0.3 * (1.0 - smoothstep(0.8, 1.0, d));
+  float a = (spark + glow) * vAlpha * uStrength;
   if (a < 0.002) discard;
   // Added light; the canvas's alpha stays the sky's.
   gl_FragColor = vec4(vColour * a, 0.0);
