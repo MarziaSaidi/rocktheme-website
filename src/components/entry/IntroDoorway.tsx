@@ -519,6 +519,8 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
       let presence = 0;
       let pointerSeen = false;
       const stoneContact = new THREE.Vector3();
+      const pathPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.05);
+      const pathHit = new THREE.Vector3();
 
       const onPointer = (event: PointerEvent) => {
         const rect = element.getBoundingClientRect();
@@ -553,7 +555,13 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
       let elapsed = 0;
 
       function draw(deltaSeconds: number) {
-        path?.update(lanternClock, elapsed, lightFrom);
+        // Where the mouse falls on the path's surface, while walking it.
+        let onPath: Vector3 | null = null;
+        if (lanternMode && pointerInside && pointerSeen) {
+          raycaster.setFromCamera(ndc, camera);
+          if (raycaster.ray.intersectPlane(pathPlane, pathHit)) onPath = pathHit;
+        }
+        path?.update(lanternClock, elapsed, lightFrom, camera.position, onPath);
         lights.update(deltaSeconds, elapsed);
         atmosphere.update(elapsed);
         atmosphere.setIllumination(lights.illumination());
