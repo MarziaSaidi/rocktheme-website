@@ -489,11 +489,16 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
     });
     /*
      * No painted glow: the vapour is what shines, and a small real light lets
-     * the stones and the water take it.
+     * the stones and the water take it. The light stands outside the lamp,
+     * which is hidden until it grows: a light that appears changes the light
+     * count, and every lit material in the scene (doorway, water, paving)
+     * would rebuild its shader on the spot, stalling the walk. It is always
+     * there, dark until its lamp is lit.
      */
     const glow = new PointLight(0xb98cff, 0, 3.2, 2);
-    glow.position.y = BULB_CENTRE;
-    lamp.add(stem, bulb, glow);
+    glow.position.copy(at).setY(0.02 + BULB_CENTRE);
+    group.add(glow);
+    lamp.add(stem, bulb);
     group.add(lamp);
     lamp.visible = false;
     return { lamp, along, glass, embers, glow, grown: 0 };
@@ -772,7 +777,7 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
       const level = catching * (steady + flare);
       // Clear glass: it only catches a little of the vapour's light.
       part.glass.uniforms.uLit!.value = Math.min(1, level) * 0.3;
-      part.glow.intensity = level * 1.6;
+      part.glow.intensity = level * 1.6 * part.grown;
       {
         const copy = riftCopies[i]!;
         copy.holder.visible = level > 0.01 && part.grown > 0.01;
