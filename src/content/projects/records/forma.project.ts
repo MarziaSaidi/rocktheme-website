@@ -64,6 +64,7 @@ export const formaProject = {
     colors: { bg: "#e8f1ed", text: "#0f1c19", highlight: "#166d63", plate: "#d2e4dc" },
     info: {
       timeline: "2023 and 2026",
+      status: "Browser prototype",
       roleNote: "Google UX Design certificate project, revisited in 2026",
       platform: "Phone, tablet and desktop",
       externalUrl: "https://forma-woad-ten.vercel.app/app.html",
@@ -102,27 +103,16 @@ export const formaProject = {
         stories: [
           {
             id: "questions",
-            summary: "I interviewed five people about their recent class bookings.",
+            anchorAliases: ["choosing"],
+            summary: "Five interviews shaped what I tested in the booking flow.",
             supportingPoints: [
-              "Three used credit-based memberships.",
-              "Two paid a monthly fee.",
-              "Discussed choosing, booking, and cancelling.",
-            ],
-            title: "What I needed to find out",
-            description:
-              "The design already included a schedule, credit balance and booking confirmation. I wanted to know whether people could use those screens without an explanation.\n\nBefore testing, I spoke with five people who had recently booked fitness classes. I recruited them through family and friends. Three used credit based memberships and two paid a monthly fee.\n\nI asked about their most recent booking, what they checked before choosing a class and what happened when they needed to cancel. Where possible, they showed me the app they used.",
-          },
-          {
-            id: "choosing",
-            summary: "Time, instructor, cost, and availability shaped class choices.",
-            supportingPoints: [
-              "Four checked the time first.",
+              "Four checked class times first.",
               "Three also checked the instructor.",
-              "Two were unsure whether cancellation returned credits.",
+              "Two were unsure about cancellation credits.",
             ],
-            title: "What mattered when choosing a class",
+            title: "What shaped the booking tests",
             description:
-              "Four participants checked the time first. Three also checked the instructor. Cost and availability helped them decide whether to continue with a booking.\n\nThree described opening several class pages to compare those details. Two had previously been unsure whether cancelling a class would return their credits.\n\nThese conversations helped me choose what to examine in the prototype: the information in the schedule, the credit balance at confirmation and the cancellation message.",
+              "The design already included a schedule, credit balance and booking confirmation. I wanted to know whether people could use those screens without an explanation.\n\nBefore testing, I spoke with five people who had recently booked fitness classes. I recruited them through family and friends. Three used credit based memberships and two paid a monthly fee.\n\nI asked about their most recent booking, what they checked before choosing a class and what happened when they needed to cancel. Where possible, they showed me the app they used.\n\nFour participants checked the time first. Three also checked the instructor. Cost and availability helped them decide whether to continue with a booking.\n\nThree described opening several class pages to compare those details. Two had previously been unsure whether cancelling a class would return their credits.\n\nThese conversations helped me choose what to examine in the prototype: the information in the schedule, the credit balance at confirmation and the cancellation message.",
           },
         ],
       },
@@ -131,28 +121,17 @@ export const formaProject = {
         label: "Testing",
         stories: [
           {
-            id: "tasks",
-            summary: "Five participants tested the booking flow; two had also been interviewed.",
-            supportingPoints: [
-              "Find and book an evening class.",
-              "Explain the remaining credits.",
-              "Cancel and find the membership balance.",
-            ],
-            title: "Testing the booking flow",
-            description:
-              "I tested the prototype with five people who had experience booking fitness classes. Two had also taken part in the interviews.\n\nI asked each person to:\n\n1. Find an evening class on a given day.\n\n2. Book it and explain how many credits would remain.\n\n3. Find the reservation.\n\n4. Cancel it and explain what would happen to their credits.\n\n5. Find their membership balance.\n\nI watched where they went, asked them to explain what they expected and recorded when they needed help.",
-          },
-          {
             id: "schedule",
+            anchorAliases: ["tasks"],
             summary: "All five participants found a suitable class without help.",
             supportingPoints: [
-              "Keep time and coach together.",
-              "Show credit cost and availability.",
+              "Tested booking, credits, cancellation and membership.",
+              "Keep time, coach, credit cost and availability together.",
               "No major schedule change was needed.",
             ],
             title: "The schedule gave people enough information to choose",
             description:
-              "All five participants found a suitable class without help. They used the time and availability shown in the schedule to narrow their choices.\n\nI kept the class time, coach, credit cost and availability together. This part of the flow did not need a major change.",
+              "I tested the prototype with five people who had experience booking fitness classes. Two had also taken part in the interviews.\n\nI asked each person to:\n\n1. Find an evening class on a given day.\n\n2. Book it and explain how many credits would remain.\n\n3. Find the reservation.\n\n4. Cancel it and explain what would happen to their credits.\n\n5. Find their membership balance.\n\nI watched where they went, asked them to explain what they expected and recorded when they needed help.\n\nAll five participants found a suitable class without help. They used the time and availability shown in the schedule to narrow their choices.\n\nI kept the class time, coach, credit cost and availability together. This part of the flow did not need a major change.",
             visual: {
               type: "image",
               media: image(

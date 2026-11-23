@@ -54,6 +54,7 @@ export type ReelCard = Readonly<{
   type: "card";
   key: string;
   id: string;
+  anchorAliases?: readonly string[];
   /** The stage's id, so a link to a stage (`#problem`) still lands on it. */
   stage: string;
   number: string;
@@ -212,6 +213,7 @@ function cardFor(
     type: "card",
     key: `card-${story.id}`,
     id: story.id,
+    anchorAliases: story.anchorAliases,
     stage,
     number,
     label,
@@ -235,6 +237,13 @@ export function buildReel(
   const items: ReelItem[] = [];
   const first = stages[0]?.stories[0];
   const firstBody = first ? paragraphs(first.description) : [];
+  const contributionNotes: readonly (readonly [string, string])[] = [
+    ...(info?.roleNote ? [["Project context", info.roleNote] as const] : []),
+    ...(info?.responsibilities?.length
+      ? [["My contribution", info.responsibilities.join(" · ")] as const]
+      : []),
+    ...(info?.tools?.length ? [["Tools", info.tools.join(" · ")] as const] : []),
+  ];
 
   stages.forEach((stage, stageIndex) => {
     const number = String(stageIndex + 1).padStart(2, "0");
@@ -262,10 +271,16 @@ export function buildReel(
         // the first frame, already in view; the rest of it follows as a card.
         if (frame) items.push(frame);
         const rest = firstBody.slice(1);
-        if (rest.length || notesOf(story).length || story.supportingPoints?.length) {
-          items.push(
-            cardFor(story, stage.id, number, stage.label, story.summary ? firstBody : rest),
-          );
+        if (
+          rest.length ||
+          notesOf(story).length ||
+          contributionNotes.length ||
+          story.supportingPoints?.length
+        ) {
+          items.push({
+            ...cardFor(story, stage.id, number, stage.label, story.summary ? firstBody : rest),
+            notes: [...notesOf(story), ...contributionNotes],
+          });
         }
         if (extra) items.push(extra);
         return;
@@ -276,15 +291,18 @@ export function buildReel(
     });
   });
 
-  const facts = [info?.timeline, project.role[0], info?.status, info?.tools?.join(" · ")].filter(
-    (f): f is string => Boolean(f),
-  );
+  const facts = [
+    project.role[0],
+    info?.timeline ?? String(project.year),
+    info?.status,
+    info?.platform,
+  ].filter((f): f is string => Boolean(f));
   const lists = [
-    info?.responsibilities?.length
-      ? { title: info.deliverablesLabel ?? "My work", rows: info.responsibilities }
-      : null,
     facts.length ? { title: "Facts", rows: facts } : null,
-  ].filter((l): l is { title: string; rows: readonly string[] } => l !== null);
+    info?.responsibilities?.length
+      ? { title: info.deliverablesLabel ?? "My work", rows: info.responsibilities.slice(0, 3) }
+      : null,
+  ].filter((l): l is { title: string; rows: string[] } => l !== null);
 
   return {
     intro: {

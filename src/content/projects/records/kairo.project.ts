@@ -94,6 +94,26 @@ export const kairoProject = {
         stories: [
           {
             id: "different-contexts",
+            annotations: [
+              {
+                x: 43,
+                y: 39,
+                title: "Start with their own words",
+                body: "The visitor describes what they do and need, rather than choosing from a feature list.",
+              },
+              {
+                x: 73,
+                y: 39,
+                title: "Turn the context into a demo",
+                body: "Evolve uses that description to generate a workflow grounded in Calendly’s real capabilities.",
+              },
+              {
+                x: 44,
+                y: 80,
+                title: "Let them try the workflow",
+                body: "The generated example lets visitors select a time and continue through the booking steps. This prototype has only been tested by me so far.",
+              },
+            ],
             summary: "A dentist, recruiter, and conservator need different scheduling workflows.",
             supportingPoints: [
               "Start with the visitor’s words.",
