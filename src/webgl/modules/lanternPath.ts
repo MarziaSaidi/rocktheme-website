@@ -77,6 +77,11 @@ export type LanternPath = Readonly<{
   group: Group;
   /** Seconds since the click (negative before), a clock for flicker, and where the light comes in from. */
   update: (time: number, elapsed: number, from: Vector3, eye?: Vector3, pointer?: Vector3 | null) => void;
+  /**
+   * Where the light comes from before it passes the lens: behind the camera,
+   * as in the reference, where it overtakes the viewer. Null: it starts at the lens.
+   */
+  setApproach: (behind: Vector3 | null) => void;
   /** When the light lands in lamp `index`, in seconds since the click. */
   landing: (index: number) => number;
   lamps: readonly Vector3[];
@@ -853,7 +858,17 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
    * swell (0 to 1) while it gathers on a rim, and 0 while it sits in a lamp.
    */
   const FLYING = 2;
+  /** Seconds from behind the camera to the lens, when it comes from behind. */
+  const APPROACH = 0.16;
+  const approach = new Vector3();
+  let approaching = false;
   const lightAt = (time: number, from: Vector3, out: Vector3): number => {
+    if (approaching && time > -APPROACH && time <= 0) {
+      // Up from behind the viewer, overtaking them past the lens.
+      const u = (time + APPROACH) / APPROACH;
+      out.lerpVectors(approach, from, u * (0.6 + 0.4 * u));
+      return FLYING;
+    }
     if (time <= 0) {
       out.copy(from);
       return 0;
@@ -1011,7 +1026,7 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
       const state = lightAt(at, from, past);
       // Gathering on a rim it is as alive as it has swelled; by the lens it thins in.
       const alive =
-        state === FLYING ? (at < FIRST_LANDING ? Math.min(1, at / 0.12) : 1) : state > 0 ? state : 0;
+        state === FLYING ? (at < FIRST_LANDING && !approaching ? Math.min(1, at / 0.12) : 1) : state > 0 ? state : 0;
       trailSamples[k]!.set(past.x, past.y, past.z, alive);
     }
     grainMaterial.uniforms.uTime!.value = light;
@@ -1081,6 +1096,10 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
   return {
     group,
     update: tick,
+    setApproach: (behind) => {
+      approaching = Boolean(behind);
+      if (behind) approach.copy(behind);
+    },
     landing,
     lamps,
     curve,
