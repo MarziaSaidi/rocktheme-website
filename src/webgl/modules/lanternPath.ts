@@ -17,7 +17,6 @@ import {
   Vector2,
   Vector3,
   Vector4,
-  ZeroFactor,
   type Material,
 } from "three";
 
@@ -111,16 +110,26 @@ function seeded(seed: number) {
   };
 }
 
-/** Added light that leaves the canvas's alpha to the page's sky behind it. */
+/*
+ * Added light over the page's sky. The canvas is transparent where the sky
+ * shows, and its colour is premultiplied: a pixel may never be brighter than
+ * it is opaque. Light added with no alpha is invalid there, and a browser
+ * that composites strictly drops it, so the light vanished over open sky
+ * and was cut off where the horizon haze began. Each layer therefore adds
+ * as much alpha as it adds light (its brightest channel): dark fragments
+ * add none, so no dark quad ever covers the sky.
+ */
 const ADD = {
   transparent: true,
   depthWrite: false,
   blending: CustomBlending,
   blendSrc: OneFactor,
   blendDst: OneFactor,
-  blendSrcAlpha: ZeroFactor,
+  blendSrcAlpha: OneFactor,
   blendDstAlpha: OneFactor,
 } as const;
+/** The alpha that goes with added light: as opaque as it is bright. */
+const ADD_ALPHA = "gl_FragColor.a = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));";
 
 /* ------------------------------------------------------------- the glass */
 
@@ -233,6 +242,7 @@ void main() {
   glow *= 1.0 - smoothstep(0.7, 1.0, r);
   gl_FragColor = vec4(uColour * glow * uStrength, 0.0);
   #include <colorspace_fragment>
+  ${ADD_ALPHA}
 }
 `;
 /*
@@ -332,8 +342,8 @@ void main() {
   float glow = exp(-d * d * 7.0) * 0.3 * (1.0 - smoothstep(0.8, 1.0, d));
   float a = (spark + glow) * vAlpha * uStrength;
   if (a < 0.002) discard;
-  // Added light; the canvas's alpha stays the sky's.
   gl_FragColor = vec4(vColour * a, 0.0);
+  ${ADD_ALPHA}
 }
 `;
 
