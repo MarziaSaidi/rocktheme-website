@@ -7,6 +7,8 @@ import {
   CylinderGeometry,
   DoubleSide,
   Group,
+  InstancedBufferAttribute,
+  InstancedBufferGeometry,
   InstancedMesh,
   LatheGeometry,
   Mesh,
@@ -18,6 +20,7 @@ import {
   ShaderMaterial,
   Vector2,
   Vector3,
+  Vector4,
   ZeroFactor,
   type Material,
 } from "three";
@@ -48,11 +51,15 @@ const BULB_LIT = new Color(0xe2d6ff);
 const GLASS_COLD = new Color(0xd8cdf5);
 const WHITE_HOT = new Color(0xfbf8ff);
 
-/** One hop, from landing to landing, in seconds. */
-const HOP = { rest: 0.3, climb: 0.22, arc: 0.48 } as const;
-const HOP_LENGTH = HOP.rest + HOP.climb + HOP.arc;
-/** When the light lands in the first lamp. */
-const FIRST_LANDING = 0.6;
+/**
+ * One hop, from landing to landing, in seconds, as measured in the reference:
+ * the lamp catches and flares, a blob of flame swells on its rim, it shoots
+ * straight up, then turns over and dives into the next lamp, gathering speed.
+ */
+const HOP = { rest: 0.2, swell: 0.1, climb: 0.17, arc: 0.45 } as const;
+const HOP_LENGTH = HOP.rest + HOP.swell + HOP.climb + HOP.arc;
+/** When the light lands in the first lamp, from when it sets off past the lens. */
+const FIRST_LANDING = 0.54;
 const LAMPS = 4;
 
 export type LanternPathOptions = Readonly<{
@@ -61,13 +68,15 @@ export type LanternPathOptions = Readonly<{
   doorZ: number;
   /** Stone to pave with: the doorway's own, so the path is of a piece with it. */
   stone: Material | null;
+  /** Seconds into the journey when the light sets off past the lens. */
+  lightStart: number;
 }>;
 
 export type LanternPath = Readonly<{
   group: Group;
-  /** Seconds since the light set off (negative before), a clock for flicker, and where the light comes in from. */
+  /** Seconds since the click (negative before), a clock for flicker, and where the light comes in from. */
   update: (time: number, elapsed: number, from: Vector3) => void;
-  /** When the light lands in lamp `index`. */
+  /** When the light lands in lamp `index`, in seconds since the click. */
   landing: (index: number) => number;
   lamps: readonly Vector3[];
   /** The path's centre line, doorway to the water. */
@@ -249,6 +258,100 @@ void main() {
 }
 `;
 
+/*
+ * The flying light is made of particles, the same grains as the doorway's
+ * passage (entryVortex) and the About mountain's rift dust (bioDust): each
+ * grain is shed where the light passes, then hangs there, drifts up and
+ * spreads like smoke as it cools, and fades. Where the light is, they are
+ * freshest and packed tight, so the head is a bright knot of grains.
+ *
+ * The light's recent path is handed in as samples (`uTrail`, newest first,
+ * w = how alive the light was there). Every grain cycles: born at the head,
+ * it ages back along the samples over `uSpan` seconds, then is born again.
+ */
+const TRAIL_SAMPLES = 48;
+const GRAIN_COUNT = 7000;
+const GRAIN_VERTEX = /* glsl */ `
+attribute vec2 corner;
+attribute vec4 iSeed;
+attribute vec4 iScatter;
+uniform vec4 uTrail[${TRAIL_SAMPLES}];
+uniform float uSpan;
+uniform float uTime;
+uniform float uElapsed;
+uniform vec2 uViewport;
+varying vec2 vCorner;
+varying float vAlpha;
+varying float vSoft;
+varying vec3 vColour;
+
+const vec3 CRACK_DEEP = vec3(0.545, 0.361, 0.965);
+const vec3 LAVENDER = vec3(0.718, 0.576, 0.824);
+const vec3 MOONLIT = vec3(0.769, 0.667, 0.941);
+const vec3 PORCELAIN = vec3(0.957, 0.933, 0.98);
+
+void main() {
+  // 0 at the head, 1 at the end of its life.
+  float age01 = fract(iSeed.x + uTime / uSpan);
+  float f = age01 * float(${TRAIL_SAMPLES - 1});
+  int i = int(floor(f));
+  int j = min(i + 1, ${TRAIL_SAMPLES - 1});
+  vec4 a = uTrail[i];
+  vec4 b = uTrail[j];
+  float fr = f - float(i);
+  vec3 base = mix(a.xyz, b.xyz, fr);
+  float alive = min(a.w, b.w);
+  float age = age01 * uSpan;
+
+  // Packed tight when fresh, spreading out like smoke as it cools.
+  float spread = 0.028 + 0.15 * (1.0 - exp(-age * 3.2));
+  vec3 offset = iScatter.xyz * spread;
+  // Rising a little as it cools, and never quite still.
+  offset.y += 0.22 * age;
+  float s = iScatter.w * 40.0;
+  offset += (0.012 + 0.05 * age01) * vec3(
+    sin(uElapsed * 1.7 + s),
+    sin(uElapsed * 1.3 + s * 1.7),
+    cos(uElapsed * 1.9 + s * 0.6));
+
+  vec4 mv = modelViewMatrix * vec4(base + offset, 1.0);
+  vec4 clip = projectionMatrix * mv;
+  float depth = max(-mv.z, 0.05);
+  // Nearer the lens a grain grows and goes out of focus, as the rift's dust does.
+  float soft = smoothstep(2.6, 0.7, depth);
+  float worldSize = mix(0.005, 0.02, iSeed.y * iSeed.y) * (1.0 + age01 * 0.5);
+  float px = worldSize * projectionMatrix[1][1] * uViewport.y * 0.5 / depth;
+  px = clamp(px * (1.0 + soft * 1.6), 0.75, 70.0);
+  clip.xy += corner * px * 2.0 / uViewport * clip.w;
+
+  vCorner = corner;
+  vSoft = soft;
+  vAlpha = alive * pow(1.0 - age01, 2.2) * (0.35 + 0.65 * iSeed.y) / (1.0 + soft * 2.5);
+  float heat = clamp((1.0 - age01) * 0.85 + iSeed.z * 0.3 - 0.1, 0.0, 1.0);
+  vColour = heat < 0.35
+    ? mix(CRACK_DEEP, LAVENDER, heat / 0.35)
+    : heat < 0.7
+      ? mix(LAVENDER, MOONLIT, (heat - 0.35) / 0.35)
+      : mix(MOONLIT, PORCELAIN, (heat - 0.7) / 0.3);
+  gl_Position = clip;
+}
+`;
+const GRAIN_FRAGMENT = /* glsl */ `
+precision highp float;
+uniform float uStrength;
+varying vec2 vCorner;
+varying float vAlpha;
+varying float vSoft;
+varying vec3 vColour;
+void main() {
+  float d = length(vCorner);
+  float a = (1.0 - smoothstep(mix(0.3, 0.0, vSoft), 1.0, d)) * vAlpha * uStrength;
+  if (a < 0.002) discard;
+  // Added light; the canvas's alpha stays the sky's.
+  gl_FragColor = vec4(vColour * a, 0.0);
+}
+`;
+
 function sprite(fragment: string, size: [number, number], colour: Color) {
   const material = new ShaderMaterial({
     vertexShader: SPRITE_VERTEX,
@@ -400,7 +503,8 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
   const lampAt = [4.2, 7.4, 10.6, 13.8];
   const lamps = lampAt.map((s, i) => {
     const { centre, across } = frameAt(s);
-    return centre.addScaledVector(across, (i % 2 === 0 ? 1 : -1) * (HALF_WIDTH + 0.42));
+    // The first on the right, as in the reference, then alternating.
+    return centre.addScaledVector(across, (i % 2 === 0 ? -1 : 1) * (HALF_WIDTH + 0.42));
   });
   // Sits almost on the ground, as in the reference: a short stalk, no post.
   const STEM = 0.12;
@@ -473,71 +577,125 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
   });
 
   // ---- the light
-  const landing = (index: number) => FIRST_LANDING + Math.min(index, LAMPS - 1) * HOP_LENGTH;
+  const { lightStart } = options;
+  /** Landing in lamp `index`, in light time (seconds since it set off). */
+  const landsAt = (index: number) => FIRST_LANDING + Math.min(index, LAMPS - 1) * HOP_LENGTH;
+  const landing = (index: number) => lightStart + landsAt(index);
   const heart = (i: number) => lamps[i]!.clone().setY(0.02 + BULB_CENTRE);
-  const control = new Vector3();
-  const bezier = (p0: Vector3, p1: Vector3, p2: Vector3, u: number, out: Vector3) => {
+  /** Just over the rim, where the flame gathers before it leaps. */
+  const mouth = (i: number) => lamps[i]!.clone().setY(0.02 + STEM + BULB_HEIGHT + 0.05);
+  const c1 = new Vector3();
+  const c2 = new Vector3();
+  const cubic = (p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, u: number, out: Vector3) => {
     const v = 1 - u;
     return out
       .copy(p0)
-      .multiplyScalar(v * v)
-      .addScaledVector(p1, 2 * v * u)
-      .addScaledVector(p2, u * u);
+      .multiplyScalar(v * v * v)
+      .addScaledVector(p1, 3 * v * v * u)
+      .addScaledVector(p2, 3 * v * u * u)
+      .addScaledVector(p3, u * u * u);
   };
 
-  /** Where the light is at `time`; true while it is out in the air. */
-  const lightAt = (time: number, from: Vector3, out: Vector3): boolean => {
+  /**
+   * Where the light is at light-time `time`. Returns 1 while it flies, the
+   * swell (0 to 1) while it gathers on a rim, and 0 while it sits in a lamp.
+   */
+  const FLYING = 2;
+  const lightAt = (time: number, from: Vector3, out: Vector3): number => {
     if (time <= 0) {
       out.copy(from);
-      return false;
+      return 0;
     }
     if (time < FIRST_LANDING) {
-      // In past the lens and up over the doorway, slowing as it goes away.
-      const u = 1 - Math.pow(1 - time / FIRST_LANDING, 1.6);
-      control.set(x0 + 1.6, 6.4, z0 + 0.5);
-      bezier(from, control, heart(0), u, out);
-      return true;
+      // In past the lens, away up over the path, then down into the first lamp.
+      const t = time / FIRST_LANDING;
+      const u = t * (1.3 - 0.3 * t);
+      const target = heart(0);
+      c1.copy(from).lerp(target, 0.55).setY(from.y + 0.5);
+      c2.copy(target).setY(target.y + 1.1);
+      cubic(from, c1, c2, target, u, out);
+      return FLYING;
     }
     const hop = Math.floor((time - FIRST_LANDING) / HOP_LENGTH);
     if (hop >= LAMPS - 1) {
       out.copy(heart(LAMPS - 1));
-      return false;
+      return 0;
     }
-    const local = time - landing(hop);
-    const here = heart(hop);
+    const local = time - landsAt(hop);
     if (local < HOP.rest) {
-      out.copy(here);
-      return false;
+      out.copy(heart(hop));
+      return 0;
     }
-    const top = here.clone().setY(BULB_CENTRE + 1.7);
-    if (local < HOP.rest + HOP.climb) {
+    const rim = mouth(hop);
+    if (local < HOP.rest + HOP.swell) {
+      out.copy(rim);
+      return Math.max(0.001, (local - HOP.rest) / HOP.swell);
+    }
+    const top = rim.clone().setY(rim.y + 1.5);
+    if (local < HOP.rest + HOP.swell + HOP.climb) {
       // Straight up out of the lamp, slowing toward the top.
-      const u = (local - HOP.rest) / HOP.climb;
-      out.lerpVectors(here, top, 1 - Math.pow(1 - u, 2));
-      return true;
+      const u = (local - HOP.rest - HOP.swell) / HOP.climb;
+      out.lerpVectors(rim, top, 1 - Math.pow(1 - u, 2));
+      return FLYING;
     }
-    // Over the path and down into the next lamp, gathering speed.
-    const u = Math.pow((local - HOP.rest - HOP.climb) / HOP.arc, 1.4);
+    // Over the top and down into the next lamp, steeply, gathering speed.
+    const u = Math.pow((local - HOP.rest - HOP.swell - HOP.climb) / HOP.arc, 1.35);
     const next = heart(hop + 1);
-    control.lerpVectors(top, next, 0.5).setY(BULB_CENTRE + 2.6);
-    bezier(top, control, next, u, out);
-    return true;
+    c1.copy(top).lerp(next, 0.3).setY(top.y + 0.7);
+    c2.copy(next).setY(next.y + 2.3);
+    cubic(top, c1, c2, next, u, out);
+    return FLYING;
   };
 
-  // A ball of fire with a thick tapering tail, as in the reference.
-  const head = sprite(GLOW_FRAGMENT, [0.42, 0.42], FIRE.clone().lerp(FIRE_CORE, 0.5));
-  const headCore = sprite(GLOW_FRAGMENT, [0.15, 0.15], FIRE_CORE);
-  // Close-set samples, so the trail reads as one streak, not beads.
-  const TRAIL = 140;
-  const trail = Array.from({ length: TRAIL }, (_, k) => {
-    const size = 0.3 * Math.pow(1 - k / TRAIL, 0.8) + 0.02;
-    const f = k / TRAIL;
-    const colour = f < 0.35 ? FIRE_CORE.clone().lerp(FIRE, f / 0.35) : FIRE.clone().lerp(FIRE_EDGE, (f - 0.35) / 0.65);
-    const s = sprite(GLOW_FRAGMENT, [size, size], colour);
-    group.add(s.mesh);
-    return s;
+  // A soft glow under the head's knot of grains, so it lights the air.
+  const HEAD = 0.22;
+  const head = sprite(GLOW_FRAGMENT, [HEAD, HEAD], FIRE.clone().lerp(FIRE_CORE, 0.4));
+  const headCore = sprite(GLOW_FRAGMENT, [HEAD * 0.35, HEAD * 0.35], FIRE_CORE);
+
+  // The grains.
+  const TRAIL_SPAN = 0.42;
+  const trailSamples = Array.from({ length: TRAIL_SAMPLES }, () => new Vector4());
+  const grainGeometry = new InstancedBufferGeometry();
+  grainGeometry.setAttribute("corner", new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2));
+  grainGeometry.setIndex([0, 1, 2, 0, 2, 3]);
+  {
+    const seeds = new Float32Array(GRAIN_COUNT * 4);
+    const scatter = new Float32Array(GRAIN_COUNT * 4);
+    const gaussian = () => Math.sqrt(-2 * Math.log(Math.max(1e-6, rng()))) * Math.cos(2 * Math.PI * rng());
+    for (let g = 0; g < GRAIN_COUNT; g++) {
+      seeds[g * 4] = rng();
+      seeds[g * 4 + 1] = Math.pow(rng(), 1.6);
+      seeds[g * 4 + 2] = rng();
+      seeds[g * 4 + 3] = rng();
+      scatter[g * 4] = gaussian() * 0.6;
+      scatter[g * 4 + 1] = gaussian() * 0.6;
+      scatter[g * 4 + 2] = gaussian() * 0.6;
+      scatter[g * 4 + 3] = rng();
+    }
+    grainGeometry.setAttribute("iSeed", new InstancedBufferAttribute(seeds, 4));
+    grainGeometry.setAttribute("iScatter", new InstancedBufferAttribute(scatter, 4));
+    grainGeometry.instanceCount = GRAIN_COUNT;
+  }
+  const grainMaterial = new ShaderMaterial({
+    vertexShader: GRAIN_VERTEX,
+    fragmentShader: GRAIN_FRAGMENT,
+    uniforms: {
+      uTrail: { value: trailSamples },
+      uSpan: { value: TRAIL_SPAN },
+      uTime: { value: 0 },
+      uElapsed: { value: 0 },
+      uViewport: { value: new Vector2(1, 1) },
+      uStrength: { value: 1 },
+    },
+    ...ADD,
   });
-  group.add(head.mesh, headCore.mesh);
+  const grains = new Mesh(grainGeometry, grainMaterial);
+  grains.frustumCulled = false;
+  grains.onBeforeRender = (renderer) => {
+    renderer.getDrawingBufferSize(grainMaterial.uniforms.uViewport!.value as Vector2);
+  };
+
+  group.add(grains, head.mesh, headCore.mesh);
   const lightLamp = new PointLight(0xd8c8ff, 0, 9, 2);
   group.add(lightLamp);
   const here = new Vector3();
@@ -553,28 +711,51 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
       part.lamp.visible = grow > 0.001;
       part.lamp.scale.setScalar(Math.max(0.001, grow));
     });
-    const flying = lightAt(time, from, here);
+
+    const light = time - lightStart;
+    const state = lightAt(light, from, here);
+    const flying = state === FLYING;
+    const swelling = state > 0 && state < 1;
     const flicker = 0.92 + 0.08 * Math.sin(elapsed * 23) * Math.sin(elapsed * 7);
+    // Gathering on the rim it grows from a lick to a full ball, then leaps.
+    const size = flying ? 1 : swelling ? 0.35 + 0.65 * Math.pow(state, 0.7) : 0;
     head.mesh.position.copy(here);
     headCore.mesh.position.copy(here);
-    head.material.uniforms.uStrength!.value = flying ? 1.05 * flicker : 0;
-    headCore.material.uniforms.uStrength!.value = flying ? 2.2 : 0;
+    head.material.uniforms.uSize!.value.setScalar(HEAD * Math.max(0.001, size));
+    headCore.material.uniforms.uSize!.value.setScalar(HEAD * 0.35 * Math.max(0.001, size));
+    // By the lens the grains alone carry it; a glow there reads as a flat disc.
+    const away = light < FIRST_LANDING ? Math.min(1, Math.max(0, (light - 0.12) / 0.2)) : 1;
+    head.material.uniforms.uStrength!.value = size * 0.45 * flicker * away;
+    headCore.material.uniforms.uStrength!.value = size * 0.9 * away;
     lightLamp.position.copy(here);
-    lightLamp.intensity = flying ? 3.5 : 0;
-    trail.forEach((s, k) => {
-      const out = lightAt(time - (k + 1) * 0.0019, from, past);
-      s.mesh.position.copy(past);
-      s.material.uniforms.uStrength!.value = flying && out ? 0.06 * Math.pow(1 - k / TRAIL, 1.2) : 0;
-    });
+    lightLamp.intensity = size * 3.5;
+
+    // The light's recent path, newest first, for the grains to hang along.
+    for (let k = 0; k < TRAIL_SAMPLES; k++) {
+      const at = light - (k / (TRAIL_SAMPLES - 1)) * TRAIL_SPAN;
+      const state = lightAt(at, from, past);
+      // Gathering on a rim it is as alive as it has swelled; by the lens it thins in.
+      const alive =
+        state === FLYING ? (at < FIRST_LANDING ? Math.min(1, at / 0.12) : 1) : state > 0 ? state : 0;
+      trailSamples[k]!.set(past.x, past.y, past.z, alive);
+    }
+    grainMaterial.uniforms.uTime!.value = light;
+    grainMaterial.uniforms.uElapsed!.value = elapsed;
 
     parts.forEach((part, i) => {
       const age = time - landing(i);
       // Catches, flares a little past full, and settles to a steady burn.
       const catching = age <= 0 ? 0 : Math.min(1, age / 0.1);
-      const flare = age > 0 ? 0.45 * Math.exp(-age * 4) : 0;
+      const flare = age > 0 ? 0.6 * Math.exp(-age * 4) : 0;
       const steady = 0.93 + 0.07 * Math.sin(elapsed * 2.1 + i * 1.9);
       const level = catching * (steady + flare);
       part.glass.uniforms.uLit!.value = Math.min(1, level);
+      // As it catches the flame licks up tall and ragged, then settles in the bowl.
+      const lick = age > 0 ? Math.exp(-age * 5) : 0;
+      part.flame.material.uniforms.uSize!.value.set(0.18 * (1 + 0.5 * lick), 0.2 * (1 + 1.6 * lick));
+      part.flame.mesh.position.y = STEM + BULB_HEIGHT * 0.52 + 0.2 * 1.6 * lick * 0.6;
+      part.tip.material.uniforms.uSize!.value.set(0.04 * (1 + lick), 0.12 * (1 + 2.5 * lick));
+      part.tip.mesh.position.y = STEM + BULB_HEIGHT * 1.02 + 0.12 * 2.5 * lick * 0.7;
       part.flame.material.uniforms.uStrength!.value = level * 1.15;
       part.flame.material.uniforms.uTime!.value = elapsed + i;
       part.tip.material.uniforms.uStrength!.value = level * 1.1;
@@ -609,6 +790,8 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
       bulbGeometry.dispose();
       stemGeometry.dispose();
       stemMaterial.dispose();
+      grainGeometry.dispose();
+      grainMaterial.dispose();
       group.traverse((item) => {
         if (item instanceof Mesh && item.material instanceof ShaderMaterial) {
           item.material.dispose();
