@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { createPointerSource } from "./pointerSource";
 
 /**
- * Gold pointer ring.
+ * Gold site pointer, with backdrop-adaptive colors on case studies.
  *
  * The centre point is written straight from the pointer sample with no easing,
  * so it is always exactly under the physical cursor. Only the ring eases, and
@@ -46,10 +46,13 @@ function targetOf(element: Element | null): CursorTarget {
 export function CustomCursor() {
   useEffect(() => {
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     let root: HTMLDivElement | null = null;
     let ring: HTMLDivElement | null = null;
     let dot: HTMLDivElement | null = null;
+    let keyline: HTMLDivElement | null = null;
+    let contentObserver: MutationObserver | null = null;
     let pointerSource: ReturnType<typeof createPointerSource> | null = null;
     let unsubscribe: (() => void) | null = null;
     let frame = 0;
@@ -68,14 +71,19 @@ export function CustomCursor() {
         return;
       }
 
-      ringX += (pointerX - ringX) * RING_EASE;
-      ringY += (pointerY - ringY) * RING_EASE;
+      const ease = reducedMotion.matches ? 1 : RING_EASE;
+      ringX += (pointerX - ringX) * ease;
+      ringY += (pointerY - ringY) * ease;
 
       // The `translate` property, not `transform`: it applies after the ring's
       // `scale`, so a size change never moves the ring off the pointer.
       ring.style.translate = `${ringX.toFixed(2)}px ${ringY.toFixed(2)}px`;
-      // The dot is never eased. It is the true pointer position.
-      dot.style.transform = `translate3d(${pointerX.toFixed(2)}px, ${pointerY.toFixed(2)}px, 0) translate(-50%, -50%)`;
+      // Case studies keep the native pointer for immediate, precise targeting;
+      // their dot is a softly following secondary mark. Elsewhere the dot
+      // remains immediate because it is still the primary custom pointer.
+      const follows = document.documentElement.hasAttribute("data-reel");
+      dot.style.transform = `translate3d(${(follows ? ringX : pointerX).toFixed(2)}px, ${(follows ? ringY : pointerY).toFixed(2)}px, 0) translate(-50%, -50%)`;
+      if (keyline) keyline.style.transform = dot.style.transform;
 
       const settled = Math.abs(pointerX - ringX) < 0.1 && Math.abs(pointerY - ringY) < 0.1;
 
@@ -103,9 +111,15 @@ export function CustomCursor() {
       document.removeEventListener("pointerdown", onDown);
       document.removeEventListener("pointerup", onUp);
       document.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("wheel", scheduleHitTest);
+      document.removeEventListener("scroll", scheduleHitTest, true);
+      contentObserver?.disconnect();
+      contentObserver = null;
       pointerSource?.destroy();
       pointerSource = null;
       root?.remove();
+      keyline?.remove();
+      keyline = null;
       root = null;
       ring = null;
       dot = null;
@@ -113,8 +127,9 @@ export function CustomCursor() {
       visible = false;
     };
 
-    const setTarget = (next: CursorTarget) => {
-      if (next === target || !root) return;
+    const setTarget = (element: Element | null) => {
+      const next = targetOf(element);
+      if (!root || next === target) return;
       target = next;
       root.toggleAttribute("data-cursor-interactive", next !== null);
       if (next) root.dataset.cursorTarget = next;
@@ -123,7 +138,7 @@ export function CustomCursor() {
 
     // The element under the pointer, the moment it changes.
     const onOver = (event: PointerEvent) => {
-      if (event.pointerType === "mouse") setTarget(targetOf(event.target as Element | null));
+      if (event.pointerType === "mouse") setTarget(event.target as Element | null);
     };
     const onDown = (event: PointerEvent) => {
       if (event.pointerType === "mouse") root?.toggleAttribute("data-cursor-press", true);
@@ -141,7 +156,7 @@ export function CustomCursor() {
 
       hitTestTimer = window.setTimeout(() => {
         hitTestTimer = 0;
-        setTarget(targetOf(document.elementFromPoint(pointerX, pointerY)));
+        setTarget(document.elementFromPoint(pointerX, pointerY));
       }, 60);
     };
 
@@ -162,10 +177,22 @@ export function CustomCursor() {
 
       root.append(ring, dot);
       document.body.append(root);
+      // Keep a tiny non-blended edge around the adaptive center. Inversion
+      // alone has little contrast on middle gray, so this stays two-tone.
+      keyline = document.createElement("div");
+      keyline.dataset.cursorKeyline = "";
+      keyline.setAttribute("aria-hidden", "true");
+      document.body.append(keyline);
       document.addEventListener("pointerover", onOver);
       document.addEventListener("pointerdown", onDown);
       document.addEventListener("pointerup", onUp);
       document.addEventListener("pointercancel", onUp);
+      window.addEventListener("wheel", scheduleHitTest, { passive: true });
+      document.addEventListener("scroll", scheduleHitTest, true);
+      // Re-evaluate stationary pointers when a route, menu or dialog changes.
+      // Ignore attributes: cursor transforms must not trigger their own observer.
+      contentObserver = new MutationObserver(scheduleHitTest);
+      contentObserver.observe(document.body, { childList: true, subtree: true });
 
       pointerSource = createPointerSource();
       unsubscribe = pointerSource.subscribe((sample) => {
