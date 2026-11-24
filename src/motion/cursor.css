@@ -1,5 +1,5 @@
 /*
- * Gold pointer ring.
+ * Gold site pointer with backdrop-adaptive case-study colors.
  *
  * The cursor element is created imperatively by `CustomCursor.tsx`, so these
  * rules are global and keyed on data attributes rather than CSS module classes.
@@ -109,6 +109,92 @@ html[data-custom-cursor] summary {
   will-change: transform;
 }
 
+/* Blend against the actual composited page, including WebGL media, rather
+ * than guessing a color from the enclosing section's CSS background. */
+body:has([data-case-reel]) [data-cursor-root] {
+  mix-blend-mode: exclusion;
+}
+
+/* Keep the OS pointer as the precise primary affordance. The adaptive dot
+ * is a secondary follower, as observed in Cuberto's live body/link styles. */
+html[data-custom-cursor]:has([data-case-reel]),
+html[data-custom-cursor]:has([data-case-reel]) * {
+  cursor: revert;
+}
+
+html[data-custom-cursor]:has([data-case-reel]) :is(a[href], button, [role="button"], summary) {
+  cursor: pointer;
+}
+
+body:has([data-case-reel]) [data-cursor-ring] {
+  border-color: #fff;
+  border-width: 1.5px;
+  background: #fff;
+  opacity: 0;
+  scale: 0.16;
+}
+
+body:has([data-case-reel]) [data-cursor-root][data-cursor-interactive] [data-cursor-ring] {
+  opacity: 1;
+  scale: 0.416667;
+}
+
+body:has([data-case-reel]) [data-cursor-dot] {
+  width: 8px;
+  height: 8px;
+  background: #fff;
+}
+
+body:has([data-case-reel]) [data-cursor-root][data-cursor-interactive] [data-cursor-dot] {
+  opacity: 0;
+}
+
+[data-cursor-keyline] {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #000,
+    0 0 0 1.5px #fff;
+  z-index: var(--layer-cursor);
+  pointer-events: none;
+  opacity: 0;
+}
+
+body:has([data-case-reel]) [data-cursor-keyline] {
+  display: block;
+}
+
+[data-cursor-root][data-cursor-visible]:not([data-cursor-outside]):not([data-cursor-interactive])
+  ~ [data-cursor-keyline] {
+  opacity: 1;
+}
+
+/* Modal dialogs and popovers sit in the browser's top layer, above any body
+ * overlay regardless of z-index. Use the native pointer throughout that state,
+ * including the backdrop, rather than leaving an invisible custom pointer. */
+html[data-custom-cursor]:has(dialog:modal, [popover]:popover-open),
+html[data-custom-cursor]:has(dialog:modal, [popover]:popover-open) * {
+  cursor: revert;
+}
+
+html[data-custom-cursor]:has(dialog:modal, [popover]:popover-open)
+  :is(a[href], button, [role="button"], summary) {
+  cursor: pointer;
+}
+
+html:has(dialog:modal, [popover]:popover-open) [data-cursor-root] {
+  visibility: hidden;
+}
+
+html:has(dialog:modal, [popover]:popover-open) [data-cursor-keyline] {
+  display: none;
+}
+
 /*
  * Reduced motion keeps the ring, because it is the pointer rather than
  * decoration, but removes the easing so it tracks one to one.
@@ -120,6 +206,7 @@ html[data-custom-cursor] summary {
 
   [data-cursor-ring] {
     transition-duration: 1ms;
+    transition-delay: 0ms;
   }
 }
 
@@ -130,7 +217,8 @@ html[data-custom-cursor] summary {
     cursor: auto;
   }
 
-  [data-cursor-root] {
+  [data-cursor-root],
+  body:has([data-case-reel]) [data-cursor-keyline] {
     display: none;
   }
 }

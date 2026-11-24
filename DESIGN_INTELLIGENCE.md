@@ -171,3 +171,90 @@ Later user correction: restored Quill's `fullStory: "inline-errors"` setting, re
 Follow-up to the same user-supplied motion reference: opening text had no entrance when moving to a new study. Added a shared 24px upward settle and opacity transition, staggered at 0/80/160/240ms across category, title, summary and facts. Client-side arrivals start after an 80ms preparation frame. Hard-load entrances begin 400ms into the existing loading-cover wipe, so the animation is visible rather than running behind it. Story-card entrances use the same readiness gate, including arrival through an end-of-study deep link. Existing scroll-responsive fading remains independent. Keyboard focus reveals intro text immediately; reduced motion shows text without translation or transition. Cleanup removes arrival flags so fresh mounts replay correctly.
 
 Browser critique: Quill → Survue and Survue → Forma through real Next case study links showed title opacity near zero and translateY near 24px on entry, then all four opening groups at opacity 1 with no transform at rest. Repeated on the phone layout for Forma → Kairo. No layout dimensions or content changed. Existing 16 scroll tests, TypeScript and changed-file ESLint pass. Reduced-motion behavior is checked in source, not by switching OS preferences. This implementation continues the sourced motion direction above.
+
+## Cursor visibility and background behavior — 2026-11-23
+
+User reported an invisible pointer in case studies, then requested research into contemporary cursor styles and their behavior across background colors. This is a focused usability repair within the existing gold ring design.
+
+Research ledger (reviewed 2026-11-23):
+- [MDN mix-blend-mode](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/mix-blend-mode): blending operates against the backdrop in the relevant stacking context. High confidence for documented behavior. Difference inversion was considered; a white difference cursor inverts the backdrop, so middle gray remains approximately middle gray (mathematical inference), and the cursor would lose its gold identity.
+- [MDN top layer](https://developer.mozilla.org/en-US/docs/Glossary/Top_layer): modal dialogs and shown popovers use the browser's top layer. High confidence for documented layering behavior; reproduced the actual bug locally: custom cursor overlay at z-index 60, native cursor none on both popover and links. Raising z-index cannot put that body overlay above the top layer.
+- [Codrops custom-cursor demos](https://tympanus.net/Tutorials/CustomCursors/) and [authored effect article](https://tympanus.net/codrops/2019/01/31/custom-cursor-effects/): source material for expressive cursor states, not a claim that these examples launched recently. Current indexed listings also surfaced 2026 Noho and bleibtgleich write-ups, but article fetches returned 403; their full visual behavior was not verified and is not used as implementation evidence.
+
+Considered background inversion, explicit light/dark per-surface themes, and a two-tone gold cursor. Selected two-tone edges: preserve brand, shape and existing hover/press motion while avoiding pixel sampling or blend-mode dependence over WebGL images/video. This is our design judgment, not a measured usability result.
+
+Five weaknesses/fixes:
+1. Gold alone has only 1.26:1 contrast against Quill's sage background. Add a contrasting dark outer edge to the existing ring.
+2. The normal ring used 60%-transparent gold, further weakening it on pale screens. Use opaque gold within case studies.
+3. The 4px gold dot was hard to locate over white screenshot content. Give it a 1.5px dark outline without adding positional lag.
+4. Menus and detail dialogs hid the native cursor while the custom overlay rendered underneath. Restore native auto/pointer behavior whenever a top-layer menu or modal is open, including its backdrop.
+5. A native fallback plus the custom cursor would create duplicate feedback. Hide the custom overlay during that state; restore it automatically when the top layer closes.
+
+Implementation: src/motion/cursor.css only. Existing custom cursor is unchanged outside case-study pages except for the top-layer fallback, which fixes the same browser-layer problem wherever it occurs. No pointer tracking code, dependencies, page layouts, project palettes, or controls changed.
+
+Verification: reproduced native none before the fix. Afterward, Quill and Survue popover links resolve to pointer, open dialog/background to auto, and custom overlay to hidden. Closing the layer restores custom overlay visibility and native none. Visually checked the gold/dark outline over Quill's white evidence and Survue's dark background. CSS formatting, production build (including TypeScript) and git diff whitespace checks pass. Native OS cursor glyphs are not captured by page screenshots; native fallback verification uses computed cursor styles. Touch hardware and other browser engines were not tested. Proof screenshots: verification/case-study-cursor/.
+
+## Background-adaptive cursor — 2026-11-23
+
+User selected a cursor that actively changes color with the content below it, replacing the earlier fixed-gold contrast direction for case studies. Uses the previously verified MDN blend-mode reference: white with difference blending inverts the actual composited backdrop. This reacts to light and dark page fields, screenshot pixels and video without JS pixel sampling or per-section color guesses. The home-page gold cursor remains intact.
+
+Implementation: the existing body-level cursor overlay uses difference blending on case-study pages; its ring is 1.5px white and center is 7px white before compositing. Hover retains the existing contraction and adds a subtle inverted fill. A separately composited, non-blended 1px black / 0.5px white outline follows the center with the same immediate position, keeping a visible edge when an inverted middle-gray center would match its backdrop. The extra marker is decorative and pointer-transparent, hidden outside case studies, on coarse pointers, outside the document and during native top-layer fallback. Its node and position updates share the existing lifecycle and requestAnimationFrame loop.
+
+Five refinements: replace fixed gold on pale surfaces with actual backdrop inversion; increase the center from 4px to 7px; retain a two-tone center edge on gray; give actionable hover a restrained fill; preserve native cursors in modal/popover top layers so the adaptive overlay cannot disappear behind them.
+
+Updated the interactive cursor preview with the same color-adaptive behavior across sage, dark and real screenshot surfaces. Verified live site inversion on Survue and Quill, including white screenshot content, plus native menu pointer and hidden auxiliary outline during a popover. TypeScript, changed-file lint and production build pass. Cross-browser compositing, physical touch and screen-reader speech remain untested.
+
+## Live agency cursor comparison — 2026-11-23
+
+User requested direct research into leading contemporary design websites after the adaptive preview. Research only: no additional UI changes in this pass. Studied current live pages in the desktop browser at 1280 × 720, using screenshots, native input and read-only computed DOM styles. These are established reference studios, not an objective ranking. Observed date is 2026-11-23; launch dates below are unknown unless explicitly noted. A copyright year is not evidence of launch date.
+
+### Primary evidence ledger
+
+| Studio / experience | Live source | Observed behavior | Confidence / limits |
+| --- | --- | --- | --- |
+| Cuberto home and Zelt case study | https://cuberto.com/ ; https://cuberto.com/projects/zelt/ | Cursor element uses exclusion blending. Its white pseudo-element is 80px scaled to 0.1 in the resting state: approximately an 8px adaptive dot. The Zelt page retains the exclusion cursor component. | High for computed appearance and rest state. Native input tested a blank area and Services control; no enlarged hover state was established in that check. Do not claim every documented library mode appears on the current site. |
+| Lusion / Choo Choo World | https://lusion.co/projects/choo_choo_world/ | Tested case-study body uses native auto cursor behavior. The only cursor-named DOM element found belongs to a video-overlay control; it uses normal blending. No general DOM follower was found in this page. | High for the tested DOM styles and screenshot. Canvas internals and every possible media interaction were not inspected. |
+| Locomotive home and Lightship case study | https://locomotive.ca/en ; https://locomotive.ca/en/work/lightship-1 | Native auto in the body and pointer on navigation links; no cursor-named follower element found. Home has changing dark imagery, and Lightship opens on white, while preserving native pointer behavior. | High for observed areas. Cookie notice remained open; unrelated overlays and full project scrolling were not exhaustively tested. The case-study screen displays 2025 as a project year, not a verified launch date. |
+| Studio Freight home, Perplexity Comet and Brex | https://studiofreight.com/ ; https://studiofreight.com/work/perplexity-comet ; https://studiofreight.com/work/brex | Native auto body and pointer links. Home is light; Brex body is black. No general cursor-named DOM follower was found in tested pages. | High for tested DOM states and homepage screenshot; no claim about every hidden interaction. |
+| Active Theory home | https://activetheory.net/ | Inspected the live dark WebGL scene. Body and canvas use auto; no cursor-named DOM follower found. | Medium: scene interaction is mostly canvas-driven, so DOM inspection cannot establish all cursor graphics or hover behavior. |
+
+Five named project pages inspected: Choo Choo World, Zelt, Lightship, Perplexity Comet and Brex, spanning four studios. Current site observations support the comparison; launch recency is not inferred. Search also surfaced authored 2026 portfolio write-ups on Codrops, but these did not replace live agency verification.
+
+### Official implementation reference
+
+[Cuberto Mouse Follower](https://github.com/Cuberto/mouse-follower) documents inverse states, pointer/text/icon/image/video states, show/hide behavior, sticky targeting, and configurable easing/skew. High confidence for supported library capabilities. This is a primary authored reference, not proof all features are enabled on Cuberto's current homepage. The inspected live homepage uses exclusion blending; our current case-study prototype uses difference. With an opaque white source, both invert the backdrop; their other compositing behavior differs.
+
+### Reference matrix and revised recommendation
+
+Cuberto contributes a small adaptive resting mark and intentional action-specific states. Lusion and Locomotive show that immersive art direction can retain ordinary pointer behavior. Studio Freight demonstrates the same native interaction vocabulary over light and black project pages. Active Theory reinforces that visible scene interaction and cursor replacement are separate design decisions, although its full shader behavior was not audited.
+
+Considered native-only, a small adaptive dot with contextual expansion, and a persistent large adaptive ring. For this portfolio, recommend the small adaptive dot with restrained contextual expansion. It fits the user's requested behavior and keeps screenshots readable. The current implementation remains unchanged pending that refinement.
+
+Five opportunities / proposed fixes for case-study cursor design:
+1. Persistent 48px ring competes with evidence: use an approximately 8px resting dot, reserving a ring for useful hover feedback.
+2. Color adaptation alone communicates contrast, not action: label genuinely interactive media View or Play.
+3. Drag feedback can suggest nonexistent behavior: use Drag only on actual drag surfaces.
+4. Blended cursors can lose contrast on middle gray: retain the existing small two-tone center edge.
+5. Top-layer and touch behavior must stay reliable: preserve native pointers in dialogs/popovers and no custom cursor on touch.
+
+No installation, new library, commit, push or UI change resulted from this research pass. OS cursor glyphs are absent from page screenshots, so native cursor classification relies on computed styles. Physical touch, Safari and Firefox were not tested.
+
+## Cuberto cursor: corrected live-state study and final adaptation — 2026-11-23
+
+User clarified that the reference retains a normal pointer, changes to the native hand on clickable content, never repeats button labels, and does not become an oversized bubble. Revisited https://cuberto.com/ and tested settled hover states with native drags ending over controls without activating them. This distinguishes steady hover from the earlier transient hidden/entry measurements.
+
+Verified states on the live homepage:
+- Plain background: native auto; Cursor has no modifier; 80px pseudo-element × 0.1 = approximately 8px; empty cursor text.
+- Heading text: native auto; Cursor with approximately 8px mark; empty text.
+- Services button: native pointer; Cursor -pointer; pseudo-element scale approximately 0.25 = 20px; empty text.
+- Contacts button: native pointer; same approximately 20px follower; no action label. The button itself also changes its visual treatment.
+- Linked hero media: hit element is an anchor, native pointer; approximately 20px follower; no label.
+- Cursor blend mode: exclusion. The custom mark follows pointer motion and exhibits a small transient deformation; exact timing constants were not reverse engineered.
+
+Correction to earlier interpretations: the current live site does not establish that its generic library's text/media modes are in use. A transient -hidden class was not the settled button-hover behavior. User corrections are incorporated: no View/Watch cursor labels, no permanent 48px ring, no 72px media state, and no replacement of the native arrow/hand on case studies.
+
+Implemented a native arrow/hand plus an adaptive 8px follower, modest 20px filled hover mark, exclusion blending, and the existing small center keyline at rest. The decorative dot follows softly while native targeting remains immediate; reduced motion tracks directly. Modal and popover states retain native cursors and hide the follower, because body overlays cannot draw over the browser top layer. Rechecks target after pointer, DOM and wheel changes to reduce stale state. Home-page cursor direction remains unchanged.
+
+Local browser verification: body/blank hit resolves to auto, media action hit to pointer, resting dot 8px with ring opacity 0, hover scale 0.416666 on a 48px element (approximately 20px), zero cursor-label elements, exclusion blending. Confirmed native pointer on the modal close control and hidden custom overlay. Production build, TypeScript, changed-file ESLint, 16 scroll tests and diff whitespace checks pass. Native OS glyphs are not included in page screenshots; arrow/hand verification uses computed cursor styles.
+
+Updated the in-chat preview at work/cuberto-pointer-preview.html to match these states. The earlier preview retained obsolete ring and hidden-native-pointer styling, which caused a mismatch with the corrected site; the fresh preview removes those behaviors. Preview script syntax and static DOM assumptions checked. No commit or push requested for this pass.
