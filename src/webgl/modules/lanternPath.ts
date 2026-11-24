@@ -96,6 +96,10 @@ export type LanternPath = Readonly<{
   setApproach: (behind: Vector3 | null) => void;
   /** The path's centre line, doorway to the water. */
   curve: CatmullRomCurve3;
+  /** Where each lamp stands, in path order, on the water. */
+  lamps: readonly Vector3[];
+  /** Each lamp as a light on the water: the lake's reflection of it, dark until it is lit. */
+  beacons: () => readonly { world: Vector3; intensity: number; color: Color }[];
   dispose: () => void;
 }>;
 
@@ -292,6 +296,12 @@ void main() {
 
   // Packed tight when fresh, spreading out like smoke as it cools.
   float spread = 0.028 + 0.15 * (1.0 - exp(-age * 3.2));
+  /*
+   * By the lens the same spread in metres fills half the screen: there it
+   * stays a tight stream, as the light is one spark and not a spray.
+   */
+  float nearLens = -(modelViewMatrix * vec4(base, 1.0)).z;
+  spread *= mix(0.3, 1.0, smoothstep(0.4, 2.2, nearLens));
   vec3 offset = iScatter.xyz * spread;
   // Rising a little as it cools, and never quite still.
   offset.y += 0.22 * age;
@@ -313,7 +323,7 @@ void main() {
   float worldSize = mix(0.004, 0.012, iSeed.y * iSeed.y) * (1.0 + age01 * 0.4);
   float px = worldSize * projectionMatrix[1][1] * uViewport.y * 0.5 / depth;
   // Near the lens a little larger, so it keeps its weight, but still sharp.
-  px = clamp(px, 1.0, uViewport.y * mix(0.0042, 0.011, smoothstep(2.0, 0.6, depth)));
+  px = clamp(px, 1.0, uViewport.y * mix(0.0042, 0.0072, smoothstep(2.0, 0.6, depth)));
   clip.xy += corner * px * 2.0 / uViewport * clip.w;
 
   vCorner = corner;
@@ -384,7 +394,7 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
   );
   const length = curve.getLength();
   /** Where the paving starts to go under, and how far it takes to vanish. */
-  const SINK_FROM = 14.6;
+  const SINK_FROM = 15;
   const SINK_SPAN = 6.5;
   const HALF_WIDTH = 0.78;
   const tangent = new Vector3();
@@ -414,8 +424,17 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
    * stone where it is near a point: just ahead of the camera as it walks,
    * or the mouse when it is on the path.
    */
-  const crack = createCrackEnergy({ radius: 0.7 });
+  /*
+   * On the paving the light is quieter than in the doorway: low, deep in
+   * the joints, warming only to the site's lavender, so the bright violet
+   * belongs to the lamps. (Pale colours here read as white grout.)
+   */
+  const crack = createCrackEnergy({ radius: 0.7, colours: [0x8b5cf6, 0x9d7fd0, 0xb793d2] });
   crack.uniforms.uViewAxis.value.set(0, 1, 0);
+  // The joints the light has passed keep a low glow, measured from the path's start.
+  crack.uniforms.uSpreadOrigin.value.copy(curve.getPointAt(0));
+  /** How far along the path the light has been, metres. */
+  let litTo = -10;
   crack.apply(paving.mesh.material as MeshStandardMaterial);
   const crackTarget = new Vector3();
   /** The path's centre every 0.2 m, for finding where the camera is along it. */
@@ -431,11 +450,12 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
 
   // ---- four lamps, alternating sides, in the water beside the paving
   // Far enough out to clear the doorway's back step from the gate.
-  const lampAt = [4.2, 7.4, 10.6, 13.8];
+  // The first far enough on that it sits inside the resting frame, not on its edge.
+  const lampAt = [4.8, 7.9, 11.0, 14.1];
   const lamps = lampAt.map((s, i) => {
     const { centre, across } = frameAt(s);
     // The first on the right, as in the reference, then alternating.
-    return centre.addScaledVector(across, (i % 2 === 0 ? -1 : 1) * (HALF_WIDTH + 0.42));
+    return centre.addScaledVector(across, (i % 2 === 0 ? -1 : 1) * (HALF_WIDTH + 0.36));
   });
   // Sits almost on the ground, as in the reference: a short stalk, no post.
   const STEM = 0.12;
@@ -513,13 +533,24 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
      * would rebuild its shader on the spot, stalling the walk. It is always
      * there, dark until its lamp is lit.
      */
-    const glow = new PointLight(0xb98cff, 0, 3.2, 2);
-    glow.position.copy(at).setY(0.02 + BULB_CENTRE);
+    /*
+     * Raised over the bowl: from the bowl's own height the light grazed the
+     * paving's tops and left no pool. From here it lays a pool on the stones
+     * beside the lamp, the way a lantern's glow falls on a path.
+     */
+    const glow = new PointLight(0xc4aaf0, 0, 5.5, 2);
+    glow.position.copy(at).setY(0.75);
     group.add(glow);
     lamp.add(stem, bulb);
     group.add(lamp);
     lamp.visible = false;
-    return { lamp, along, glass, embers, glow, grown: 0 };
+    // Its reflection: a column of light on the water under it.
+    const beacon = {
+      world: at.clone().setY(0.02 + BULB_CENTRE + 0.1),
+      intensity: 0,
+      color: BULB_LIT.clone(),
+    };
+    return { lamp, along, glass, embers, glow, beacon, grown: 0 };
   });
 
   /*
@@ -720,27 +751,11 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
   ) => {
     const front = riseFront(time);
     paving.setFront(front);
-    // The joints light just ahead of the camera as it walks, and under the mouse.
-    if (time > 0) {
-      let best = 0;
-      let bestD = Infinity;
-      for (let k = 0; k < pathSamples.length; k++) {
-        const p = pathSamples[k]!;
-        const d = (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2;
-        if (d < bestD) {
-          bestD = d;
-          best = k;
-        }
-      }
-      const ahead = pathSamples[Math.min(pathSamples.length - 1, best + 11)]!;
-      crackTarget.copy(pointer ?? ahead);
-      const point = crack.uniforms.uPoint.value;
-      if (point.y < -50) point.copy(crackTarget);
-      // Followed smoothly, as the doorway follows the pointer.
-      point.lerp(crackTarget, 0.15);
-      crack.uniforms.uPresence.value = Math.min(1, time / 0.8);
-    } else {
+    // The joints wake behind the light as it passes, and under the mouse.
+    if (time <= 0) {
+      litTo = -10;
       crack.uniforms.uPresence.value = 0;
+      crack.uniforms.uEnergy.value = 0;
     }
     parts.forEach((part) => {
       // Each lamp grows up out of the water just before the light reaches it.
@@ -769,6 +784,40 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
     lightLamp.position.copy(here);
     lightLamp.intensity = size * 3.5;
 
+    /*
+     * The reveal: the path is dark until the light has been over it. Where
+     * the light is over the paving its joints flare under it; behind it they
+     * keep a low lavender glow. Nothing glows ahead of it.
+     */
+    if (time > 0 && light > 0) {
+      let best = 0;
+      let bestD = Infinity;
+      for (let k = 0; k < pathSamples.length; k++) {
+        const p = pathSamples[k]!;
+        const d = (p.x - here.x) ** 2 + (p.z - here.z) ** 2;
+        if (d < bestD) {
+          bestD = d;
+          best = k;
+        }
+      }
+      litTo = Math.max(litTo, best * 0.2);
+    }
+    paving.setLit(time > 0 ? litTo : 1000);
+    crack.uniforms.uSpread.value = litTo + 0.6;
+    crack.uniforms.uEnergy.value = time > 0 ? Math.min(1, Math.max(0, light / 0.4)) * 0.3 : 0;
+    const point = crack.uniforms.uPoint.value;
+    if (pointer && pointer.distanceTo(curve.getPointAt(0)) < litTo + 0.6) {
+      // The mouse on the lit paving: it wakes the joints under it.
+      crackTarget.copy(pointer);
+      if (point.y < -50) point.copy(crackTarget);
+      point.lerp(crackTarget, 0.15);
+      crack.uniforms.uPresence.value = Math.min(1, crack.uniforms.uPresence.value + 0.08);
+    } else {
+      // Under the flying light: the joints flare as it goes over them.
+      point.copy(here).setY(0);
+      crack.uniforms.uPresence.value = flying || swelling ? size * 0.9 : 0;
+    }
+
     // The light's recent path, newest first, for the grains to hang along.
     for (let k = 0; k < TRAIL_SAMPLES; k++) {
       const at = light - (k / (TRAIL_SAMPLES - 1)) * TRAIL_SPAN;
@@ -796,7 +845,8 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
       const level = catching * (steady + flare);
       // Clear glass: it only catches a little of the vapour's light.
       part.glass.uniforms.uLit!.value = Math.min(1, level) * 0.3;
-      part.glow.intensity = level * 1.6 * part.grown;
+      part.glow.intensity = level * 9 * part.grown;
+      part.beacon.intensity = Math.min(1.4, level) * 2.4 * part.grown;
       {
         const copy = riftCopies[i]!;
         copy.holder.visible = level > 0.01 && part.grown > 0.01;
@@ -846,6 +896,8 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
       if (behind) approach.copy(behind);
     },
     curve,
+    lamps,
+    beacons: () => parts.map((part) => part.beacon),
     dispose: () => {
       paving.dispose();
       bulbGeometry.dispose();

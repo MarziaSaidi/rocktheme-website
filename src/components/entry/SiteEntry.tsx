@@ -56,6 +56,30 @@ function subscribeEntry(listener: () => void): () => void {
 /** How long the page takes to fade up out of the passage's black. */
 const REVEAL_MS = 1700;
 
+/*
+ * The journey can be skipped: straight away for a visitor who has seen it
+ * before (on another day, in another tab), after a short beat for a first
+ * visit, so the first click never skips by accident.
+ */
+const SEEN_KEY = "marzia-saidi:journey-seen";
+const SKIP_AFTER_MS = 1500;
+
+function hasSeenJourney(): boolean {
+  try {
+    return window.localStorage.getItem(SEEN_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function rememberJourney(): void {
+  try {
+    window.localStorage.setItem(SEEN_KEY, "true");
+  } catch {
+    // Without storage the skip simply waits its short beat every time.
+  }
+}
+
 export function SiteEntry({ children }: Readonly<{ children: React.ReactNode }>) {
   const pathname = usePathname();
   // A link to a case study (from a CV or an email) opens on the work, not the entrance.
@@ -65,6 +89,7 @@ export function SiteEntry({ children }: Readonly<{ children: React.ReactNode }>)
 function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
   const [forcedEntered, setForcedEntered] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [skippable, setSkippable] = useState(false);
   const gate = useRef<HTMLElement>(null);
   const doorway = useRef<IntroDoorwayHandle>(null);
   const revealTimer = useRef<number | null>(null);
@@ -109,6 +134,8 @@ function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
    */
   const reveal = useCallback(() => {
     if (revealTimer.current !== null) return;
+    rememberJourney();
+    setSkippable(false);
     gate.current?.setAttribute("data-revealing", "");
     requestEntryArrival();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -120,6 +147,26 @@ function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
       reducedMotion ? 240 : REVEAL_MS,
     );
   }, []);
+
+  /* Once the journey is under way it can be skipped: the button, or Escape. */
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(
+      () => setSkippable(true),
+      // Even at once, only after the two ways in have faded: on a phone they share the corner.
+      hasSeenJourney() ? 320 : SKIP_AFTER_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
+
+  useEffect(() => {
+    if (!skippable) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") reveal();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [skippable, reveal]);
 
   /* Both choices are the same entrance; only the sound differs. */
   const enter = (withSound: boolean) => {
@@ -185,6 +232,18 @@ function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
               </span>
             )}
           </div>
+          {leaving && (
+            <button
+              className={styles.skip}
+              type="button"
+              data-shown={skippable ? "" : undefined}
+              tabIndex={skippable ? 0 : -1}
+              aria-hidden={!skippable}
+              onClick={reveal}
+            >
+              Skip<span className={styles.skipKey} aria-hidden="true"> · Esc</span>
+            </button>
+          )}
         </section>
       )}
     </>
