@@ -558,6 +558,7 @@ export function createRiftVapour(rows: Rows, compact: boolean): RiftVapour {
     );
     mist.scale.set(0.16 + random() * 0.14, 0.05 + nearOpening * 0.035, 1);
     mist.renderOrder = 5;
+    mist.name = "rift-vapour-mist";
     group.add(mist);
     mistMaterials.push(material);
   }
@@ -593,6 +594,7 @@ export function createRiftVapour(rows: Rows, compact: boolean): RiftVapour {
       mesh.scale.set(floorWidth * 2.1, 0.16, 1);
     }
     mesh.renderOrder = 6;
+    mesh.name = "rift-vapour-threshold";
     group.add(mesh);
     thresholdMaterials.push(material);
   }
@@ -642,6 +644,7 @@ export function createRiftVapour(rows: Rows, compact: boolean): RiftVapour {
   const motes = new Points(moteGeometry, moteMaterial);
   motes.frustumCulled = false;
   motes.renderOrder = 7;
+  motes.name = "rift-vapour-motes";
   group.add(motes);
 
   // ---------------------------------------------------------------- the simulation

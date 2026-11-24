@@ -3,8 +3,6 @@
 import { useEffect, useImperativeHandle, useRef, type Ref, type RefObject } from "react";
 import type { Object3D, Vector3 } from "three";
 
-import { TRANSITION_PEAK } from "@/sound/soundConfig";
-import { emitSoundEvent } from "@/sound/soundEvents";
 import { markDoorwayStanding } from "@/webgl/entryChannel";
 import {
   environmentLightingConfig,
@@ -16,7 +14,7 @@ import {
 import styles from "./SiteEntry.module.css";
 
 export type IntroDoorwayHandle = Readonly<{
-  /** Runs the entry: the cracks wake, the camera goes through the doorway. */
+  /** Runs the entry: the camera goes through the doorway onto the lantern path. */
   enter: () => void;
 }>;
 
@@ -29,49 +27,34 @@ type IntroDoorwayProps = Readonly<{
 }>;
 
 /*
- * The entry sequence, in seconds from the click. The light runs through the
- * joints and the doorway breaks into its stones; the camera goes on through
- * them while they gather into a ring facing it; a spinning passage of light
- * opens inside the ring. The camera pushes in until the ring has passed out
- * of every edge of the screen, and only then does the light burst outward
- * and the page show through.
+ * The entry: the lantern journey, in seconds. The camera goes through the
+ * middle of the doorway and comes to rest just past it. As in the reference
+ * shot (the lantern path in Mary and the Witch's Flower), the light comes from
+ * behind the viewer, overtakes them past the lens and hops the four lamps
+ * while the camera holds; then the camera cranes up and follows it. After the
+ * fourth lamp the paving sinks, and the gate dissolves into the landing as
+ * the landscape camera glides in.
+ *
+ * Seconds count from the moment the camera faces the doorway's front: from
+ * the click, or from the end of the swing round when the visitor was behind
+ * or beside it.
  */
-const SEQUENCE = {
-  /** The pieces let go, from the keystone down. */
-  release: 0.15,
-  /** The camera sets off through the breaking doorway. */
-  depart: 0.2,
-  /** The pieces begin to gather into the ring. */
-  gather: 1.2,
-  /** The camera stands beyond the doorway, the ring before it. */
-  arrive: 2.7,
-  /** The passage opens inside the ring. */
-  vortex: 3.0,
-  /** It has filled the ring. */
-  vortexOpen: 3.8,
-  /** The camera begins to push into the ring. */
-  pushFrom: 3.4,
-  /** The ring is past every edge of the screen: the light bursts. */
-  boom: 6.0,
-  /** How long the burst runs. */
-  boomLength: 0.9,
-  /** The gate may go: the page shows through the last of the burst. */
-  crossed: 6.3,
+const JOURNEY = {
+  /** Through the doorway, at rest just past it. */
+  through: 2.0,
+  /** The light passes the lens, as the camera settles. */
+  light: 1.9,
+  /** The camera holds, locked off, as the reference's does. */
+  hold: 3.1,
+  /** The crane up and along the path, still moving when the gate has gone. */
+  end: 8.2,
+  /** The gate starts to dissolve into the landing, as the paving goes under. */
+  cross: 6.3,
+  /** From behind or beside the doorway: the swing round to its front first. */
+  swing: 1.6,
 } as const;
 
-/** The share of the ring's radius inside its stones, where the passage may reach. */
-const RING_INNER = 0.84;
-
-/** The ring: how far before the camera it stands, and how much of the frame it spans. */
-const RING = {
-  distance: 10,
-  fill: 0.7,
-  spin: 0.35,
-  /** Clearance between the ring's lowest stone and the water. */
-  clearance: 0.9,
-} as const;
-
-/** Reduced motion: the cracks wake, a short dark, the hero. No flight. */
+/** Reduced motion: the cracks wake, a short dark, the landing. No journey. */
 const STILL_SEQUENCE = { darkFrom: 0.4, darkFull: 0.6, crossed: 0.62 } as const;
 
 /*
@@ -99,13 +82,6 @@ const EXPLORE = {
   aimFollow: 8,
 } as const;
 
-/**
- * The ring's size against the frame's height. On a tall, narrow screen a ring
- * fitted to the width is too small to read as a circle, so it is allowed to
- * run a little past the sides.
- */
-const ringSpan = (aspect: number) => Math.min(1, Math.max(aspect, 0.78));
-
 /** Height of the supplied model in its own units. */
 const MODEL_HEIGHT = 0.98187;
 /** Width of the model at its base rocks, in its own units. */
@@ -115,9 +91,9 @@ const MODEL_WIDTH = 0.94763;
  * The entry gate's scene: the stone doorway standing in the site's water.
  *
  * The water, beacons and horizon air are the site's own modules, mounted here
- * rather than reimplemented. The doorway never moves. Everything that moves
- * on entry is the camera, which is flown through the doorway's opening along
- * a curve composed once per layout; the frame loop only samples it.
+ * rather than reimplemented. The doorway never moves. On entry the camera
+ * walks through its opening onto the lantern path (lanternPath.ts), along
+ * curves composed at the click; the frame loop only samples them.
  */
 export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
   const host = useRef<HTMLDivElement>(null);
@@ -137,7 +113,6 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
     const dark = veil.current;
     if (!element || !dark) return;
     const shade: HTMLDivElement = dark;
-    const view: HTMLDivElement = element;
 
     let cancelled = false;
     let dispose = () => {};
@@ -164,7 +139,7 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
         { applyWaterlineContact },
         { createCrackEnergy },
         { createDoorwayShatter },
-        { createEntryVortex },
+        { createLanternPath },
       ] = await Promise.all([
         import("three"),
         import("three/addons/loaders/GLTFLoader.js"),
@@ -175,7 +150,7 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
         import("@/webgl/modules/rocks"),
         import("@/webgl/modules/crackEnergy"),
         import("@/webgl/modules/doorwayShatter"),
-        import("@/webgl/modules/entryVortex"),
+        import("@/webgl/modules/lanternPath"),
       ]);
       if (cancelled) return;
 
@@ -229,8 +204,6 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
       const rim = new THREE.DirectionalLight(0x9b82bd, 0.3);
       rim.position.set(7, 1.2, -24);
       scene.add(rim);
-      // The stone is drawn in a pass of its own while the window is open (layer 1).
-      [sky, key, fill, back, rim].forEach((light) => light.layers.enableAll());
 
       const floor = createReflectiveFloor({
         width: 160,
@@ -253,58 +226,43 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
 
       const energy = createCrackEnergy({ radius: 0.7 });
       const { uniforms } = energy;
+      // The stones lean a little toward the pointer (the hover; the doorway never breaks).
       // In the model's own units: the keystone, and the middle of the opening.
       const shatter = createDoorwayShatter({
         crown: new THREE.Vector3(door.opening.x, door.opening.head + 0.1, 0),
         opening: new THREE.Vector2(door.opening.x, (door.opening.floor + door.opening.head) / 2),
       });
 
-      const vortex = createEntryVortex();
-      /*
-       * While the ring forms, the water and the sky go dark behind it: a
-       * veil drawn over everything but the stones.
-       */
-      const dimMaterial = new THREE.ShaderMaterial({
-        uniforms: { uDim: { value: 0 } },
-        vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }",
-        fragmentShader:
-          "uniform float uDim; void main() { gl_FragColor = vec4(0.02, 0.012, 0.03, uDim); }",
-        depthTest: false,
-        depthWrite: false,
-        transparent: true,
-      });
-      const dimScene = new THREE.Scene();
-      dimScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), dimMaterial));
-      const flatCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-      /** The ring in the world, composed when the flight is. */
-      const ring = {
-        centre: new THREE.Vector3(),
-        direction: new THREE.Vector3(),
-        radius: 1,
-      };
       let stoneMesh: InstanceType<typeof THREE.Mesh> | null = null;
-      const local = new THREE.Vector3();
-      const projected = new THREE.Vector3();
 
       const doorCentre = new THREE.Vector3(0, door.height * 0.45 - door.sink, door.z);
       uniforms.uPoint.value.copy(doorCentre).setY(-100);
       let loaded: Object3D | null = null;
+      // The lantern path, built once the doorway's stone is loaded.
+      let path: ReturnType<typeof createLanternPath> | null = null;
+      /** Where the light passes the lens. */
+      const lightFrom = new THREE.Vector3();
+      const curve4 = () =>
+        new THREE.CatmullRomCurve3(
+          Array.from({ length: 4 }, () => new THREE.Vector3()),
+          false,
+          "centripetal",
+        );
+      // Round to the front (only from behind or beside), through the doorway, then up the path.
+      const swingEyes = curve4();
+      const swingAims = curve4();
+      const throughEyes = curve4();
+      const throughAims = curve4();
+      const craneEyes = curve4();
+      const craneAims = curve4();
+      /** Seconds of swing before the journey's own clock starts. */
+      let lead = 0;
 
       // --------------------------------------------------------- the camera
       const openingX = door.opening.x * scale;
       const openingFloor = door.opening.floor * scale - door.sink;
       // The passage height: well clear of the step, well under the arch.
       const passHeight = Math.max(openingFloor + 0.62, 1.12);
-      const eyes = new THREE.CatmullRomCurve3(
-        Array.from({ length: 5 }, () => new THREE.Vector3()),
-        false,
-        "centripetal",
-      );
-      const aims = new THREE.CatmullRomCurve3(
-        Array.from({ length: 5 }, () => new THREE.Vector3()),
-        false,
-        "centripetal",
-      );
       const eye = new THREE.Vector3();
       const aim = new THREE.Vector3();
 
@@ -340,43 +298,6 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
           door.aimHeight,
           door.z - cos * EXPLORE.aimBeyond,
         );
-      };
-
-      /*
-       * The flight through, from wherever the camera is when a choice is
-       * made: it curves round onto the doorway's axis on the side it is
-       * already on, then runs straight through. From behind, it goes through
-       * the back; it never cuts through the stone to reach the front.
-       */
-      const composeEntry = () => {
-        const z = door.z;
-        const face = camera.position.z >= z ? 1 : -1;
-        const [e0, e1, e2, e3, e4] = eyes.points as [Vector3, Vector3, Vector3, Vector3, Vector3];
-        e0.copy(camera.position);
-        e1.set(e0.x * 0.25 + openingX * 0.75, door.eyeHeight - 0.1, z + face * distance * 0.45);
-        // Lower as the stone closes in, so the doorway towers.
-        e2.set(openingX, passHeight + 0.06, z + face * 2.1);
-        e3.set(openingX, passHeight, z - face * 0.9);
-        /*
-         * Beyond the doorway the camera rises, so the whole ring stands clear
-         * of the water; below it the rock is cut away at the surface.
-         */
-        const ringRadius =
-          RING.fill *
-          RING.distance *
-          Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) *
-          ringSpan(camera.aspect);
-        const endHeight = Math.max(passHeight + 0.1, ringRadius + RING.clearance);
-        e4.set(openingX, endHeight, z - face * 4);
-        const [t0, t1, t2, t3, t4] = aims.points as [Vector3, Vector3, Vector3, Vector3, Vector3];
-        t0.copy(aim);
-        t1.set(openingX, door.aimHeight + 0.05, z - face * 5);
-        // Level through the opening: the horizon holds still as the stone parts.
-        t2.set(openingX, passHeight + 0.55, z - face * 6);
-        t3.set(openingX, passHeight + 0.45, z - face * 9);
-        t4.set(openingX, endHeight, z - face * 14);
-        eyes.updateArcLengths();
-        aims.updateArcLengths();
       };
 
       // ---------------------------------------------------------- exploring
@@ -448,15 +369,6 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
         camera.lookAt(aim);
       };
 
-      /** Places the camera `s` (0 to 1) of the way along the path by distance. */
-      const place = (s: number) => {
-        const t = eyes.getUtoTmapping(Math.min(1, Math.max(0, s)), 0);
-        eyes.getPoint(t, eye);
-        aims.getPoint(t, aim);
-        camera.position.copy(eye);
-        camera.lookAt(aim);
-      };
-
       // ------------------------------------------------------- the pointer
       const raycaster = new THREE.Raycaster();
       const ndc = new THREE.Vector2();
@@ -472,6 +384,8 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
       let presence = 0;
       let pointerSeen = false;
       const stoneContact = new THREE.Vector3();
+      const pathPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.05);
+      const pathHit = new THREE.Vector3();
 
       const onPointer = (event: PointerEvent) => {
         const rect = element.getBoundingClientRect();
@@ -505,7 +419,17 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
       let last = 0;
       let elapsed = 0;
 
+      /** The journey's own clock: negative before entry and through the swing. */
+      const journeyTime = () => (entering && !still ? clock - lead : -1);
+
       function draw(deltaSeconds: number) {
+        // Where the mouse falls on the path's surface, while walking it.
+        let onPath: Vector3 | null = null;
+        if (entering && pointerInside && pointerSeen) {
+          raycaster.setFromCamera(ndc, camera);
+          if (raycaster.ray.intersectPlane(pathPlane, pathHit)) onPath = pathHit;
+        }
+        path?.update(journeyTime(), elapsed, lightFrom, camera.position, onPath);
         lights.update(deltaSeconds, elapsed);
         atmosphere.update(elapsed);
         atmosphere.setIllumination(lights.illumination());
@@ -514,39 +438,20 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
         // The water mirrors the doorway through the landscape's planar pass.
         floor.renderReflection(renderer, scene, camera, [floor.mesh, lights.group]);
         renderer.clear();
-        const dim = dimMaterial.uniforms.uDim!.value as number;
-        if (dim <= 0) {
-          renderer.render(scene, camera);
-        } else {
-          // Water and sky, then the dark over them, then the stones on top.
-          doorway.visible = false;
-          renderer.render(scene, camera);
-          doorway.visible = true;
-          renderer.render(dimScene, flatCamera);
-          camera.layers.set(1);
-          renderer.render(scene, camera);
-          camera.layers.enableAll();
-        }
-        vortex.render(renderer, view.clientHeight);
+        renderer.render(scene, camera);
       }
-
-      /** Places the ring in the mesh's own space, where the pieces are moved. */
-      const placeRing = () => {
-        if (!stoneMesh) return;
-        stoneMesh.updateWorldMatrix(true, false);
-        const scaleNow = stoneMesh.getWorldScale(local).x;
-        shatter.uniforms.uRingCentre.value.copy(stoneMesh.worldToLocal(local.copy(ring.centre)));
-        shatter.uniforms.uRingRadius.value = ring.radius / scaleNow;
-        // A narrow screen makes a small ring: smaller pieces keep it a circle.
-        shatter.uniforms.uRingPieceSize.value = THREE.MathUtils.lerp(
-          0.3,
-          0.55,
-          THREE.MathUtils.clamp((camera.aspect - 0.45) / 0.9, 0, 1),
-        );
-      };
 
       const smooth = (edge0: number, edge1: number, value: number) =>
         THREE.MathUtils.smoothstep(value, edge0, edge1);
+      /*
+       * Smootherstep, kept to 0..1. Unclamped, an input a hair under 1 comes
+       * out a hair over it (1 + 1e-15), and a curve sampled past its end
+       * throws inside three.js, which stops the frame loop for good.
+       */
+      const settle = (u: number) => {
+        const c = Math.min(1, Math.max(0, u));
+        return Math.min(1, Math.max(0, c * c * c * (c * (c * 6 - 15) + 10)));
+      };
 
       function step(deltaSeconds: number) {
         const follow = 1 - Math.exp(-deltaSeconds * 9);
@@ -586,16 +491,12 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
           explore(deltaSeconds);
           return;
         }
-
         clock += deltaSeconds;
 
-        // The front: out from its origin through the whole arch.
-        uniforms.uEnergy.value = smooth(0, 0.22, clock) * (still ? 1 - smooth(0.4, 0.6, clock) : 1);
-        uniforms.uSpread.value = 14 * (1 - Math.pow(1 - Math.min(1, clock / 0.9), 2.4));
-
         if (still) {
-          // A short step toward the doorway, not the flight.
-          place(0.1 * smooth(0, 0.6, clock));
+          // The cracks wake from where the visitor was, a short dark, the landing.
+          uniforms.uEnergy.value = smooth(0, 0.22, clock) * (1 - smooth(0.4, 0.6, clock));
+          uniforms.uSpread.value = 14 * (1 - Math.pow(1 - Math.min(1, clock / 0.9), 2.4));
           shade.style.opacity = smooth(
             STILL_SEQUENCE.darkFrom,
             STILL_SEQUENCE.darkFull,
@@ -605,67 +506,32 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
           return;
         }
 
-        // The transition is started so its bloom lands on the burst.
-        const passageCue = SEQUENCE.boom - TRANSITION_PEAK;
-        if (clock - deltaSeconds < passageCue && clock >= passageCue) {
-          emitSoundEvent("entry:passage");
+        const t = clock - lead;
+        if (t < 0) {
+          // Round to the doorway's front, eased in and out, looking at it all the way.
+          const along = settle(clock / lead);
+          swingEyes.getPoint(swingEyes.getUtoTmapping(along, 0), eye);
+          swingAims.getPoint(along, aim);
+        } else if (t < JOURNEY.through) {
+          // Eased in and out: it comes to rest just past the doorway.
+          const along = settle(t / JOURNEY.through);
+          const at = throughEyes.getUtoTmapping(along, 0);
+          throughEyes.getPoint(at, eye);
+          throughAims.getPoint(at, aim);
+        } else if (t < JOURNEY.hold) {
+          throughEyes.getPoint(1, eye);
+          throughAims.getPoint(1, aim);
+        } else {
+          // Eased in, never out: still moving as the gate dissolves.
+          const u = Math.min(1, (t - JOURNEY.hold) / (JOURNEY.end - JOURNEY.hold));
+          const along = Math.min(1, u * u * (2 - u));
+          const at = craneEyes.getUtoTmapping(along, 0);
+          craneEyes.getPoint(at, eye);
+          craneAims.getPoint(at, aim);
         }
-
-        shatter.uniforms.uBreak.value = clock - SEQUENCE.release;
-        shatter.uniforms.uGather.value = clock - SEQUENCE.gather;
-        shatter.uniforms.uRingSpin.value =
-          Math.max(0, clock - SEQUENCE.gather) * RING.spin +
-          Math.pow(Math.max(0, clock - SEQUENCE.vortex), 2) * 0.12;
-        shatter.uniforms.uRingGlow.value =
-          smooth(SEQUENCE.gather + 0.8, SEQUENCE.vortex, clock) * 0.6 +
-          smooth(SEQUENCE.vortex, SEQUENCE.vortexOpen + 0.4, clock) * 0.9;
-        // The joints burn brighter once the passage is open.
-        uniforms.uEnergy.value =
-          smooth(0, 0.22, clock) *
-          (1 + 0.9 * smooth(SEQUENCE.gather, SEQUENCE.vortex + 0.6, clock));
-        uniforms.uSpread.value = Math.max(uniforms.uSpread.value, 14 * smooth(0, 0.9, clock));
-
-        // Through the breaking doorway to the ring's stand, eased at both ends.
-        const u = Math.min(
-          1,
-          Math.max(0, (clock - SEQUENCE.depart) / (SEQUENCE.arrive - SEQUENCE.depart)),
-        );
-        place(u * u * u * (u * (u * 6 - 15) + 10));
-
-        /*
-         * Then the push into the ring, as far as this screen needs for the
-         * ring's inner edge to pass out past its corners: further on a wide
-         * desktop than on a phone.
-         */
-        const width = view.clientWidth;
-        const height = view.clientHeight;
-        const halfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-        const pxPerUnitAt = (distance: number) => height / 2 / (distance * halfTan);
-        const corner = Math.hypot(width, height) / 2;
-        const clearAt = (ring.radius * RING_INNER * pxPerUnitAt(1)) / (corner * 1.12);
-        const pushLength = Math.min(RING.distance * 0.9, Math.max(0, RING.distance - clearAt));
-        const p = Math.min(
-          1,
-          Math.max(0, (clock - SEQUENCE.pushFrom) / (SEQUENCE.boom - SEQUENCE.pushFrom)),
-        );
-        const push = pushLength * (p * p * (3 - 2 * p));
-        camera.position.addScaledVector(ring.direction, push);
-        camera.updateMatrixWorld();
-
-        dimMaterial.uniforms.uDim!.value = smooth(0.7, 2.6, clock) * 0.94;
-
-        // The passage: on the ring's centre, and never past its inner edge.
-        projected.copy(ring.centre).project(camera);
-        const ringPx = ring.radius * pxPerUnitAt(RING.distance - push);
-        const open = smooth(SEQUENCE.vortex, SEQUENCE.vortexOpen, clock);
-        vortex.set({
-          x: (projected.x * 0.5 + 0.5) * width,
-          y: (-projected.y * 0.5 + 0.5) * height,
-          radius: clock < SEQUENCE.vortex ? 0 : ringPx * RING_INNER * open,
-          boom: Math.min(1, Math.max(0, (clock - SEQUENCE.boom) / SEQUENCE.boomLength)),
-          time: clock,
-        });
-        if (clock >= SEQUENCE.crossed) cross();
+        camera.position.copy(eye);
+        camera.lookAt(aim);
+        if (t >= JOURNEY.cross) cross();
       }
 
       const animate = (time: number) => {
@@ -676,48 +542,112 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
         step(deltaSeconds);
         draw(deltaSeconds);
         if (still && !entering) return;
-        // Held until the page has shown through the end of the burst.
-        if (hasCrossed && clock > SEQUENCE.crossed + 1.2) return;
+        // Held until the landing has shown through.
+        if (hasCrossed && clock > (still ? STILL_SEQUENCE.crossed + 0.3 : lead + JOURNEY.end))
+          return;
         frame = window.requestAnimationFrame(animate);
       };
 
       enter.current = () => {
         if (entering) return;
-        entering = true;
-        clock = 0;
-        // The flight starts exactly where the camera is, looking where it looks.
-        composeEntry();
-        // The ring stands before the flight's end, square to its gaze.
-        const [, , , , endEye] = eyes.points as Vector3[];
-        const [, , , , endAim] = aims.points as Vector3[];
-        ring.direction.subVectors(endAim!, endEye!).normalize();
-        ring.centre.copy(endEye!).addScaledVector(ring.direction, RING.distance);
-        const halfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-        ring.radius = RING.fill * RING.distance * halfTan * ringSpan(camera.aspect);
-        placeRing();
-        // The front sets off from wherever the light already is, kept on the stone.
-        const origin = uniforms.uSpreadOrigin.value;
-        if (presence > 0.2) {
-          origin.copy(uniforms.uPoint.value);
-          // Within the doorway's reach of its axis, and on its height.
-          const reachX = origin.x - doorAxis.x;
-          const reachZ = origin.z - doorAxis.z;
-          const reach = Math.hypot(reachX, reachZ);
-          if (reach > 2.6) {
-            origin.x = doorAxis.x + (reachX / reach) * 2.6;
-            origin.z = doorAxis.z + (reachZ / reach) * 2.6;
-          }
-          origin.y = Math.min(door.height - 1, Math.max(0.4, origin.y));
-        } else {
-          origin.copy(doorCentre);
-        }
-        // Without the stone there is nothing to fly through: a short dark.
-        if (!loaded) {
+        // Without the stone there is nothing to walk through: a short dark.
+        if (!path) {
           shade.style.opacity = "1";
           window.setTimeout(cross, 220);
           return;
         }
-        if (still) frame = window.requestAnimationFrame(animate);
+        entering = true;
+        clock = 0;
+        // The cracks wake from where the visitor touched the stone, or its middle.
+        const origin = uniforms.uSpreadOrigin.value;
+        if (presence > 0.2 && uniforms.uPoint.value.y > -50) origin.copy(uniforms.uPoint.value);
+        else origin.copy(doorCentre);
+        if (still) {
+          frame = window.requestAnimationFrame(animate);
+          return;
+        }
+
+        const x = openingX;
+        const z = door.z;
+        const curve = path.curve;
+        const length = curve.getLength();
+        const on = (s: number) => curve.getPointAt(Math.min(1, s / length));
+
+        /*
+         * From behind or beside the doorway, the camera first swings round to
+         * its front on the side it is already on, so it never cuts through
+         * the stone; from the front it goes straight in.
+         */
+        const start = camera.position.clone();
+        const startAim = aim.clone();
+        lead = start.z - z < distance * 0.35 ? JOURNEY.swing : 0;
+        if (lead > 0) {
+          const side = Math.sign(start.x - x) || 1;
+          const [w0, w1, w2, w3] = swingEyes.points as Vector3[];
+          w0!.copy(start);
+          w1!.set(
+            x + side * distance * 1.05,
+            door.eyeHeight + 0.2,
+            z + Math.max(0, start.z - z) * 0.5,
+          );
+          w2!.set(x + side * distance * 0.7, door.eyeHeight + 0.1, z + distance * 0.7);
+          w3!.set(x, door.eyeHeight, z + distance * 0.6);
+          const facing = new THREE.Vector3(x, door.aimHeight, z - EXPLORE.aimBeyond);
+          const [v0, v1, v2, v3] = swingAims.points as Vector3[];
+          v0!.copy(startAim);
+          v1!.copy(facing);
+          v2!.copy(facing);
+          v3!.copy(facing);
+          swingEyes.updateArcLengths();
+          start.copy(w3!);
+          startAim.copy(facing);
+        }
+
+        // Through the middle of the doorway, to rest just past it.
+        const [e0, e1, e2, e3] = throughEyes.points as Vector3[];
+        e0!.copy(start);
+        e1!.set(x, passHeight + 0.15, z + 3.2);
+        e2!.set(x, passHeight - 0.02, z - 0.2);
+        e3!.copy(on(0.9)).setY(1.02);
+        const [a0, a1, a2, a3] = throughAims.points as Vector3[];
+        a0!.copy(startAim);
+        a1!.copy(on(4)).setY(1.4);
+        a2!.copy(on(7)).setY(0.9);
+        a3!.copy(on(8.5)).setY(0.55);
+        // Then up and along the lit path, out over the water.
+        const [c0, c1, c2, c3] = craneEyes.points as Vector3[];
+        c0!.copy(e3!);
+        c1!.copy(on(3.6)).setY(1.9);
+        c2!.copy(on(9.5)).setY(1.75);
+        c3!.copy(on(17)).setY(1.1);
+        const [b0, b1, b2, b3] = craneAims.points as Vector3[];
+        b0!.copy(a3!);
+        b1!.copy(on(13)).setY(0.35);
+        b2!.copy(on(21)).setY(0.6);
+        b3!.set(x, 0.9, z - 56);
+        for (const item of [throughEyes, throughAims, craneEyes, craneAims])
+          item.updateArcLengths();
+
+        /*
+         * The light comes from behind where the camera comes to rest: it
+         * overtakes the viewer from the lower left, right by the lens, and
+         * goes on over the path.
+         */
+        const restEye = e3!.clone();
+        const forward = a3!.clone().sub(restEye).normalize();
+        const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
+        const up = new THREE.Vector3().crossVectors(right, forward);
+        lightFrom
+          .copy(restEye)
+          .addScaledVector(forward, 0.4)
+          .addScaledVector(right, -0.24)
+          .addScaledVector(up, -0.06);
+        path.setApproach(
+          restEye
+            .addScaledVector(forward, -0.9)
+            .addScaledVector(right, -0.55)
+            .addScaledVector(up, -0.85),
+        );
       };
 
       const resize = () => {
@@ -758,14 +688,42 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
             energy.apply(material);
             shatter.apply(material);
           });
-          // Moved stones leave the mesh's bounds; it is never culled.
+          // Leaning stones leave the mesh's bounds; it is never culled.
           item.frustumCulled = false;
           stoneMesh = item;
-          item.layers.enable(1);
         });
 
         doorway.add(model);
         loaded = model;
+        let stone: InstanceType<typeof THREE.MeshStandardMaterial> | null = null;
+        model.traverse((item) => {
+          if (stone || !(item instanceof THREE.Mesh)) return;
+          const material = Array.isArray(item.material) ? item.material[0] : item.material;
+          if (material instanceof THREE.MeshStandardMaterial) stone = material;
+        });
+        path = createLanternPath({
+          doorX: openingX,
+          doorZ: door.z,
+          stone,
+          lightStart: JOURNEY.light,
+        });
+        scene.add(path.group);
+        /*
+         * Everything on the path stays hidden until entry, so its shaders would
+         * compile on the click and stall the first seconds of the walk. They
+         * are compiled now instead, in the background, with all of it shown
+         * just for the call; the frame loop hides it again.
+         */
+        const hidden: Object3D[] = [];
+        path.group.traverse((item) => {
+          if (item.visible) return;
+          hidden.push(item);
+          item.visible = true;
+        });
+        void renderer.compileAsync(scene, camera).catch(() => undefined);
+        hidden.forEach((item) => {
+          item.visible = false;
+        });
         element.dataset.doorwayReady = "";
         markDoorwayStanding();
         draw(0);
@@ -799,8 +757,7 @@ export function IntroDoorway({ ref, surface, onCrossed }: IntroDoorwayProps) {
             material.dispose();
           });
         });
-        vortex.dispose();
-        dimMaterial.dispose();
+        path?.dispose();
         atmosphere.destroy();
         lights.destroy();
         floor.destroy();
