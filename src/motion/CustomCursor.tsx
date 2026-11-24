@@ -5,23 +5,10 @@ import { useEffect } from "react";
 import { createPointerSource } from "./pointerSource";
 
 /**
- * Gold site pointer, with backdrop-adaptive colors on case studies.
- *
- * The centre point is written straight from the pointer sample with no easing,
- * so it is always exactly under the physical cursor. Only the ring eases, and
- * only slightly, which is what the direction means by the cursor never lagging
- * far enough to feel inaccurate.
- *
- * It only appears for a fine pointer. On touch and pen the native cursor and
- * default behaviour are untouched, and the native cursor is only hidden once
- * this component has actually painted a ring.
- *
- * Its size says what is under it (docs/typography-motion-system.md, §5): at
- * rest the 48px ring; over a link it tightens a little rather than growing
- * over the label; over an important action (`data-cursor="action"`) it
- * tightens further and brightens; pressed, it contracts toward the dot. The
- * ring is always 48px in layout and changes size by `scale` (cursor.css), so
- * nothing is laid out per frame; this loop only eases the position.
+ * A decorative, background-adaptive follower shared by every route.
+ * The native arrow/hand remains visible and precise. The follower is 8px
+ * at rest and 20px over controls, with no text labels or oversized ring.
+ * Touch uses native behavior; reduced motion follows without easing.
  */
 
 const INTERACTIVE_SELECTOR =
@@ -78,11 +65,8 @@ export function CustomCursor() {
       // The `translate` property, not `transform`: it applies after the ring's
       // `scale`, so a size change never moves the ring off the pointer.
       ring.style.translate = `${ringX.toFixed(2)}px ${ringY.toFixed(2)}px`;
-      // Case studies keep the native pointer for immediate, precise targeting;
-      // their dot is a softly following secondary mark. Elsewhere the dot
-      // remains immediate because it is still the primary custom pointer.
-      const follows = document.documentElement.hasAttribute("data-reel");
-      dot.style.transform = `translate3d(${(follows ? ringX : pointerX).toFixed(2)}px, ${(follows ? ringY : pointerY).toFixed(2)}px, 0) translate(-50%, -50%)`;
+      // The native pointer is immediate; only the decorative mark eases.
+      dot.style.transform = `translate3d(${ringX.toFixed(2)}px, ${ringY.toFixed(2)}px, 0) translate(-50%, -50%)`;
       if (keyline) keyline.style.transform = dot.style.transform;
 
       const settled = Math.abs(pointerX - ringX) < 0.1 && Math.abs(pointerY - ringY) < 0.1;
@@ -196,12 +180,12 @@ export function CustomCursor() {
 
       pointerSource = createPointerSource();
       unsubscribe = pointerSource.subscribe((sample) => {
+        if (!sample.active) return;
         pointerX = sample.x;
         pointerY = sample.y;
 
         if (!visible) {
-          // Jump the ring into place on the first sample so it never flies in
-          // from the origin, and only then hide the native cursor.
+          // Start at the first real mouse sample, never at the page origin.
           ringX = pointerX;
           ringY = pointerY;
           visible = true;
