@@ -38,7 +38,8 @@ import type { BeaconSource } from "./horizonLights";
  */
 
 const MAX_RIPPLES = 4;
-const MAX_BEACONS = 4;
+// The horizon's lights, and the entry's four lamps.
+const MAX_BEACONS = 6;
 const MAX_LIGHT_IMPACTS = 16;
 
 const VERTEX_SHADER = /* glsl */ `

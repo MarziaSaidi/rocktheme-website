@@ -40,9 +40,12 @@ export type CrackEnergy = Readonly<{
 export type CrackEnergyOptions = Readonly<{
   /** Radius of the strong glow around the pointer, in world units. */
   radius: number;
+  /** Deep, core and hot colours; the doorway's saturated violet by default. */
+  colours?: readonly [number, number, number];
 }>;
 
-export function createCrackEnergy({ radius }: CrackEnergyOptions): CrackEnergy {
+export function createCrackEnergy({ radius, colours }: CrackEnergyOptions): CrackEnergy {
+  const [deep, core, hot] = colours ?? [0x8b5cf6, 0xa970ff, 0xb78cff];
   const uniforms = {
     uPoint: { value: new Vector3(0, -100, 0) },
     uPresence: { value: 0 },
@@ -52,9 +55,9 @@ export function createCrackEnergy({ radius }: CrackEnergyOptions): CrackEnergy {
     uEnergy: { value: 0 },
     uRadius: { value: radius },
     // Deep, core and hot violet, in the renderer's linear working space.
-    uDeep: { value: new Color(0x8b5cf6) },
-    uCore: { value: new Color(0xa970ff) },
-    uHot: { value: new Color(0xb78cff) },
+    uDeep: { value: new Color(deep) },
+    uCore: { value: new Color(core) },
+    uHot: { value: new Color(hot) },
   };
 
   const apply = (material: MeshStandardMaterial) => {

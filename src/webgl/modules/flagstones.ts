@@ -49,6 +49,11 @@ export type Flagstones = Readonly<{
   mesh: Mesh;
   /** How far along the path the paving has risen, metres. */
   setFront: (front: number) => void;
+  /**
+   * How far along the path the light has been, metres. Stones past it stand
+   * in the dark; the light brings them up as it passes.
+   */
+  setLit: (lit: number) => void;
   dispose: () => void;
 }>;
 
@@ -76,6 +81,7 @@ const STONE_VERTEX_HEAD = /* glsl */ `
 attribute vec2 aStone;
 attribute float aEdge;
 uniform float uFront;
+varying float vStoneAlong;
 varying vec3 vStoneWorld;
 varying float vStoneSeed;
 varying float vEdge;
@@ -241,7 +247,14 @@ export function createFlagstones(options: FlagstonesOptions): Flagstones {
       return [cu + ds * cos - da * sin, cv + ds * sin + da * cos];
     };
 
-    const top = topAt(centre.s) - rng() * 0.025;
+    /*
+     * Where the path goes under, each stone sinks at its own place along it,
+     * so the water takes the paving along a ragged line, never a square end.
+     * (A hash of the stone's place, not the generator: another draw would
+     * reshuffle every stone after it.)
+     */
+    const hashed = Math.abs(Math.sin(centre.s * 12.9898 + centre.a * 78.233) * 43758.5453) % 1;
+    const top = topAt(centre.s + (hashed - 0.5) * 2.2) - rng() * 0.025;
     const tiltS = (rng() - 0.5) * 0.06;
     const tiltA = (rng() - 0.5) * 0.06;
     const dome = 0.002 + rng() * 0.006;
@@ -354,6 +367,7 @@ export function createFlagstones(options: FlagstonesOptions): Flagstones {
   }
 
   const front = { value: -10 };
+  const lit = { value: 1000 };
   const arch = options.stone ?? null;
   const material = new MeshStandardMaterial({
     vertexColors: true,
@@ -371,6 +385,7 @@ export function createFlagstones(options: FlagstonesOptions): Flagstones {
   material.onBeforeCompile = (shader, renderer) => {
     waterline.call(material, shader, renderer);
     shader.uniforms.uFront = front;
+    shader.uniforms.uLit = lit;
     shader.uniforms.uPainted = { value: arch?.map ? 1 : 0 };
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>\n${STONE_VERTEX_HEAD}`)
@@ -382,13 +397,14 @@ export function createFlagstones(options: FlagstonesOptions): Flagstones {
         float rise = 1.0 - pow(1.0 - riseU, 3.0);
         transformed.y -= (1.0 - rise) * 0.6;
         vStoneWorld = transformed;
+        vStoneAlong = aStone.x;
         vStoneSeed = aStone.y;
         vEdge = aEdge;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
-        `#include <common>\nvarying vec3 vStoneWorld;\nvarying float vStoneSeed;\nvarying float vEdge;\nuniform float uPainted;\n${NOISE}`,
+        `#include <common>\nvarying vec3 vStoneWorld;\nvarying float vStoneAlong;\nvarying float vStoneSeed;\nvarying float vEdge;\nuniform float uPainted;\nuniform float uLit;\n${NOISE}`,
       )
       .replace(
         "#include <color_fragment>",
@@ -403,7 +419,9 @@ export function createFlagstones(options: FlagstonesOptions): Flagstones {
         // Moss, the doorway's yellow-green, creeping in from the joints.
         float mossy = stoneFbm(sp * 0.8 + 11.0);
         float lichen = smoothstep(0.7 - 0.35 * vEdge, 0.8 - 0.3 * vEdge, mossy + 0.12 * stoneNoise(vStoneWorld * 60.0));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.1, 0.018) * (0.7 + 0.6 * stoneNoise(vStoneWorld * 90.0)), lichen * 0.85);`,
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.1, 0.018) * (0.7 + 0.6 * stoneNoise(vStoneWorld * 90.0)), lichen * 0.85);
+        // Ahead of the light the paving waits in the dark; stone by stone it comes up as the light passes.
+        diffuseColor.rgb *= mix(0.3, 1.0, 1.0 - smoothstep(uLit - 0.4, uLit + 1.4, vStoneAlong + vStoneSeed * 0.5));`,
       )
       .replace(
         "#include <roughnessmap_fragment>",
@@ -437,6 +455,9 @@ export function createFlagstones(options: FlagstonesOptions): Flagstones {
     mesh,
     setFront: (value) => {
       front.value = value;
+    },
+    setLit: (value) => {
+      lit.value = value;
     },
     dispose: () => {
       geometry.dispose();
