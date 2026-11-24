@@ -503,9 +503,10 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
    * where it starts relative to that rest; -1 means no arrival is running.
    * The rest itself is untouched.
    */
-  const ENTRY_SETTLE_SECONDS = 2.4;
-  const ENTRY_EYE_OFFSET = new Vector3(0, -0.8, 4.5);
-  const ENTRY_TARGET_OFFSET = new Vector3(0, 0.3, 0);
+  // PROTOTYPE lantern journey: the camera glides in low over the water.
+  const ENTRY_SETTLE_SECONDS = 4.6;
+  const ENTRY_EYE_OFFSET = new Vector3(0, -0.75, 12);
+  const ENTRY_TARGET_OFFSET = new Vector3(0, 0.25, 0);
   let entryAge = -1;
 
   const buildRests = (): JourneyRests => ({
@@ -728,7 +729,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
 
     if (entryAge >= 0 && !riverHeld) {
       // Ease-out: leaves at speed, as the doorway camera was moving, and stops.
-      const remaining = Math.pow(1 - Math.min(1, entryAge / ENTRY_SETTLE_SECONDS), 3);
+      const remaining = Math.pow(1 - Math.min(1, entryAge / ENTRY_SETTLE_SECONDS), 2.2);
       pose.eye.addScaledVector(ENTRY_EYE_OFFSET, remaining);
       pose.target.addScaledVector(ENTRY_TARGET_OFFSET, remaining);
       entryAge = remaining > 0 ? entryAge + deltaSeconds : -1;

@@ -54,7 +54,7 @@ function subscribeEntry(listener: () => void): () => void {
 }
 
 /** How long the page takes to fade up out of the passage's black. */
-const REVEAL_MS = 1100;
+const REVEAL_MS = 1700;
 
 export function SiteEntry({ children }: Readonly<{ children: React.ReactNode }>) {
   const pathname = usePathname();
