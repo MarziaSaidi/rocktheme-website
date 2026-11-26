@@ -1,6 +1,13 @@
 import { riverHoldWeight, riverProgressAt, riverScenePresence } from "./aboutRiverJourney";
 import { emitSoundEvent } from "../../sound/soundEvents";
-import { subscribeExperienceEntry } from "../entryChannel";
+import {
+  publishEntryDestination,
+  readEntryProgress,
+  readEntryScale,
+  readEntryStack,
+  readEntryOffset,
+  subscribeExperienceEntry,
+} from "../entryChannel";
 import {
   Color,
   Fog,
@@ -409,6 +416,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
   let lake = 0;
   let lakeTarget = 0;
   let lakeStation: number | null = null;
+  let entryMarks: readonly (Wordmark | null)[] = [];
   let shownMarkSettled: number | null = null;
 
   /*
@@ -496,6 +504,19 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     const gutter = (margin + 2 * pitch) / width;
     // A tablet stacks the Work page as a phone does: the logo centred, high.
     workLogos.place(heroPose, width / height, viewport !== "desktop", gutter);
+    const mark = lakeStation === null ? null : entryMarks[lakeStation];
+    publishEntryDestination(
+      mark
+        ? {
+            mark,
+            eye: [heroPose.eye.x, heroPose.eye.y, heroPose.eye.z],
+            target: [heroPose.target.x, heroPose.target.y, heroPose.target.z],
+            fov: heroPose.fov,
+            narrow: viewport !== "desktop",
+            gutter,
+          }
+        : null,
+    );
   };
   /*
    * The entry arrival. The page fades up out of the passage's black while
@@ -1048,6 +1069,8 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     lake = options.reducedMotion
       ? lakeTarget
       : lake + (lakeTarget - lake) * (1 - Math.exp(-deltaSeconds * 2.4));
+    workLogos.setEntryProgress(readEntryProgress());
+    workLogos.setEntryScale(readEntryScale(), ...readEntryOffset(), readEntryStack());
     workLogos.update(deltaSeconds);
     const markSettled = workLogos.settled();
     if (markSettled !== shownMarkSettled) {
@@ -1417,7 +1440,8 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     },
 
     beginEntryArrival: () => {
-      if (options.reducedMotion) return;
+      // A directed entry already arrives at this exact camera composition.
+      if (options.reducedMotion || readEntryProgress() !== null) return;
       entryAge = 0;
     },
 
@@ -1428,6 +1452,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     },
 
     setWorkMarks: (marks) => {
+      entryMarks = marks;
       workLogos.setMarks(marks);
       placeWorkLogos();
       if (lakeStation !== null) workLogos.show(lakeStation);
@@ -1438,6 +1463,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       lakeTarget = station === null ? 0 : 1;
       lakeStation = station;
       workLogos.show(station);
+      placeWorkLogos();
       if (options.reducedMotion && !contextLost) renderOnce(0);
     },
 
@@ -1475,6 +1501,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     }),
 
     destroy: () => {
+      publishEntryDestination(null);
       stop();
       unsubscribeExperience();
       weather.destroy();

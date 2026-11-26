@@ -89,7 +89,7 @@ export function WorkDemo({ demo, settled }: Readonly<{ demo: WorkDemoMedia; sett
       video.currentTime = 0;
       video.play().catch(() => undefined);
     };
-    if (!dust || !live) {
+    if (!dust || !live || document.querySelector("[data-site-entry]")) {
       figure.dataset.shown = "fade";
       play();
       return;

@@ -13,6 +13,11 @@
   overflow: hidden;
 }
 
+/* Keep the no-WebGL lake behind the project within this stacking context. */
+.stage > :global([data-scene-section]) {
+  z-index: -1;
+}
+
 /*
  * The logo's place: the scene raises it out of the lake until its middle sits
  * at 45% of the height, its left edge on column three; on a phone at 28%,
@@ -467,5 +472,43 @@
 @media (prefers-reduced-motion: reduce) {
   .words > * {
     transition: none;
+  }
+}
+
+/* The same project is composed vertically while seen through the arch.
+ * The framing weight returns to zero as the camera arrives at the Work view. */
+@media (min-width: 64rem) {
+  :global(body:has([data-site-entry][data-portal-active]:not([data-revealing]))) .words {
+    top: calc(
+      (1 - var(--entry-stack, 0)) *
+        (var(--mark-middle) + var(--mark-height, 4rem) / 2 + clamp(1.5rem, 3.6svh, 2.5rem)) +
+        var(--entry-stack, 0) * 23svh
+    );
+    left: calc(
+      (1 - var(--entry-stack, 0)) * (var(--frame-margin) + 2 * var(--frame-pitch)) +
+        var(--entry-stack, 0) * 34vw
+    );
+    width: calc(
+      (1 - var(--entry-stack, 0)) * max(calc(100vw * var(--mark-share, 0.3)), 22rem) +
+        var(--entry-stack, 0) * 32vw
+    );
+  }
+  :global(body:has([data-site-entry][data-portal-active]:not([data-revealing]))) .cta {
+    opacity: calc(1 - var(--entry-stack, 0));
+  }
+  :global(body:has([data-site-entry][data-portal-active]:not([data-revealing])))
+    .detail
+    > figure[data-device="browser"] {
+    left: calc(
+      (1 - var(--entry-stack, 0)) * (var(--frame-margin) + 7 * var(--frame-pitch)) +
+        var(--entry-stack, 0) * 34vw
+    );
+    bottom: calc(
+      (1 - var(--entry-stack, 0)) * (26svh - 0.75rem - 1px + 20px) + var(--entry-stack, 0) * 7svh
+    );
+    width: calc(
+      (1 - var(--entry-stack, 0)) * min(calc(4 * var(--frame-pitch) - var(--frame-gap)), 56svh) +
+        var(--entry-stack, 0) * 32vw
+    );
   }
 }

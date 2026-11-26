@@ -67,6 +67,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uReflection;
   uniform float uHasReflection;
   uniform float uTime;
+  uniform float uPresence;
   uniform float uDistortion;
   uniform float uSwell;
   uniform float uRipple;
@@ -277,7 +278,7 @@ const FRAGMENT_SHADER = /* glsl */ `
      * it out first lets the mist carry the last stretch instead.
      */
     colour += receivedLight * (1.0 - haze);
-    gl_FragColor = vec4(colour, 1.0 - smoothstep(62.0, 100.0, vDepth));
+    gl_FragColor = vec4(colour, (1.0 - smoothstep(62.0, 100.0, vDepth)) * uPresence);
   }
 `;
 
@@ -303,6 +304,8 @@ export type ReflectiveFloor = Readonly<{
     hide: readonly Object3D[],
   ) => void;
   setBeacons: (sources: readonly BeaconSource[]) => void;
+  /** Used only to reveal the receiving lake before the final particle lands. */
+  setPresence: (presence: number) => void;
   update: (deltaSeconds: number, elapsedSeconds: number) => void;
   /**
    * Requests a ripple from a viewport-relative pointer position. Ignored unless
@@ -348,6 +351,7 @@ export function createReflectiveFloor(options: ReflectiveFloorOptions): Reflecti
       uHasReflection: { value: 0 },
       uReflectMatrix: { value: new Float32Array(16) },
       uTime: { value: 0 },
+      uPresence: { value: 1 },
       uDistortion: { value: config.distortion },
       uSwell: { value: options.reducedMotion ? 0.55 : config.swell },
       uRipple: { value: options.reducedMotion ? 0.55 : config.ripple },
@@ -406,6 +410,9 @@ export function createReflectiveFloor(options: ReflectiveFloorOptions): Reflecti
   const lookTarget = new Vector3();
 
   return {
+    setPresence: (presence) => {
+      material.uniforms.uPresence!.value = Math.max(0, Math.min(1, presence));
+    },
     mesh,
 
     setBeacons: (sources) => {

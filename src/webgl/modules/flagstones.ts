@@ -117,12 +117,12 @@ export function createFlagstones(options: FlagstonesOptions): Flagstones {
   const { length, halfWidth: HW, frameAt, topAt, rng } = options;
   const DRY = options.dryHalfWidth ?? HW * 0.45;
 
-  // ---- seeds: a jittered grid, about three stones across
+  // ---- seeds: retain stone scale as the causeway becomes wider
   // Thrown, not gridded: uneven rows of two to four, big and small mixed.
   const seeds: P[] = [];
   for (let s = 0.1; s < length - 0.2;) {
     const along = 0.3 + rng() * 0.32;
-    const rows = 2 + Math.floor(rng() * 2.6);
+    const rows = Math.max(2, Math.round((HW * 2) / 0.65)) + Math.floor(rng() * 2.6);
     for (let r = 0; r < rows; r++) {
       seeds.push({
         s: s + (rng() - 0.5) * along * 1.1,

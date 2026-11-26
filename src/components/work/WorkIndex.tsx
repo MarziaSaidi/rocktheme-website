@@ -163,6 +163,7 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
     let wheelSum = 0;
     let wheelAt = 0;
     const onWheel = (event: WheelEvent) => {
+      if (document.querySelector("[data-site-entry]")) return;
       event.preventDefault();
       const now = performance.now();
       if (now - wheelAt > 400) wheelSum = 0;
@@ -182,6 +183,7 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
       PageUp: -1,
     };
     const onKey = (event: KeyboardEvent) => {
+      if (document.querySelector("[data-site-entry]")) return;
       if (event.altKey || event.metaKey || event.ctrlKey) return;
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, select, [contenteditable]")) return;
@@ -192,14 +194,17 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
     };
     let touchFrom: { x: number; y: number } | null = null;
     const onTouchStart = (event: TouchEvent) => {
+      if (document.querySelector("[data-site-entry]")) return;
       const touch = event.touches[0];
       touchFrom = touch ? { x: touch.clientX, y: touch.clientY } : null;
     };
     const onTouchMove = (event: TouchEvent) => {
+      if (document.querySelector("[data-site-entry]")) return;
       if (event.cancelable) event.preventDefault();
     };
     // Up or left for the next project, down or right for the last: whichever way the swipe mostly went.
     const onTouchEnd = (event: TouchEvent) => {
+      if (document.querySelector("[data-site-entry]")) return;
       const touch = event.changedTouches[0];
       if (!touchFrom || !touch) return;
       const across = touchFrom.x - touch.clientX;
@@ -242,7 +247,7 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
         </h1>
 
         {/* Its label, "Index", is the frame's (HeaderPlace). */}
-        <div className={styles.index}>
+        <div className={styles.index} data-entry-secondary="">
           <ol className={styles.list} aria-label={siteContent.work.galleryLabel}>
             {projects.map((item, index) => (
               <li key={item.slug}>
@@ -279,6 +284,7 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
 
         <div
           className={styles.detail}
+          data-entry-project=""
           key={project.slug}
           data-settled={settled ? "" : undefined}
           style={project.wordmark ? markStyle(project.wordmark) : undefined}
@@ -305,7 +311,7 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
         <canvas ref={dustCanvasRef} className={styles.dust} aria-hidden="true" />
 
         {/* The frame's foot: the place in the index, then the ways to reach me. */}
-        <ol className={styles.pills} aria-label="Projects">
+        <ol className={styles.pills} aria-label="Projects" data-entry-secondary="">
           {projects.map((item, index) => (
             <li key={item.slug}>
               <button
@@ -318,7 +324,7 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
             </li>
           ))}
         </ol>
-        <ul className={styles.links} aria-label="Profiles">
+        <ul className={styles.links} aria-label="Profiles" data-entry-secondary="">
           <li>
             <a href={siteContent.linkedIn.href} target="_blank" rel="noreferrer">
               {siteContent.linkedIn.label}
@@ -330,7 +336,7 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
             </a>
           </li>
         </ul>
-        <p className={styles.email}>
+        <p className={styles.email} data-entry-secondary="">
           <a href={siteContent.email.href}>{siteContent.email.href.replace(/^mailto:/, "")}</a>
         </p>
       </section>
