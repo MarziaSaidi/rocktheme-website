@@ -158,6 +158,7 @@ export type HorizonAtmosphere = Readonly<{
   group: Group;
   resize: (camera: PerspectiveCamera) => void;
   update: (elapsedSeconds: number) => void;
+  setPresence: (presence: number) => void;
   setConfig: (fog: FogConfig, camera: PerspectiveCamera) => void;
   /** Accepts each beacon's viewport centre and spread. */
   setIllumination: (sources: readonly (readonly [number, number, number?])[]) => void;
@@ -172,6 +173,7 @@ export function createHorizonAtmosphere(
   weather: WeatherUniforms = createWeatherUniforms(),
 ): HorizonAtmosphere {
   let fogConfig = initialFog;
+  let presence = 1;
   const group = new Group();
   const geometry = new PlaneGeometry(1, 1);
   const timeUniform = { value: 0 };
@@ -251,6 +253,12 @@ export function createHorizonAtmosphere(
 
   return {
     group,
+    setPresence: (next) => {
+      presence = Math.max(0, Math.min(1, next));
+      layers.forEach((mesh, index) => {
+        mesh.material.uniforms.uOpacity!.value = (fogConfig.layers[index]?.opacity ?? 0) * presence;
+      });
+    },
     resize,
     update: (elapsedSeconds) => {
       timeUniform.value = reducedMotion ? 0 : elapsedSeconds;
@@ -265,7 +273,7 @@ export function createHorizonAtmosphere(
         mesh.visible = Boolean(layer);
         if (!layer) return;
         const uniforms = (mesh.material as ShaderMaterial).uniforms;
-        uniforms.uOpacity!.value = layer.opacity;
+        uniforms.uOpacity!.value = layer.opacity * presence;
         uniforms.uSeed!.value = layer.seed;
         uniforms.uSpeed!.value = layer.speed;
         uniforms.uScale!.value = layer.noiseScale;

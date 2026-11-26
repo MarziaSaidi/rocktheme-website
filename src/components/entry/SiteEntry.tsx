@@ -18,6 +18,8 @@ import {
   markDoorwayStanding,
   markExperienceEntered,
   requestEntryArrival,
+  setEntryProgress,
+  setEntryScale,
 } from "@/webgl/entryChannel";
 
 import styles from "./SiteEntry.module.css";
@@ -28,6 +30,7 @@ const ENTRY_EVENT = "marzia-saidi:entry-change";
 
 function hasEntered(): boolean {
   try {
+    if (new URLSearchParams(window.location.search).get("entry") === "preview") return false;
     // Audible playback is blocked on reload by some browsers. Bring back the
     // choice so a fresh click can reliably start the remembered sound setting.
     return (
@@ -53,8 +56,8 @@ function subscribeEntry(listener: () => void): () => void {
   return () => window.removeEventListener(ENTRY_EVENT, listener);
 }
 
-/** How long the page takes to fade up out of the passage's black. */
-const REVEAL_MS = 1700;
+/** Atmosphere handoff once the entry and Work composition agree. */
+const REVEAL_MS = 760;
 
 /*
  * The journey can be skipped: straight away for a visitor who has seen it
@@ -97,6 +100,11 @@ function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
   const storedEntry = useSyncExternalStore(subscribeEntry, hasEntered, () => false);
   const entered = storedEntry || forcedEntered;
 
+  useEffect(() => {
+    if (!entered) setEntryProgress(0);
+    return () => setEntryProgress(null);
+  }, [entered]);
+
   /*
    * While the gate is up, scrolling belongs to it: it walks the camera round
    * the doorway. The page underneath must not move until a choice is made.
@@ -129,13 +137,16 @@ function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
   }, []);
 
   /*
-   * The passage has closed to black: the page fades up out of it while the
-   * hero camera glides into its rest, then the gate goes.
+   * The camera and mark have arrived together. Let the real page show through
+   * the same composition, then release scrolling and keyboard interaction.
    */
   const reveal = useCallback(() => {
     if (revealTimer.current !== null) return;
     rememberJourney();
     setSkippable(false);
+    // Skip and the directed ending both leave the real logo at its rest.
+    setEntryProgress(1);
+    setEntryScale(1);
     gate.current?.setAttribute("data-revealing", "");
     requestEntryArrival();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -241,7 +252,11 @@ function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
               aria-hidden={!skippable}
               onClick={reveal}
             >
-              Skip<span className={styles.skipKey} aria-hidden="true"> · Esc</span>
+              Skip
+              <span className={styles.skipKey} aria-hidden="true">
+                {" "}
+                · Esc
+              </span>
             </button>
           )}
         </section>

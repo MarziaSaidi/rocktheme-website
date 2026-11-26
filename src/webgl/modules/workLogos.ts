@@ -53,6 +53,13 @@ export type WorkLogos = Readonly<{
   place: (pose: CameraPose, aspect: number, narrow: boolean, gutter: number) => void;
   /** Raises project `index`, sinking any other; null sinks them all. */
   show: (index: number | null) => void;
+  /** Entry-only choreography shared by both cameras; null restores normal browsing. */
+  setEntryProgress: (progress: number | null) => void;
+  /** Scale the project within the entry opening, leaving the lake full-size. */
+  setEntryScale: (scale: number, x: number, y: number, stack: number) => void;
+  /** The receiving scene takes over before the logo begins to rise. */
+  setVisible: (visible: boolean) => void;
+  entryContact: () => Vector3 | null;
   update: (deltaSeconds: number) => void;
   /** The project whose logo has finished rising, or null while none has. */
   settled: () => number | null;
@@ -62,7 +69,7 @@ export type WorkLogos = Readonly<{
 }>;
 
 /** How far ahead of the camera the logos stand on the water, in metres. */
-const DISTANCE = 22;
+export const WORK_PLANE_DISTANCE = 22;
 /**
  * Where the risen logo's middle settles, as a share of the frame's height
  * from the top. On a wide screen it shares that line with its demo, to its
@@ -168,6 +175,7 @@ const REFLECTION = { opacity: 0.26, depth: 0.6 } as const;
 
 type Logo = {
   root: Group;
+  base: Vector3;
   reflection: Mesh<PlaneGeometry, ShaderMaterial>;
   face: MeshPhysicalMaterial;
   body: MeshPhysicalMaterial;
@@ -211,6 +219,12 @@ export function createWorkLogos(
     gutter: number;
   } | null = null;
   let destroyed = false;
+  let entryProgress: number | null = null;
+  let entryStack = 0;
+  const entryForward = new Vector3();
+  const entryRight = new Vector3();
+  const entryUp = new Vector3();
+  const entryCentre = new Vector3();
 
   // ------------------------------------------------------------------ water
   const ringGeometry = new RingGeometry(0.94, 1, 96);
@@ -306,6 +320,9 @@ export function createWorkLogos(
         envMap: environment,
         envMapIntensity: 1.2,
         side: DoubleSide,
+        // Brand colour stays consistent between the entry's filmic renderer
+        // and the main scene's untonemapped presentation.
+        toneMapped: false,
       }),
     );
     // A little body behind the face, so it is a thing standing in the water, not a sticker.
@@ -319,6 +336,7 @@ export function createWorkLogos(
         clearcoat: 0.6,
         envMap: environment,
         envMapIntensity: 0.8,
+        toneMapped: false,
       }),
     );
     const plane = new PlaneGeometry(1, 1);
@@ -349,6 +367,7 @@ export function createWorkLogos(
     root.add(group);
     const logo: Logo = {
       root: group,
+      base: new Vector3(),
       reflection,
       face,
       body,
@@ -373,7 +392,8 @@ export function createWorkLogos(
   const layout = (logo: Logo) => {
     if (!placedWith) return;
     const { eye, target, forward, fov, aspect, narrow, gutter } = placedWith;
-    const halfWidth = DISTANCE * Math.tan(Math.atan(Math.tan((fov * Math.PI) / 360) * aspect));
+    const halfWidth =
+      WORK_PLANE_DISTANCE * Math.tan(Math.atan(Math.tan((fov * Math.PI) / 360) * aspect));
     const share = narrow ? logo.share.narrow : logo.share.wide;
     logo.width = 2 * halfWidth * share;
     logo.height = logo.width / logo.aspect;
@@ -386,11 +406,12 @@ export function createWorkLogos(
     const settleAt = narrow ? SETTLE_AT.narrow : SETTLE_AT.wide;
     const across = narrow ? 0 : 2 * (gutter + share / 2) - 1;
     const ray = new Vector3(across, 1 - 2 * settleAt, 0.5).unproject(probe).sub(eye).normalize();
-    const along = DISTANCE / Math.max(1e-3, ray.dot(forward));
+    const along = WORK_PLANE_DISTANCE / Math.max(1e-3, ray.dot(forward));
     const centre = eye.clone().addScaledVector(ray, along);
     logo.rest = centre.y - logo.height / 2;
     logo.sunk = -logo.height * 1.25;
     logo.root.position.set(centre.x, logo.y, centre.z);
+    logo.base.copy(logo.root.position);
     // Square to the view, wherever across it the logo stands.
     logo.root.lookAt(centre.x - forward.x, logo.y, centre.z - forward.z);
     logo.root.scale.set(logo.width, logo.height, logo.height);
@@ -476,8 +497,51 @@ export function createWorkLogos(
     },
 
     reflectionExclusions: () => [root],
+    setVisible: (visible) => {
+      root.visible = visible;
+    },
+
+    setEntryProgress: (progress) => {
+      if (progress === null && entryProgress !== null) {
+        // Release a completed arrival without replaying its normal four-second rise.
+        const logo = shown === null ? null : logos[shown];
+        if (logo) {
+          logo.from = logo.y;
+          logo.to = logo.rest;
+          logo.startAt = clock;
+          logo.duration = 0.001;
+        }
+      }
+      entryProgress = progress;
+    },
+
+    setEntryScale: (scale, x, y, stack) => {
+      entryStack = stack;
+      root.scale.setScalar(scale);
+      root.position.set(0, 0, 0);
+      if (!placedWith || (scale === 1 && x === 0 && y === 0 && stack === 0)) return;
+      const { eye, target, fov, aspect } = placedWith;
+      entryForward.copy(target).sub(eye).normalize();
+      entryRight.crossVectors(entryForward, entryUp.set(0, 1, 0)).normalize();
+      entryUp.crossVectors(entryRight, entryForward).normalize();
+      entryCentre
+        .copy(eye)
+        .addScaledVector(entryForward, WORK_PLANE_DISTANCE)
+        .addScaledVector(entryUp, 0.06 * WORK_PLANE_DISTANCE * Math.tan((fov * Math.PI) / 360));
+      root.position.copy(entryCentre).multiplyScalar(1 - scale);
+      const halfHeight = WORK_PLANE_DISTANCE * Math.tan((fov * Math.PI) / 360);
+      root.position
+        .addScaledVector(entryRight, x * 2 * halfHeight * aspect)
+        .addScaledVector(entryUp, -y * 2 * halfHeight);
+    },
+
+    entryContact: () => {
+      const logo = shown === null ? null : logos[shown];
+      return logo ? new Vector3(logo.root.position.x, 0.02, logo.root.position.z) : null;
+    },
 
     settled: () => {
+      if (entryProgress !== null) return entryProgress >= 1 ? shown : null;
       const logo = shown === null ? null : logos[shown];
       return logo && logo.to === logo.rest && clock >= logo.startAt + logo.duration ? shown : null;
     },
@@ -486,25 +550,47 @@ export function createWorkLogos(
       clock += deltaSeconds;
       logos.forEach((logo, index) => {
         if (!logo || !logo.root.visible) return;
-        const k = Math.min(1, Math.max(0, (clock - logo.startAt) / logo.duration));
+        const directed = index === shown && entryProgress !== null;
+        // The entry prepares the destination behind its closed passage.
+        // Normal browsing retains its own rise/sink timing.
+        const k = directed
+          ? entryProgress!
+          : Math.min(1, Math.max(0, (clock - logo.startAt) / logo.duration));
         const rising = logo.to > logo.from;
         // Headed up (or already there, after a re-placement), or headed down.
         const up = logo.to === logo.rest;
         const previous = logo.y;
-        logo.y = logo.from + (logo.to - logo.from) * (rising ? easeOut(k) : easeInOut(k));
+        logo.y = directed
+          ? logo.sunk + (logo.rest - logo.sunk) * easeInOut(k)
+          : logo.from + (logo.to - logo.from) * (rising ? easeOut(k) : easeInOut(k));
         // Once up it hangs in the air with a slow breath, as if still carrying the water's weight.
         const breath =
-          up && k >= 1 && !reducedMotion ? Math.sin(clock * 0.6) * logo.height * 0.03 : 0;
-        logo.root.position.y = logo.y + breath;
+          up && k >= 1 && !reducedMotion && !directed
+            ? Math.sin(clock * 0.6) * logo.height * 0.03
+            : 0;
+        logo.root.position.set(logo.base.x, logo.y + breath, logo.base.z);
+        if (directed && entryStack > 0 && placedWith && !placedWith.narrow) {
+          const halfHeight = WORK_PLANE_DISTANCE * Math.tan((placedWith.fov * Math.PI) / 360);
+          const middle = placedWith.gutter + logo.share.wide / 2;
+          logo.root.position
+            .addScaledVector(
+              entryRight,
+              (0.5 - middle) * 2 * halfHeight * placedWith.aspect * entryStack,
+            )
+            .addScaledVector(entryUp, (SETTLE_AT.wide - 0.1) * 2 * halfHeight * entryStack);
+        }
         // The reflection's top stays at the waterline, and shows once the logo has cleared it.
         logo.reflection.position.y = -logo.root.position.y / logo.height;
         const uniforms = logo.reflection.material.uniforms;
         uniforms.uTime!.value = clock;
-        uniforms.uOpacity!.value =
+        const reflection =
           REFLECTION.opacity *
           Math.min(1, Math.max(0, logo.root.position.y / (logo.height * 0.35)));
+        // The reflection appears with the emerging letters, never ahead of
+        // the particle landing as a premature ghost of the project.
+        uniforms.uOpacity!.value = reflection;
         if (!up && k >= 1) logo.root.visible = false;
-        if (reducedMotion) return;
+        if (reducedMotion || directed) return;
         logo.root.updateMatrixWorld();
 
         // Where it breaks the surface, rings spread along its length.

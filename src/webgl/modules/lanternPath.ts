@@ -28,13 +28,13 @@ import { createRiftVapour, type RiftVapour } from "./riftVapour";
  * The lantern path beyond the doorway.
  *
  * A crazy-paved path in the doorway's own stone leaves its step and runs out
- * over the lake between four glass lamps on glass stalks, alternating sides.
+ * over the lake between five glass lamps on glass stalks, alternating sides.
  * Nothing of it shows before entry: on entry the paving rises out of the
  * water from the doorway outward, and each lamp grows just ahead of the light.
  *
  * The light, made of grains, comes from behind the viewer, overtakes them past
  * the lens and lands in the first lamp; then it gathers on the rim, shoots up
- * and arcs over into the next, four times. Each lamp it lights fills with the
+ * and arcs over into the next. Each lamp it lights fills with the
  * About rift's vapour. After the last lamp the paving sinks into the water.
  *
  * The motion is measured from the reference shot, the lantern path in Mary and
@@ -64,7 +64,8 @@ const HOP = { rest: 0.2, swell: 0.1, climb: 0.17, arc: 0.45 } as const;
 const HOP_LENGTH = HOP.rest + HOP.swell + HOP.climb + HOP.arc;
 /** When the light lands in the first lamp, from when it sets off past the lens. */
 const FIRST_LANDING = 0.54;
-const LAMPS = 4;
+const LAMPS = 5;
+const FINAL_HOLD = 0.28;
 
 export type LanternPathOptions = Readonly<{
   /** The doorway's centre line and its plane. */
@@ -94,6 +95,8 @@ export type LanternPath = Readonly<{
    * as in the reference, where it overtakes the viewer. Null: it starts at the lens.
    */
   setApproach: (behind: Vector3 | null) => void;
+  /** The fifth lamp dissolves and its grains gather into the passage. */
+  portalStartsAt: number;
   /** The path's centre line, doorway to the water. */
   curve: CatmullRomCurve3;
   /** Where each lamp stands, in path order, on the water. */
@@ -142,7 +145,9 @@ varying vec3 vNormal;
 varying vec3 vView;
 varying float vHeight;
 varying float vWorldY;
+varying vec3 vGlassPosition;
 void main() {
+  vGlassPosition = position;
   vWorldY = (modelMatrix * vec4(position, 1.0)).y;
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   vNormal = normalize(normalMatrix * normal);
@@ -157,13 +162,17 @@ uniform vec3 uCold;
 uniform vec3 uLitColour;
 uniform vec3 uCore;
 uniform float uLit;
+uniform float uDissolve;
 varying vec3 vNormal;
 varying vec3 vView;
 varying float vHeight;
 varying float vWorldY;
+varying vec3 vGlassPosition;
 void main() {
   // Into the lake: nothing of the glass shows under the surface.
   if (vWorldY < 0.0) discard;
+  float grain = fract(sin(dot(floor(vGlassPosition * 210.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+  if (grain < uDissolve) discard;
   float facing = abs(dot(normalize(vNormal), vView));
   float fresnel = pow(1.0 - facing, 2.2);
   // Thin clear glass: the body barely there, the edges and the rim bright.
@@ -174,6 +183,8 @@ void main() {
   // Lit: still clear; the vapour's light tints it, the rim catches white.
   vec3 warm = uLitColour * (0.08 + fresnel * 0.4) + uCore * rim * 0.7 + uCore * pow(fresnel, 3.0) * 0.5;
   vec3 colour = mix(cold, warm, uLit);
+  colour += vec3(0.72, 0.55, 1.0) * (1.0 - smoothstep(0.0, 0.13, grain - uDissolve))
+    * step(0.001, uDissolve) * 1.3;
   float alpha = mix(0.05 + edge * 0.6, 0.08 + edge * 0.5, uLit);
   gl_FragColor = vec4(colour * alpha, alpha);
   #include <colorspace_fragment>
@@ -384,19 +395,17 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
   const curve = new CatmullRomCurve3(
     [
       new Vector3(x0, 0, z0 - 0.7),
-      new Vector3(x0 + 0.25, 0, z0 - 6),
-      new Vector3(x0 - 0.3, 0, z0 - 12),
-      new Vector3(x0 + 0.2, 0, z0 - 18),
+      new Vector3(x0, 0, z0 - 6),
+      new Vector3(x0, 0, z0 - 12),
+      new Vector3(x0, 0, z0 - 18),
       new Vector3(x0, 0, z0 - 25),
     ],
     false,
     "centripetal",
   );
   const length = curve.getLength();
-  /** Where the paving starts to go under, and how far it takes to vanish. */
-  const SINK_FROM = 15;
-  const SINK_SPAN = 6.5;
-  const HALF_WIDTH = 0.78;
+  // A broad, straight causeway meets the gate without sinking at its foot.
+  const HALF_WIDTH = 1.55;
   const tangent = new Vector3();
   const frameAt = (s: number) => {
     const u = Math.min(1, Math.max(0, s / length));
@@ -406,14 +415,14 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
     return { centre, across, along: Math.atan2(tangent.x, tangent.z) };
   };
 
-  // ---- the paving: crazy-paved flagstones, sinking past the last lamp
+  // ---- the paving: a straight causeway of chipped flagstones to the gate
   const paving = createFlagstones({
     length,
     // The walkable width stays whole; the extra band either side sinks into the lake.
     halfWidth: HALF_WIDTH + 0.26,
     dryHalfWidth: HALF_WIDTH,
     frameAt,
-    topAt: (s) => 0.07 - Math.pow(Math.max(0, s - SINK_FROM) / SINK_SPAN, 1.3) * 0.34,
+    topAt: () => 0.07,
     rng,
     stone: options.stone instanceof MeshStandardMaterial ? options.stone : null,
   });
@@ -445,13 +454,12 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
    * Nothing shows before entry. On entry the paving rises out of the lake
    * from the doorway outward, just ahead of the light, at `RISE_SPEED`.
    */
-  const RISE_SPEED = 9;
-  const riseFront = (time: number) => (time < 0 ? -10 : 0.6 + time * RISE_SPEED);
+  // The gate now stands beyond the bridge, so the existing path is visible at entry.
 
-  // ---- four lamps, alternating sides, in the water beside the paving
+  // ---- five lamps; the fifth marks the final passage onto open water
   // Far enough out to clear the doorway's back step from the gate.
   // The first far enough on that it sits inside the resting frame, not on its edge.
-  const lampAt = [4.8, 7.9, 11.0, 14.1];
+  const lampAt = [4.8, 7.9, 11.0, 14.1, 20.0];
   const lamps = lampAt.map((s, i) => {
     const { centre, across } = frameAt(s);
     // The first on the right, as in the reference, then alternating.
@@ -503,6 +511,7 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
         uLitColour: { value: BULB_LIT },
         uCore: { value: WHITE_HOT },
         uLit: { value: 0 },
+        uDissolve: { value: 0 },
       },
       transparent: true,
       depthWrite: false,
@@ -652,6 +661,13 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
     }
     const hop = Math.floor((time - FIRST_LANDING) / HOP_LENGTH);
     if (hop >= LAMPS - 1) {
+      const depart = time - landsAt(LAMPS - 1) - FINAL_HOLD;
+      // The fifth lantern now becomes the passage; no separate light drops
+      // into the water after it. Its living grains continue in entryVortex.
+      if (depart >= 0) {
+        out.copy(mouth(LAMPS - 1));
+        return 0;
+      }
       out.copy(heart(LAMPS - 1));
       return 0;
     }
@@ -749,7 +765,7 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
     eye: Vector3,
     pointer: Vector3 | null,
   ) => {
-    const front = riseFront(time);
+    const front = length + 2;
     paving.setFront(front);
     // The joints wake behind the light as it passes, and under the mouse.
     if (time <= 0) {
@@ -838,11 +854,14 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
 
     parts.forEach((part, i) => {
       const age = time - landing(i);
+      const dissolve = i === LAMPS - 1 ? Math.min(1, Math.max(0, (age - FINAL_HOLD) / 0.75)) : 0;
+      part.glass.uniforms.uDissolve!.value = dissolve;
+      if (dissolve === 1) part.lamp.visible = false;
       // Catches, flares a little past full, and settles to a steady burn.
       const catching = age <= 0 ? 0 : Math.min(1, age / 0.1);
       const flare = age > 0 ? 0.6 * Math.exp(-age * 4) : 0;
       const steady = 0.93 + 0.07 * Math.sin(elapsed * 2.1 + i * 1.9);
-      const level = catching * (steady + flare);
+      const level = catching * (steady + flare) * (1 - dissolve);
       // Clear glass: it only catches a little of the vapour's light.
       part.glass.uniforms.uLit!.value = Math.min(1, level) * 0.3;
       part.glow.intensity = level * 9 * part.grown;
@@ -862,7 +881,7 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
             time: elapsed + i * 7.3,
             // Fuller as the lamp catches, settling to the rift's held glow.
             energy: Math.min(2, 0.7 + flare * 2),
-            go: 0,
+            go: dissolve,
             cursor: null,
           });
         }
@@ -895,6 +914,7 @@ export function createLanternPath(options: LanternPathOptions): LanternPath {
       approaching = Boolean(behind);
       if (behind) approach.copy(behind);
     },
+    portalStartsAt: lightStart + landsAt(LAMPS - 1) + FINAL_HOLD,
     curve,
     lamps,
     beacons: () => parts.map((part) => part.beacon),
