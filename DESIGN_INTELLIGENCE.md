@@ -649,3 +649,68 @@ Browser verification: repeated held 3.3s and 5.5s critique; full 1280×720 deskt
 Evidence: [timed reference comparison](verification/threshold-art-direction-2026-11-25/comparison-board.jpg), [actual browser recording](verification/threshold-art-direction-2026-11-25/current-browser.mp4), [side-by-side video](verification/threshold-art-direction-2026-11-25/side-by-side.mp4), [phone vortex](verification/threshold-art-direction-2026-11-25/phone-vortex.jpg), [phone arrival](verification/threshold-art-direction-2026-11-25/phone-arrival.jpg). Movie timing comes from captured browser screenshots and measured wall time.
 
 Remaining differences: reference lighting is brighter overall, its architecture and destination city are different assets, and its flowing light has more fluid simulation detail. The project remains the real interface, set behind the gate. These changes improve composition, depth and colour relationship; they are not a claim of exact reproduction.
+
+
+## 2026-11-26 — Continuous 3D flow and original arch proportions
+
+Scope: refine the shipped entry journey against the same supplied [reference video](/Users/marziasaidi/Desktop/gemini_generated_video_b52bf78a.mp4), then apply the user's correction about the stretched arch. The reference contact sheet and 0.9/2.2/3.3/5.5s comparisons remain direct evidence. No new agency research or new direction was needed for this focused correction.
+
+### Entry journey: five weaknesses and fixes
+
+1. The gate's 32% horizontal enlargement stretched its stonework. Removed GATE_BREADTH and restored uniform asset scaling. Derived opening width, mask and effect framing follow its original proportions. The existing camera framing and gate light provide visual weight.
+2. Incoming particles and dominant mist described different paths. Unified the incoming mouth, inward particle continuation, ribbon geometry and ribbon grains around one strand function. The endpoint is the actual outer strand position; departing sparks follow that strand inward.
+3. The dominant swirl was drawn on a flat plane. Moved its visible body into five curved meshes that recede up to 3.2m behind the rim; the plane now provides only a faint, diffuse atmosphere. Actual depth testing against the gate remains enabled.
+4. The wisps felt fixed and overly heavy. Added radial and angular flutter, independent width variation, drifting eye, and advected density/fibres. After browser critique, narrowed the bodies and redistributed crowded arms. Warm and cool channels now retain their colour when they enter the shared flow.
+5. Two competing shader fields duplicated visual work. Removed the former ten-iteration multi-arm plane field and lowered grains from 7000/3500 to 4500/2200 desktop/compact while retaining the main body in geometry. This reduces shader work by construction; no device performance benchmark is claimed.
+
+Preserved the wider straight causeway, five lantern shapes/scale/order, mountain backdrop, camera trajectory, actual project content and reveal timings. Product changes are limited to IntroDoorway.tsx and entryVortex.ts; unrelated launch settings remain untouched. These refinements are local and are not the already-shipped main commit.
+
+Verification: repeated 3.3s visual critique; actual 1280×720 browser capture through arrival; 390×844 phone vortex, Skip and natural full entry checked. No captured console errors. Viewport reset. Production build, TypeScript, changed-source ESLint, formatting and whitespace checks passed.
+
+Evidence: [restored arch](verification/continuous-flow-2026-11-26/restored-arch.jpg), [actual browser recording](verification/continuous-flow-2026-11-26/current-browser.mp4), [timed reference comparison](verification/continuous-flow-2026-11-26/comparison-board.jpg), [side-by-side video](verification/continuous-flow-2026-11-26/side-by-side.mp4), [phone view](verification/continuous-flow-2026-11-26/phone-vortex.jpg), [phone arrival](verification/continuous-flow-2026-11-26/phone-arrival.jpg). The recording preserves measured browser screenshot timing.
+
+Remaining differences: the native gate is narrower than the reference architecture, and the real destination interface differs from its floating city. Procedural ribbon turbulence still has more regular structure than the reference fluid effects; this pass fixes continuity and geometry rather than claiming exact fidelity.
+
+
+## 2026-11-26 — Fluid variation, motivated lighting and focused destination
+
+The user approved the proposed next pass on fluid light, lighting response, destination composition and pacing. Continued the design-intelligence workflow against the supplied [Gemini reference video](/Users/marziasaidi/Desktop/gemini_generated_video_b52bf78a.mp4), its existing contact sheet and the previous local capture. No new theme, proprietary asset recreation, or fresh agency survey is claimed.
+
+### Entry journey: five weaknesses and fixes
+
+1. Persistent ribbon silhouettes read as a rotating emblem. Added moving density packets, splitting cross-sections, independent width variation and a small inward gather before opening. The shared 3D curves remain continuous with the incoming light. These are procedural plume effects, not a full fluid simulation.
+2. Uniform illumination made light feel separate from stone. Added two warm/cool point lights that follow the exact primary outer curve angles and the packet brightness. Their spill is projected in front of the rough stone, while the visible effect stays behind it. Browser critique softened an initially harsh spot by moving the spill plane outward and reducing intensity.
+3. Water and mist did not respond to the currents. Added current beacons to the lake's six strongest-source slots and projected their live positions into the existing mist illumination. Inactive current lights no longer consume the mist's source slots.
+4. The destination resembled a miniature whole page. The entry now presents the real logo around 21% viewport height and enlarges the existing live demo from 32vw to 44vw on desktop, centred below it. The descriptive text and CTA join during arrival, returning to the normal Work layout. All project content remains intact.
+5. The reveal lacked distinct beats and responsive consistency. Replaced the instantaneous logo progress change with a rise from 3.85–4.65s, retained the 4.2–5.4s opening and 8.4–9.15s settlement, and added a short, restrained light pulse at opening. Phone testing found display:contents bypassed the parent opacity rule; moving the staging opacity to each text element fixed it.
+
+Preserved the arch's restored uniform model scale, the original glass lantern geometry/scale/order, their wider-path placement, the straight causeway, camera trajectory, existing mountain asset and all working navigation. No dependencies or new image assets were added. These changes remain local.
+
+Browser verification: repeated 3.3/5.5s critique; uninterrupted actual 1280×720 capture through full arrival; 390×844 phone held reveal, natural arrival and Skip; 820×1180 tablet reveal. Confirmed phone copy computes to opacity 0 during the portal and becomes available after exit. Switched successfully from Quill & Pigeon to Survue after Skip, confirming entry staging releases normal navigation. No captured console errors. Viewport reset. Production build, TypeScript, changed-source ESLint, formatting, whitespace checks and all 16 navigation tests passed.
+
+Evidence: [actual browser recording](verification/fluid-reveal-2026-11-26/current-browser.mp4), [before/after still comparison](verification/fluid-reveal-2026-11-26/before-after.jpg), [reference comparison](verification/fluid-reveal-2026-11-26/reference-comparison.jpg), [side-by-side video](verification/fluid-reveal-2026-11-26/side-by-side.mp4), [focused destination](verification/fluid-reveal-2026-11-26/focused-reveal.jpg), [phone](verification/fluid-reveal-2026-11-26/phone-reveal.jpg), [tablet](verification/fluid-reveal-2026-11-26/tablet-reveal.jpg). Video preserves measured browser screenshot timing rather than simulated frames.
+
+Remaining differences: the procedural wisps retain more structure than the reference fluid effects, and the destination is the real project interface rather than its illustrated city. The logo/demo staging improves hierarchy; exact visual or simulation fidelity is not claimed.
+
+
+### 2026-11-26 — Remove the accelerated legacy lantern hop
+
+User correction: the lamp-to-lamp light jumped too quickly. Source audit found IntroDoorway still multiplied the legacy 0.92s hop clock by 1.8, giving roughly 0.51s between catches while the new continuous currents ran simultaneously.
+
+Added an explicit flowing mode to LanternPath and selected it for the current entry. The old spark head, core and grain trail are hidden and their trajectory updates bypassed in this mode. IntroDoorway now passes real journey seconds. Lamps illuminate gently at 0.15/0.50/0.85/1.20/1.55s with overlapping 0.65s rises, smaller flares, gradual vapour fill and softened ember onset. The fifth glass lamp dissolves over 1.05s after a short hold. The glass models, dimensions, positions, order, camera and gate proportions remain unchanged.
+
+Verified an actual 1280×720 entry recording through project arrival, plus a 390×844 early lamp view and Skip handoff; no captured browser errors. [Recorded sequence](verification/calm-lanterns-2026-11-26/current-browser.mp4), [early-motion contact sheet](verification/calm-lanterns-2026-11-26/sequence.jpg), [phone](verification/calm-lanterns-2026-11-26/phone-lamps.jpg). Production build, TypeScript, changed-source ESLint, formatting and whitespace checks passed. Changes remain local.
+
+
+### 2026-11-26 — Restore the hop and reduce only its speed
+
+User clarified that the hopping light must remain. Supersedes the previous calm-lantern removal. Restored the existing LanternPath implementation, removing the unused flowing-mode changes, and retained real journey seconds in IntroDoorway. The original animation now plays at 1× instead of 1.8×: each 0.92s lamp beat previously took roughly 0.51s. Glass geometry, path placement, lamp order and the existing hop trajectory are unchanged. Verified full desktop playback through arrival with no captured errors, saved in [slower-hop recording](verification/slower-hops-2026-11-26/current-browser.mp4). Changes remain local.
+
+
+### 2026-11-26 — Enter the opening before forming the swirl
+
+User correction: the incoming swirl light must pass into the gate from the viewer's side before curling inside, rather than aim around the gate's back rim. Re-extracted and inspected the supplied reference at 1.25s and 1.75s; the latter shows the currents passing through the lower opening.
+
+Added a model-relative front threshold, derived from the gate plane, and rebuilt the feeder as three continuous stages: approach an interior point in the front opening, curve through the throat, then continue into the existing inner strand. The target sits within both stone jambs. The first join uses matching cubic tangents and zero-slope wave envelopes, avoiding the sharp kink found in browser critique. Screen-projected ribbon orientation and narrowing through the aperture prevent broad folded strips. Scattered grains tighten near entry; their lifetime carries them through the turn. The formed swirl and project remain behind the stone. Slower 1× lamp hopping and the restored arch proportions are preserved.
+
+Verified held 1.5/1.75/1.85s states, an uninterrupted desktop entry through project arrival, a phone entry view and Skip. No captured console errors; temporary viewport reset. [Reference entry frame](verification/gate-inflow-2026-11-26/reference/1.75.jpg), [timed comparison](verification/gate-inflow-2026-11-26/comparison.jpg), [actual recording](verification/gate-inflow-2026-11-26/current-browser.mp4), [phone](verification/gate-inflow-2026-11-26/phone-entry.jpg). Production build, TypeScript, changed-source ESLint, formatting, whitespace checks and all 16 navigation tests passed. The user requested publication to main after verification. This release also includes the previously local native-arch restoration, slower hopping light, responsive current lighting and focused project reveal.

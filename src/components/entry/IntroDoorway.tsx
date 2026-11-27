@@ -27,7 +27,6 @@ type Props = Readonly<{
 // Reference order: bridge and lanterns first, gate ahead, light gathers in
 // its opening, destination is visible inside, then the camera crosses it.
 const JOURNEY = {
-  lightSpeed: 1.8,
   revealAfter: 1.85,
   gather: 1.3,
   approach: 4.4,
@@ -36,7 +35,6 @@ const JOURNEY = {
   end: 10.2,
 } as const;
 const MODEL_HEIGHT = 0.98187;
-const GATE_BREADTH = 1.32;
 
 export function IntroDoorway({ ref, surface, onCrossed }: Props) {
   const host = useRef<HTMLDivElement>(null);
@@ -170,7 +168,7 @@ export function IntroDoorway({ ref, surface, onCrossed }: Props) {
       const projectedCorners = corners.map(() => new THREE.Vector3());
       const floorY = door.opening.floor * scale - door.sink;
       const headY = door.opening.head * scale - door.sink;
-      const halfWidth = 0.205 * scale * GATE_BREADTH;
+      const halfWidth = 0.205 * scale;
       const backHalfWidth = halfWidth * 1.35;
       const shoulderY = floorY + (headY - floorY) * 0.66;
       const portalMaterial = new THREE.ShaderMaterial({
@@ -275,12 +273,12 @@ export function IntroDoorway({ ref, surface, onCrossed }: Props) {
         const passed = camera.position.z < portalZ - 0.2;
         const width = Math.max(1, element.clientWidth);
         const height = Math.max(1, element.clientHeight);
-        setEntryProgress(time >= 4.0 ? 1 : 0);
+        setEntryProgress(smooth(3.85, 4.65, time));
         portalMaterial.uniforms.uReveal!.value = revealing;
         portalPlane.visible = revealing > 0 && !passed;
         const glow = smooth(1.5, 3.1, time) * (1 - smooth(6.5, 8.2, time));
-        portalLight.intensity = glow * (18 + 2 * Math.sin(time * 2.1));
-        portalBeacon.intensity = glow * 2.6;
+        portalLight.intensity = glow * (5 + Math.exp(-((time - 4.05) ** 2) / 0.06) * 5);
+        portalBeacon.intensity = glow * 0.6;
         vortex.set(
           Math.max(0, age),
           smooth(1.65, 2.8, time) * (1 - smooth(6.4, 7.5, time)),
@@ -357,30 +355,33 @@ export function IntroDoorway({ ref, surface, onCrossed }: Props) {
       const draw = (delta: number) => {
         if (path) {
           const t = entering && !still ? clock : -1;
-          path.update(
-            t < 0 ? -1 : t * JOURNEY.lightSpeed,
-            elapsed,
-            lightFrom,
-            camera.position,
-            null,
-          );
-          // The water has six analytic light slots: spend them on the
-          // strongest live sources instead of offscreen or unlit beacons.
-          floor.setBeacons(
-            [...lights.beacons(), ...path.beacons(), portalBeacon].sort(
-              (a, b) => b.intensity - a.intensity,
-            ),
-          );
+          // Real journey seconds: preserve the original hops at 1×,
+          // instead of the previous accelerated 1.8× clock.
+          path.update(t, elapsed, lightFrom, camera.position, null);
         }
         lights.update(delta, elapsed);
         atmosphere.update(elapsed);
-        atmosphere.setIllumination(lights.illumination());
         floor.update(delta, elapsed);
         const age = clock - portalStart();
         energy.uniforms.uEnergy.value = entering ? smooth(0, 0.8, age) * 0.45 : 0;
         energy.uniforms.uSpread.value = 20;
         energy.uniforms.uSpreadOrigin.value.copy(openingCentre);
         updateOpening(clock);
+        const currentBeacons = vortex.beacons();
+        if (path) {
+          floor.setBeacons(
+            [...currentBeacons, portalBeacon, ...lights.beacons(), ...path.beacons()].sort(
+              (a, b) => b.intensity - a.intensity,
+            ),
+          );
+        }
+        const currentMist: [number, number, number][] = currentBeacons
+          .filter((beacon) => beacon.intensity > 0.01)
+          .map((beacon) => {
+            source.copy(beacon.world).project(camera);
+            return [source.x * 0.5 + 0.5, 0.12, beacon.intensity * 0.5];
+          });
+        atmosphere.setIllumination([...currentMist, ...lights.illumination()]);
         floor.renderReflection(renderer, scene, camera, [floor.mesh, lights.group, portalPlane]);
         renderer.clear();
         renderer.render(scene, camera);
@@ -491,12 +492,8 @@ export function IntroDoorway({ ref, surface, onCrossed }: Props) {
           if (cancelled) return;
           const bounds = new THREE.Box3().setFromObject(loaded);
           const centre = bounds.getCenter(new THREE.Vector3());
-          loaded.scale.set(scale * GATE_BREADTH, scale, scale);
-          loaded.position.set(
-            -centre.x * scale * GATE_BREADTH,
-            -bounds.min.y * scale,
-            -centre.z * scale,
-          );
+          loaded.scale.setScalar(scale);
+          loaded.position.set(-centre.x * scale, -bounds.min.y * scale, -centre.z * scale);
           let stone: InstanceType<typeof THREE.MeshStandardMaterial> | null = null;
           loaded.traverse((item) => {
             if (!(item instanceof THREE.Mesh)) return;
@@ -522,11 +519,7 @@ export function IntroDoorway({ ref, surface, onCrossed }: Props) {
           terminal.copy(path.curve.getPointAt(1));
           // Move the supplied gate, rather than adding a second one. Its
           // measured opening now meets the end of the existing stone bridge.
-          gateModel.position.set(
-            terminal.x - door.opening.x * scale * GATE_BREADTH,
-            -door.sink,
-            terminal.z,
-          );
+          gateModel.position.set(terminal.x - door.opening.x * scale, -door.sink, terminal.z);
           openingCentre.set(terminal.x, (floorY + headY) * 0.5, terminal.z);
           portalLight.position.copy(openingCentre).add(new THREE.Vector3(0, 0.2, 0.7));
           portalBeacon.world.copy(openingCentre).setY(0.35);
@@ -537,6 +530,10 @@ export function IntroDoorway({ ref, surface, onCrossed }: Props) {
           windowCentre.copy(openingCentre).setZ(portalZ);
           portalPlane.position.copy(windowCentre);
           vortex.group.position.copy(windowCentre).add(new THREE.Vector3(0, 0, -0.08));
+          vortex.setThresholdDepth(terminal.z + 0.65 - vortex.group.position.z);
+          // Project the current's spill onto the front of the rough stone;
+          // the visible ribbons themselves remain behind the gate.
+          vortex.setLightDepth(terminal.z + 1.5 - vortex.group.position.z);
           vortex.group.scale.set((halfWidth * 1.22) / 1.3, (headY - floorY) / (2 * 1.3 * 1.3), 1);
           corners[0]!.set(terminal.x - backHalfWidth, floorY, portalZ);
           corners[1]!.set(terminal.x - backHalfWidth, shoulderY, portalZ);
