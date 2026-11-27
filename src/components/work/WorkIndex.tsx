@@ -10,7 +10,9 @@ import {
 } from "react";
 
 import { EnvironmentLayer } from "@/components/environment/EnvironmentLayer";
-import { FrameButton } from "@/components/primitives/FrameButton";
+import Link from "next/link";
+
+import { DotArrow } from "@/components/primitives/DotArrow";
 import type { Wordmark } from "@/content/projects/wordmarks";
 import { sectionAnchors } from "@/config/sections";
 import { siteContent } from "@/content/site/siteContent";
@@ -295,15 +297,16 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
               {project.role} <span aria-hidden="true">·</span> {project.category}
             </p>
             <p className={styles.summary}>{project.summary}</p>
-            <FrameButton
+            <Link
               ref={ctaRef}
               className={styles.cta}
               href={project.href}
-              label={siteContent.work.viewLabel}
-              hiddenLabel={` — ${project.title}`}
-              fill
               onClick={() => rememberWorkReturn(project.slug)}
-            />
+            >
+              {siteContent.work.viewLabel}
+              <span className={styles.hidden}> — {project.title}</span>
+              <DotArrow className={styles.ctaArrow} />
+            </Link>
           </div>
           {project.demo ? <WorkDemo demo={project.demo} settled={settled} /> : null}
         </div>

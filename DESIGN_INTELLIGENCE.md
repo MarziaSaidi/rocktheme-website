@@ -714,3 +714,61 @@ User correction: the incoming swirl light must pass into the gate from the viewe
 Added a model-relative front threshold, derived from the gate plane, and rebuilt the feeder as three continuous stages: approach an interior point in the front opening, curve through the throat, then continue into the existing inner strand. The target sits within both stone jambs. The first join uses matching cubic tangents and zero-slope wave envelopes, avoiding the sharp kink found in browser critique. Screen-projected ribbon orientation and narrowing through the aperture prevent broad folded strips. Scattered grains tighten near entry; their lifetime carries them through the turn. The formed swirl and project remain behind the stone. Slower 1× lamp hopping and the restored arch proportions are preserved.
 
 Verified held 1.5/1.75/1.85s states, an uninterrupted desktop entry through project arrival, a phone entry view and Skip. No captured console errors; temporary viewport reset. [Reference entry frame](verification/gate-inflow-2026-11-26/reference/1.75.jpg), [timed comparison](verification/gate-inflow-2026-11-26/comparison.jpg), [actual recording](verification/gate-inflow-2026-11-26/current-browser.mp4), [phone](verification/gate-inflow-2026-11-26/phone-entry.jpg). Production build, TypeScript, changed-source ESLint, formatting, whitespace checks and all 16 navigation tests passed. The user requested publication to main after verification. This release also includes the previously local native-arch restoration, slower hopping light, responsive current lighting and focused project reveal.
+
+## 2026-11-27 — Unslop project presentation audit (direction pending)
+
+Requested scope: the four project presentations shown in the supplied Work-index screenshot (Quill & Pigeon, Survue, Forma, Kairo). Shared case-study routes were inspected for context; the screenshot itself shows the Work index. No interface edits made before direction review.
+
+Method: unslop by Damir Sokolovsky, https://github.com/heydamir/unslop (CC BY 4.0), read from ~/.claude/skills/unslop/SKILL.md and references/signs.md. Classification: light slop / polish mode. The real wordmarks, lake setting, existing fonts, product recordings, project order and navigation are established identity and must stay.
+
+### Work index: five weaknesses and proposed fixes
+
+1. Large quiet band above the project while description and action crowd the lower waterline. Rebalance the existing split vertically, aligning the text group and preview as a single composition; verify short desktop heights.
+2. Role and category share uppercase, weight-700 mono styling with navigation and actions. Use a quieter sentence-case metadata role locally, preserving the surrounding site identity and all source wording.
+3. Description rhythm relies on a negative margin and fluid gaps with unrelated values. Replace with explicit group spacing on a 4px rhythm and a readable measure; preserve the description.
+4. The real product recording is visually small beside the wordmark, making detailed interface work difficult to inspect. Give browser demos more of the existing right column and check phone demos individually, retaining aspect ratios and media.
+5. Dashed action framing, bright metadata and preview sheen compete for attention. Quiet the project-local action treatment and decorative preview sheen so the product recording carries the strongest contrast; preserve focus visibility and the CTA destination.
+
+### Direction
+
+Product: Marzia Saidi's portfolio helps hiring teams inspect her design and engineering work.
+Character: thoughtful, precise, atmospheric.
+World: the existing moonlit lake and an editorial project catalogue.
+Moments: each project's actual wordmark and its real product recording.
+Signature: the existing project index and lake reflection, used as orientation rather than added ornament.
+
+Alternatives considered: complete editorial rebuild; product-first full-bleed showcase; restrained polish of the existing split. Select restrained polish because the screen already has a distinctive identity and the request invokes unslop, whose light-slop mode preserves it.
+
+### Fresh source ledger and reference matrix
+
+Observed 2026-11-27. Official source text checked; no agency interaction or mobile-browser verification claimed. Project publication and launch dates not verified, so no recency claim is made.
+
+- Work & Co, https://work.co/work/: Canada Goose and JW Anderson are presented with specific project context. Principle: describe the actual work rather than generic positioning. Adaptation: retain the current factual summaries. Confidence: high for text, unverified visual behavior.
+- Metalab, https://www.metalab.com/work: Midjourney, Nike and Suno use identifiable product imagery and brief descriptions. Principle: recognizable evidence carries the richness. Adaptation: enlarge existing recordings rather than generate decorative imagery. Confidence: high for source content, layout and motion not verified.
+- Pentagram, https://www.pentagram.com/work: Philharmonia and Poetry Foundation retain client-specific identity within a shared work index. Principle: shared navigation need not flatten individual identity. Adaptation: retain all four original project marks and colors. Confidence: high for source content, visual behavior unverified.
+
+Implementation candidates: src/components/work/WorkIndex.module.css, src/components/work/WorkDemo.module.css; local markup only if needed for meaningful grouping. Avoid changing shared frame controls globally. Acceptance: all four projects remain selectable by current input methods, recordings retain correct framing, CTA remains visible and operable, no overlap at desktop/tablet/phone sizes, reduced motion and focus states preserved. Browser before/after critique, relevant lint/type/build/navigation checks remain pending direction approval.
+
+### Approved implementation and verification — 2026-11-27
+
+User approved the direction with “go ahead.” Applied the polish to all four Work-index project presentations through their shared components. Case-study interiors retain their current design.
+
+- Spacing: removed the summary's negative margin, set the desktop content gap to 16px and the logo-to-copy gap to 24px. Shifted the desktop wordmark centre from 45% to 39% in both CSS and the actual WebGL placement. On phones under 640px tall, both now use 20% rather than 28%, with 12px gaps and 13px body text; this fixes a browser-observed clipped CTA at 320×568.
+- Color: retained the established lake palette; metadata uses the existing secondary text role. Preview depth now uses a single neutral hairline rather than layered tinted shadows.
+- Icons: retained the existing three-dot arrow as the one local action glyph; no new icon set or decorative icons added.
+- Copy: preserved every project description, role, category, title and destination. Sentence casing comes from removing local uppercase styling rather than rewriting source content.
+- Type: kept the existing fonts; role metadata is 13px regular body type, and the CTA is 14px sentence case. Shared site-frame typography is unchanged.
+- Layout: increased browser preview allocation from four columns/56svh to five columns/64svh, capped by available width. Increased desktop phone-recording height from 34svh to 42svh and centred it within the same preview allocation. A two-column index at short desktop heights keeps navigation clear of the preview.
+- Details: replaced the project-local dashed FrameButton with a Next Link, quiet underline and existing dot arrow. It retains the accessible project name, return-memory handler and a visible 2px keyboard focus outline. Other FrameButton consumers remain unchanged.
+- Visuals: retained the exact real media, logos, crop metadata and lake; removed the preview's synthetic glass sheen. No generated image or prompt was needed.
+- Motion: shortened copy arrival to 450ms with the existing interface easing, retained the established logo/dust project transition, and explicitly disabled the preview's fade animation under reduced motion. Reduced motion was checked in code, not browser emulation.
+
+Actual browser critique and checks: desktop 1278×613 and 1440×900, tablet 820×1180, phone 390×844, small phone 375×667 and compact phone 320×568. Selected all four projects using their existing controls; used ArrowDown to verify Kairo-to-Quill wraparound. Opened Kairo through the new CTA and returned using To index, preserving Kairo selection. Keyboard Tab reached the CTA and its computed outline was solid. At 320×568 the corrected CTA ends at y=504, above the y≈530 project controls. Checked browser console errors after study navigation: none captured. Reset temporary viewport override.
+
+Production build (including TypeScript), standalone typecheck, changed-source ESLint, Prettier, whitespace check and all 16 existing navigation tests passed. No new dependencies. No publication or deployment performed. Touch swipe, live reduced-motion emulation and a full replay of the entry journey were not tested in this pass; their behavior code was preserved, apart from matching the wordmark's final position.
+
+Evidence: [Quill desktop and keyboard focus](verification/unslop-2026-11-27/quill-desktop.jpg), [Kairo desktop](verification/unslop-2026-11-27/kairo-desktop.jpg), [Kairo mobile](verification/unslop-2026-11-27/kairo-mobile.jpg), [Quill tablet](verification/unslop-2026-11-27/quill-tablet.jpg), [375px phone](verification/unslop-2026-11-27/quill-small-phone.jpg), [corrected compact phone](verification/unslop-2026-11-27/quill-compact-phone.jpg). Survue's saved screenshot predates its final phone-centering adjustment; Forma's saved screenshot includes a transition, so neither is claimed as final-state evidence.
+
+### 2026-11-27 — Align footer profile links
+
+User requested LinkedIn and GitHub on one line with the other footer items. Changed the profile list to a horizontal flex row with a 24px gap. On tablets, moved that row to column three and retained email in column eight so both share the footer baseline without colliding with the sound control. Phone navigation remains in its existing menu. Formatting and whitespace checks passed.
