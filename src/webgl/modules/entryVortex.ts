@@ -2,18 +2,24 @@ import {
   BufferAttribute,
   BufferGeometry,
   CustomBlending,
+  Color,
   DoubleSide,
   Group,
   Mesh,
   OneFactor,
   PlaneGeometry,
   Points,
+  PointLight,
   ShaderMaterial,
+  Vector3,
   type Scene,
 } from "three";
 
 export type EntryVortex = Readonly<{
   group: Group;
+  beacons: () => readonly { world: Vector3; intensity: number; color: Color }[];
+  setLightDepth: (depth: number) => void;
+  setThresholdDepth: (depth: number) => void;
   set: (time: number, presence: number, reveal: number, journey: number) => void;
   dispose: () => void;
 }>;
@@ -21,13 +27,13 @@ export type EntryVortex = Readonly<{
 /* Unequal overlapping veils flow around a drifting dark eye.
  * Their broad bodies and fine inner wisps evolve independently of rotation. */
 const FLOW = /* glsl */ `
-  uniform float uTime,uJourney,uPresence,uReveal,uGather,uRadius,uStretch,uPixelRatio;
+  uniform float uTime,uJourney,uPresence,uReveal,uGather,uRadius,uStretch,uPixelRatio,uThreshold;
   float phase(float arm){
     if(arm<0.5)return -0.41;
     if(arm<1.5)return 3.55;
-    if(arm<2.5)return 4.45;
+    if(arm<2.5)return 4.9;
     if(arm<3.5)return 1.05;
-    return 5.4;
+    return 2.25;
   }
   float span(float arm){
     if(arm<0.5)return 3.1;
@@ -37,35 +43,57 @@ const FLOW = /* glsl */ `
     return 2.65;
   }
   vec3 strand(float u,float arm,float spread){
-    float inner=mix(0.28,0.77,uReveal);
+    float inhale=sin(3.14159*smoothstep(3.55,4.2,uJourney))*0.06;
+    float inner=mix(0.26+sin(arm*3.7)*0.055-inhale,0.87,uReveal);
     float r=mix(inner,0.98,pow(u,0.72));
-    float angle=phase(arm)-uTime*0.72-(1.0-u)*mix(span(arm),1.7,uReveal);
-    angle+=sin(u*9.0-uTime*0.8+arm)*0.018+spread;
-    return vec3(cos(angle)*r*uRadius,sin(angle)*r*uRadius*uStretch,
-      -0.15-2.2*pow(1.0-u,1.4)-0.06*sin(u*3.14159+arm));
+    r+=sin(u*11.0-uTime*1.5+arm)*0.025*sin(u*3.14159);
+    float bend=span(arm)+sin(uTime*0.7+arm)*0.36;
+    bend+=sin(uTime*1.1+arm*2.7)*0.18;
+    float angle=phase(arm)-uTime*0.64-(1.0-u)*mix(bend,0.9,uReveal);
+    angle+=(sin(u*8.0-uTime*1.2+arm*2.0)*0.09+sin(u*18.0-uTime*2.2+arm*4.0)*0.025)*(1.0-uReveal)+spread;
+    vec2 eye=vec2(0.07+sin(uTime*0.83)*0.035,-0.025+cos(uTime*0.61)*0.025);
+    vec2 p=vec2(cos(angle)*r,sin(angle)*r);
+    p+=eye*(1.0-u)*(1.0-uReveal);
+    return vec3(p.x*uRadius,p.y*uRadius*uStretch,
+      -0.12-3.2*pow(1.0-u,1.35)-0.12*sin(u*6.28318+arm)*(1.0-u));
   }
-  vec3 mouth(float side){
-    float angle=phase(side<0.0 ? 1.0:0.0)-uTime*0.72;
-    return vec3(cos(angle)*0.96*uRadius,sin(angle)*0.96*uRadius*uStretch,-0.12);
+  vec3 entrance(float side){
+    return vec3(side*0.34*uRadius,-0.50*uRadius*uStretch,uThreshold);
   }
   vec3 feed(float travel,float side,float lane){
+    float arm=side<0.0 ? 1.0:0.0;
     if(travel<=1.0){
+      // First cross the viewer-facing opening, safely inside both jambs.
       float u=clamp(travel,0.0,1.0),v=1.0-u;
       vec3 a=vec3(side*(8.0+lane*0.3),0.30+lane*0.12,21.0);
       vec3 b=vec3(side*4.8,-3.1+lane*0.15,15.0);
-      vec3 c=vec3(side*1.85,-1.3+lane*0.09,4.6);
-      vec3 d=mouth(side);
+      vec3 c=vec3(side*1.05,-1.1+lane*0.04,uThreshold+4.0);
+      vec3 d=entrance(side);
       vec3 p=a*v*v*v+3.0*b*v*v*u+3.0*c*v*u*u+d*u*u*u;
-      p.y+=sin(u*7.85+lane*0.7)*0.85*sin(u*3.14159);
-      p.x+=sin(u*8.0-uJourney*1.1+lane*1.7)*0.35*sin(u*3.14159);
-      p.y+=sin(u*11.0-uJourney*1.4+lane*2.0)*0.13*sin(u*3.14159);
+      float wave=pow(sin(u*3.14159),2.0);
+      p.y+=sin(u*7.85+lane*0.7)*0.85*wave;
+      p.x+=sin(u*8.0-uJourney*1.1+lane*1.7)*0.35*wave;
+      p.y+=sin(u*11.0-uJourney*1.4+lane*2.0)*0.13*wave;
       return p;
     }
-    float age=travel-1.0;
-    float angle=phase(side<0.0 ? 1.0:0.0)-uTime*0.72-age*2.5;
-    float r=0.96*exp(-age*0.8);
-    return vec3(cos(angle)*r*uRadius,sin(angle)*r*uRadius*uStretch,-0.12-age*0.45);
+    if(travel<1.45){
+      // Only after entering does the current curl through the throat and
+      // join the winding flow on the far side of the opening.
+      float u=(travel-1.0)/0.45,v=1.0-u;
+      vec3 a=entrance(side);
+      vec3 d=strand(0.65,arm,0.0);
+      vec3 tangent=normalize(d-strand(0.645,arm,0.0));
+      vec3 approachControl=vec3(side*1.05,-1.1+lane*0.04,uThreshold+4.0);
+      vec3 b=a+(a-approachControl)*0.45;
+      vec3 c=d+tangent*0.6;c.z=d.z+0.6;
+      vec3 p=a*v*v*v+3.0*b*v*v*u+3.0*c*v*u*u+d*u*u*u;
+      p.y+=pow(sin(u*3.14159),2.0)*lane*0.035;
+      return p;
+    }
+    float turn=travel-1.45;
+    return strand(0.65*exp(-turn*0.9),arm,lane*0.018*smoothstep(0.0,0.2,turn));
   }
+
 `;
 const LIGHT = {
   transparent: true,
@@ -78,25 +106,41 @@ const LIGHT = {
   blendSrcAlpha: OneFactor,
   blendDstAlpha: OneFactor,
 } as const;
+const MIST = /* glsl */ `
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float noise(vec2 p){
+    vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+  }
+  float mist(vec2 p){return noise(p)*0.57+noise(p*2.07+4.7)*0.28+noise(p*4.13-3.1)*0.15;}
+`;
 const FRAGMENT = /* glsl */ `
-  uniform float uTime,uJourney,uPresence,uGather;
+  uniform float uTime,uPresence,uGather;
   varying float vAcross,vAlong,vArm;
+  ${MIST}
   void main(){
     float front=smoothstep(1.0-uGather-0.2,1.0-uGather,vAlong);
-    float feather=exp(-vAcross*vAcross*4.0);
-    float curve=vAcross+sin(vAlong*24.0-uTime*1.6+vArm)*0.12;
-    float fibre=exp(-curve*curve*85.0);
-    float ends=smoothstep(0.0,0.09,vAlong)*(1.0-smoothstep(0.94,1.0,vAlong));
-    float primary=vArm<1.5 ? 1.0 : 0.55;
-    float threads=pow(0.5+0.5*sin(vAcross*28.0+vAlong*9.0-uTime*3.0),6.0)*feather;
+    float n=mist(vec2(vAlong*10.0-uTime*1.2,vAcross*2.8+vArm*9.0));
+    float drift=mist(vec2(vAlong*23.0-uTime*1.8,vAcross*5.0+vArm*7.0));
+    float across=vAcross+(n-0.5)*0.5;
+    float packet=0.5+0.5*sin(vAlong*8.0+uTime*2.0+vArm*1.9);
+    float division=smoothstep(0.25,0.65,packet)*sin(vAlong*3.14159)*0.36;
+    float feather=exp(-pow(across+division,2.0)*4.0);
+    feather+=exp(-pow((across-division*1.4)/0.42,2.0))*division*0.8;
+    float fibres=pow(0.5+0.5*sin(across*42.0+n*9.0+vAlong*7.0-uTime*2.1),9.0);
+    float lip=exp(-pow((across+0.28+sin(vAlong*13.0-uTime)*0.035)/0.065,2.0));
+    float ends=smoothstep(0.0,0.16,vAlong)*(1.0-smoothstep(0.94,1.0,vAlong));
     float edge=1.0-smoothstep(0.65,1.0,abs(vAcross));
-    float body=(feather*0.025+fibre*0.025+threads*0.015)*edge*ends*front*uPresence*primary;
-    body*=0.88+0.12*sin(vAlong*35.0-uTime*2.8+vArm);
-    vec3 tint=mix(vec3(0.52,0.32,0.93),vec3(0.76,0.83,1.0),step(0.5,mod(vArm,2.0)));
-    vec3 c=mix(tint,vec3(0.94,0.90,1.0),fibre*0.20)*body;
+    float body=(feather*(0.045+n*0.20+fibres*0.085)+lip*0.07)
+      *(0.22+drift*0.9)*(0.35+0.65*smoothstep(0.05,0.8,packet))*1.45
+      *edge*ends*front*uPresence;
+    body*=0.85+0.15*sin(vArm*2.7+1.0);
+    vec3 tint=mix(vec3(0.96,0.59,0.19),vec3(0.12,0.70,0.93),step(0.5,mod(vArm,2.0)));
+    tint=mix(tint,vec3(0.93,0.90,0.98),lip*0.18);
+    vec3 c=tint*body;
     gl_FragColor=vec4(c,0.0);
-      #include <colorspace_fragment>
-      gl_FragColor.a=max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b));
+    #include <colorspace_fragment>
+    gl_FragColor.a=max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b));
   }
 `;
 
@@ -113,8 +157,15 @@ export function createEntryVortex(scene: Scene, compact: boolean): EntryVortex {
     uRadius: { value: 1.3 },
     uStretch: { value: 1.6 },
     uPixelRatio: { value: 1 },
-    uLayers: { value: compact ? 1 : 2 },
+    uThreshold: { value: 3.2 },
   };
+  let lightDepth = 0.33;
+  // Always present, so animated currents never change the scene's light count.
+  const currentLights = [0xffdaa1, 0x8edcff].map((colour, arm) => {
+    const light = new PointLight(colour, 0, 12, 2);
+    group.add(light);
+    return { arm, light, beacon: { world: new Vector3(), intensity: 0, color: light.color } };
+  });
   const materials: ShaderMaterial[] = [];
   const geometries: BufferGeometry[] = [];
   const ribbonGeometry = (arms: number, segments: number) => {
@@ -157,8 +208,9 @@ export function createEntryVortex(scene: Scene, compact: boolean): EntryVortex {
       float u=position.x,arm=position.z;
       vec3 p=strand(u,arm,0.0),next=strand(min(0.9999,u+0.001),arm,0.0);
       vec2 tangent=normalize(next.xy-p.xy+vec2(0.000001));
-      float primary=arm<1.5 ? 1.0 : 0.65;
-      float width=uRadius*(0.014+0.34*pow(u,0.7)*(1.15-0.5*u))*primary;
+      float width=uRadius*(0.012+0.31*pow(u,0.8))*(0.75+0.25*sin(arm*3.1+0.8));
+      width*=0.75+0.25*sin(u*14.0-uTime*1.8+arm);
+      width*=0.7+0.3*sin(u*6.0+uTime*1.3+arm*2.2);
       p.xy+=vec2(-tangent.y,tangent.x)*position.y*width;
       gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);
       vAcross=position.y;vAlong=u;vArm=arm;
@@ -171,7 +223,7 @@ export function createEntryVortex(scene: Scene, compact: boolean): EntryVortex {
   ribbons.renderOrder = 12;
   group.add(ribbons);
 
-  // Advected mist is the body of the vortex; mesh strands only catch highlights.
+  // Diffuse atmosphere supports the curved 3D ribbons without drawing a second swirl.
   const hazeGeometry = new PlaneGeometry(2.6, 4.16);
   geometries.push(hazeGeometry);
   const haze = new Mesh(
@@ -183,54 +235,15 @@ export function createEntryVortex(scene: Scene, compact: boolean): EntryVortex {
   `,
       /* glsl */ `
     ${FLOW}
-    uniform float uLayers;
     varying vec2 vUv;
-    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-    float noise(vec2 p){
-      vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
-      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
-    }
-    float mist(vec2 p){return noise(p)*0.57+noise(p*2.07+4.7)*0.28+noise(p*4.13-3.1)*0.15;}
+    ${MIST}
     void main(){
       vec2 p=(vUv-0.5)*2.0;
-      float radius=length(p);
-      if(radius>1.0)discard;
-      float inner=mix(0.30,0.87,uReveal);
-      vec3 colour=vec3(0.0);
-      for(int layer=0;layer<2;layer++){
-        if(float(layer)>=uLayers)break;
-        vec2 q=p*(1.0+float(layer)*0.055);
-        // The eye drifts within the funnel; the wind is never a rigid pinwheel.
-        q-=vec2(0.08+sin(uTime*0.83)*0.04,-0.03+cos(uTime*0.61)*0.03)*(1.0-uReveal);
-        float r=length(q),theta=atan(q.y,q.x);
-        for(int i=0;i<5;i++){
-          float arm=float(i);
-          float tip=inner+(sin(arm*3.7)*0.065)*(1.0-uReveal);
-          float u=clamp((r-tip)/(1.0-tip),0.0,1.0);
-          float offset=arm*1.2566+sin(arm*2.3)*0.38;
-          float bend=2.65+sin(arm*1.9)*0.35+sin(uTime*0.7+arm)*0.28;
-          float a=offset-uTime*0.64-(1.0-u)*mix(bend,0.85,uReveal);
-          a+=sin(u*9.0-uTime*1.8+arm*2.0)*0.055*(1.0-uReveal);
-          float d=atan(sin(theta-a),cos(theta-a));
-          float n=mist(vec2(u*9.0-uTime*1.1,d*5.0+arm*11.0+float(layer)*3.7));
-          d+=(n-0.5)*0.24;
-          // A sharp leading lip trails into a broad translucent veil.
-          float width=mix(0.045,0.48,pow(u,0.6))*(0.75+0.25*sin(arm*4.0));
-          float crosswind=d<0.0 ? d/width : d/(width*0.35);
-          float veil=exp(-crosswind*crosswind*1.6);
-          float lip=exp(-pow((d+0.018)/(0.014+u*0.012),2.0));
-          float fibres=pow(0.5+0.5*sin(d*135.0+n*12.0+u*14.0-uTime*3.4),9.0);
-          float taper=smoothstep(0.0,0.28,u)*(1.0-smoothstep(0.90,1.0,r));
-          float front=smoothstep(1.0-uGather-0.2,1.0-uGather,u);
-          float drift=mist(vec2(u*21.0-uTime*1.7,d*12.0+arm*5.0));
-          float density=(veil*(0.06+pow(n,1.5)*1.2+fibres*0.16)+lip*0.065)
-            *(0.4+drift*0.9)*taper*front;
-          vec3 moon=vec3(0.52,0.75,0.91),pearl=vec3(0.92,0.73,0.48);
-          vec3 tint=mix(moon,pearl,0.5+0.5*sin(arm*2.0+u));
-          colour+=tint*density*(0.78+0.22*sin(arm*2.7))*1.1/uLayers;
-        }
-      }
-      colour*=uPresence;
+      float r=length(p),theta=atan(p.y,p.x);
+      float inner=mix(0.30,0.86,uReveal);
+      float edge=smoothstep(inner,inner+0.15,r)*(1.0-smoothstep(0.80,1.0,r));
+      float n=mist(vec2(r*8.0-uTime*0.8,sin(theta)*2.0+cos(theta)*3.0));
+      vec3 colour=vec3(0.38,0.39,0.62)*edge*(0.008+n*0.016)*uPresence*(1.0-uReveal*0.6);
       gl_FragColor=vec4(colour,0.0);
       #include <colorspace_fragment>
       gl_FragColor.a=max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b));
@@ -274,7 +287,7 @@ export function createEntryVortex(scene: Scene, compact: boolean): EntryVortex {
     }
   `;
   const dust = new Points(
-    pointGeometry(compact ? 3500 : 7000, false),
+    pointGeometry(compact ? 2200 : 4500, false),
     material(
       /* glsl */ `
     ${FLOW}
@@ -328,7 +341,7 @@ export function createEntryVortex(scene: Scene, compact: boolean): EntryVortex {
   // Two approaching currents run through the bridge in 3D, then continue
   // around the same oval behind the stone instead of disappearing on contact.
   const incoming = new Points(
-    pointGeometry(compact ? 1000 : 2200, true),
+    pointGeometry(compact ? 700 : 1400, true),
     material(
       /* glsl */ `
     ${FLOW}
@@ -337,12 +350,12 @@ export function createEntryVortex(scene: Scene, compact: boolean): EntryVortex {
       float depart=0.12+aSeed.z*0.95+(aSeed.x>0.0 ? 0.12:0.0);
       float travel=(uJourney-depart)/(1.25+aSeed.w*0.22);
       vec3 p=feed(travel,aSeed.x,aSeed.y);
-      float scatter=0.025+0.5*pow(aSeed.w,5.0);
+      float scatter=(0.025+0.5*pow(aSeed.w,5.0))*mix(1.0,0.35,smoothstep(0.7,1.1,travel));
       p.xy+=vec2(sin(aSeed.z*243.0),cos(aSeed.z*177.0))*scatter;
       vec4 view=modelViewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*view;
-      float alive=step(0.0,travel)*(1.0-smoothstep(1.1,1.7,travel));
+      float alive=step(0.0,travel)*(1.0-smoothstep(1.55,2.1,travel));
       gl_PointSize=(1.0+pow(aSeed.w,4.0)*3.3)*uPixelRatio*clamp(10.0/max(0.25,-view.z),0.6,2.8);
-      vAlpha=(0.16+aSeed.w*0.46)*alive;vHeat=aSeed.w;
+      vAlpha=(0.09+aSeed.w*0.32)*alive;vHeat=aSeed.w;
     }
   `,
       pointFragment,
@@ -365,9 +378,10 @@ export function createEntryVortex(scene: Scene, compact: boolean): EntryVortex {
       vec3 p=feed(travel,side,lane*0.48);
       vec3 q=feed(travel+0.002,side,lane*0.48);
       vec4 view=modelViewMatrix*vec4(p,1.0),next=modelViewMatrix*vec4(q,1.0);
-      vec2 tangent=normalize(next.xy-view.xy+vec2(0.000001));
+      vec2 projected=next.xy/max(0.01,-next.z)-view.xy/max(0.01,-view.z);
+      vec2 tangent=normalize(projected+vec2(0.000001));
       float width=(lane<0.5 ? 0.65:0.11)*pow(max(0.01,sin(position.x*3.14159)),0.65);
-      view.xy+=vec2(-tangent.y,tangent.x)*position.y*width;
+      view.xy+=vec2(-tangent.y,tangent.x)*position.y*width*mix(1.0,0.05,smoothstep(0.65,1.05,travel))*smoothstep(0.0002,0.003,length(projected)*max(0.5,-view.z));
       gl_Position=projectionMatrix*view;
       vAcross=position.y;vTrail=position.x;vTravel=travel;vSide=side;
     }
@@ -376,7 +390,7 @@ export function createEntryVortex(scene: Scene, compact: boolean): EntryVortex {
     uniform float uJourney;
     varying float vAcross,vTrail,vTravel,vSide;
     void main(){
-      float alive=step(0.0,vTravel)*(1.0-smoothstep(1.25,1.8,vTravel));
+      float alive=step(0.0,vTravel)*(1.0-smoothstep(1.1,1.65,vTravel));
       float fibres=pow(0.5+0.5*sin(vAcross*38.0+sin(vTrail*15.0-uJourney*3.0)*2.0),8.0);
       float light=(exp(-vAcross*vAcross*3.0)*(0.18+fibres*0.16)+exp(-vAcross*vAcross*100.0)*0.15)
         *pow(sin(vTrail*3.14159),0.6)*alive;
@@ -397,13 +411,42 @@ export function createEntryVortex(scene: Scene, compact: boolean): EntryVortex {
   group.visible = false;
   return {
     group,
+    setThresholdDepth: (depth) => {
+      uniforms.uThreshold.value = depth;
+    },
+    setLightDepth: (depth) => {
+      lightDepth = depth;
+    },
+    beacons: () =>
+      currentLights.map(({ light, beacon }) => {
+        light.getWorldPosition(beacon.world);
+        return beacon;
+      }),
     set: (time, presence, reveal, journey) => {
       group.visible = presence > 0.001 || (journey > 0.05 && journey < 4.8);
       uniforms.uTime.value = time;
       uniforms.uJourney.value = journey;
       uniforms.uPresence.value = presence;
       uniforms.uReveal.value = reveal;
-      uniforms.uGather.value = Math.min(1, Math.max(0, time / 0.85));
+      uniforms.uGather.value = Math.min(1, Math.max(0, time / 1.0));
+      currentLights.forEach(({ arm, light, beacon }) => {
+        // Sample exactly the outer endpoint used by strand(1, arm, 0).
+        const angle =
+          (arm === 0 ? -0.41 : 3.55) -
+          time * 0.64 +
+          (Math.sin(8 - time * 1.2 + arm * 2) * 0.09 +
+            Math.sin(18 - time * 2.2 + arm * 4) * 0.025) *
+            (1 - reveal);
+        light.position.set(
+          Math.cos(angle) * 0.98 * 1.3,
+          Math.sin(angle) * 0.98 * 1.3 * 1.6,
+          lightDepth,
+        );
+        const packet = 0.5 + 0.5 * Math.sin(0.86 * 8 + time * 2 + arm * 1.9);
+        const level = presence * (0.35 + packet * 0.65);
+        light.intensity = level * 7.5;
+        beacon.intensity = level * 2.2;
+      });
       materials.forEach((m) => {
         m.uniformsNeedUpdate = true;
       });

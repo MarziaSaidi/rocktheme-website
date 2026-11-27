@@ -577,7 +577,7 @@ export function createWorkLogos(
               entryRight,
               (0.5 - middle) * 2 * halfHeight * placedWith.aspect * entryStack,
             )
-            .addScaledVector(entryUp, (SETTLE_AT.wide - 0.1) * 2 * halfHeight * entryStack);
+            .addScaledVector(entryUp, (SETTLE_AT.wide - 0.21) * 2 * halfHeight * entryStack);
         }
         // The reflection's top stays at the waterline, and shows once the logo has cleared it.
         logo.reflection.position.y = -logo.root.position.y / logo.height;
