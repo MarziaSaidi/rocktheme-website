@@ -77,7 +77,7 @@ export const WORK_PLANE_DISTANCE = 22;
  * sit under it. A phone settles it high, under the index, so its demo has
  * room beneath it before the water. (WorkIndex.module.css, --mark-middle.)
  */
-const SETTLE_AT = { wide: 0.45, narrow: 0.28 } as const;
+const SETTLE_AT = { wide: 0.39, narrow: 0.28, compact: 0.2 } as const;
 /** Rising and sinking, in seconds; the next rises once the last is mostly down. */
 const RISE_SECONDS = 4.2;
 const SINK_SECONDS = 1.8;
@@ -403,7 +403,9 @@ export function createWorkLogos(
     // Aimed where the hero camera really looks: it is tilted, not level.
     probe.lookAt(target);
     probe.updateMatrixWorld();
-    const settleAt = narrow ? SETTLE_AT.narrow : SETTLE_AT.wide;
+    // Match the short-phone composition in WorkIndex.module.css.
+    const compact = window.matchMedia("(max-width: 47.99rem) and (max-height: 40rem)").matches;
+    const settleAt = narrow ? (compact ? SETTLE_AT.compact : SETTLE_AT.narrow) : SETTLE_AT.wide;
     const across = narrow ? 0 : 2 * (gutter + share / 2) - 1;
     const ray = new Vector3(across, 1 - 2 * settleAt, 0.5).unproject(probe).sub(eye).normalize();
     const along = WORK_PLANE_DISTANCE / Math.max(1e-3, ray.dot(forward));

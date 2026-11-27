@@ -20,11 +20,11 @@
 
 /*
  * The logo's place: the scene raises it out of the lake until its middle sits
- * at 45% of the height, its left edge on column three; on a phone at 28%,
+ * at 39% of the height, its left edge on column three; on a phone at 28%,
  * centred (workLogos.ts, SETTLE_AT). It spans its share of the width.
  */
 .stage {
-  --mark-middle: 45svh;
+  --mark-middle: 39svh;
 }
 
 /* Each logo's share and shape are set on the elements that sit by it (WorkIndex.tsx). */
@@ -123,13 +123,13 @@
 /* Under the logo, on its left edge. */
 .words {
   position: absolute;
-  top: calc(var(--mark-middle) + var(--mark-height, 4rem) / 2 + clamp(1.5rem, 3.6svh, 2.5rem));
+  top: calc(var(--mark-middle) + var(--mark-height, 4rem) / 2 + 1.5rem);
   left: calc(var(--frame-margin) + 2 * var(--frame-pitch));
-  width: max(calc(100vw * var(--mark-share, 0.3)), 22rem);
+  width: calc(4.5 * var(--frame-pitch) - 2rem);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: clamp(1.25rem, 2.8svh, 1.75rem);
+  gap: 1rem;
   text-wrap: balance;
   pointer-events: auto;
 }
@@ -143,6 +143,17 @@
   position: absolute;
   bottom: calc(26svh - 0.75rem - 1px + 20px);
   left: calc(var(--frame-margin) + 7 * var(--frame-pitch));
+}
+
+/* Phone recordings share the browser preview's centre rather than its left edge. */
+@media (min-width: 64rem) {
+  .detail > figure[data-device="phone"] {
+    left: calc(
+      var(--frame-margin) + 7 * var(--frame-pitch) +
+        min(calc(5 * var(--frame-pitch) - var(--frame-gap)), 64svh) / 2
+    );
+    transform: translateX(-50%);
+  }
 }
 
 :global(html[data-scene-fallback]) .detail > figure {
@@ -160,8 +171,8 @@
 .detail[data-settled] .words > * {
   opacity: 1;
   transform: none;
-  transition-duration: 1.1s;
-  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-duration: 0.45s;
+  transition-timing-function: var(--ease-interface);
 }
 
 .detail[data-settled] .words > :nth-child(2) {
@@ -200,27 +211,59 @@
   pointer-events: none;
 }
 
-/* What the work was: the frame's mono capitals. */
+/* Metadata stays quieter than the project and its working preview. */
 /* What the project is, in one line, between the role and the way in. */
 .summary {
   max-width: 32ch;
-  margin: calc(-1 * clamp(0.5rem, 1.4svh, 0.875rem)) 0 0;
+  margin: 0;
   color: var(--color-text-secondary);
   font-family: var(--font-body);
   font-size: 0.9375rem;
-  line-height: 1.45;
+  line-height: 1.5;
   text-wrap: pretty;
 }
 
 .role {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-frame);
-  font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--color-text-secondary);
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  min-height: 2.75rem;
+  margin-block-start: 0.5rem;
+  padding: 0 0.25rem;
+  border-bottom: 1px solid rgb(238 234 244 / 0.28);
   color: var(--color-text-primary);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-decoration: none;
+  transition:
+    border-color 0.18s var(--ease-interface),
+    color 0.18s var(--ease-interface);
+}
+
+.cta:hover {
+  border-color: var(--color-text-primary);
+}
+
+.cta:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.ctaArrow {
+  width: 0.5rem;
+  height: 0.5rem;
 }
 
 /* -------------------------------------------------------------- the foot */
@@ -289,8 +332,9 @@
 
 .links {
   left: calc(var(--frame-margin) + 7 * var(--frame-pitch));
-  display: grid;
-  gap: 0.46875rem;
+  display: flex;
+  align-items: baseline;
+  gap: 1.5rem;
 }
 
 /* An address reads as one in lowercase; untracked, it clears the sound button at 1024px. */
@@ -406,6 +450,7 @@
   .cta {
     order: 3;
     margin-block-start: auto;
+    flex-shrink: 0;
     pointer-events: auto;
   }
 
@@ -417,9 +462,9 @@
     transition-delay: 0.3s;
   }
 
-  /* LinkedIn, GitHub and the email stacked in column eight, clear of the sound button. */
+  /* Keep profiles and email on the same footer line, clear of the sound button. */
   .links {
-    bottom: calc(var(--frame-bottom) + 1.40625rem);
+    left: calc(var(--frame-margin) + 2 * var(--frame-pitch));
   }
 
   .email {
@@ -441,6 +486,10 @@
 
   .detail {
     padding-block-end: calc(var(--frame-bottom) + 1.75rem);
+  }
+
+  .cta {
+    width: 100%;
   }
 
   .role {
@@ -469,9 +518,37 @@
   }
 }
 
+/* Short phones need the project above the fold, including its way into the study. */
+@media (max-width: 47.99rem) and (max-height: 40rem) {
+  .stage {
+    --mark-middle: 20svh;
+  }
+
+  .detail {
+    gap: 0.75rem;
+  }
+
+  .summary {
+    font-size: 0.8125rem;
+  }
+}
+
+@media (min-width: 64rem) and (max-height: 40rem) {
+  .list {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    gap: 0.5rem 1.5rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .words > * {
+  .words > *,
+  .cta {
     transition: none;
+  }
+
+  .detail > figure[data-shown="fade"] {
+    animation: none;
   }
 }
 
@@ -485,8 +562,7 @@
 @media (min-width: 64rem) {
   :global(body:has([data-site-entry][data-portal-active]:not([data-revealing]))) .words {
     top: calc(
-      (1 - var(--entry-stack, 0)) *
-        (var(--mark-middle) + var(--mark-height, 4rem) / 2 + clamp(1.5rem, 3.6svh, 2.5rem)) +
+      (1 - var(--entry-stack, 0)) * (var(--mark-middle) + var(--mark-height, 4rem) / 2 + 1.5rem) +
         var(--entry-stack, 0) * 23svh
     );
     left: calc(
@@ -494,8 +570,8 @@
         var(--entry-stack, 0) * 28vw
     );
     width: calc(
-      (1 - var(--entry-stack, 0)) * max(calc(100vw * var(--mark-share, 0.3)), 22rem) +
-        var(--entry-stack, 0) * 44vw
+      (1 - var(--entry-stack, 0)) * calc(4.5 * var(--frame-pitch) - 2rem) + var(--entry-stack, 0) *
+        44vw
     );
   }
   :global(body:has([data-site-entry][data-portal-active]:not([data-revealing]))) .cta {
@@ -512,7 +588,7 @@
       (1 - var(--entry-stack, 0)) * (26svh - 0.75rem - 1px + 20px) + var(--entry-stack, 0) * 18svh
     );
     width: calc(
-      (1 - var(--entry-stack, 0)) * min(calc(4 * var(--frame-pitch) - var(--frame-gap)), 56svh) +
+      (1 - var(--entry-stack, 0)) * min(calc(5 * var(--frame-pitch) - var(--frame-gap)), 64svh) +
         var(--entry-stack, 0) * 44vw
     );
   }
