@@ -42,7 +42,7 @@ const BROWSER_RADIUS = 10;
  * The work, running beside its logo on the Work page: the recording that
  * opens its case study, framed as the device it was made for (a browser
  * recording carries its own browser bar, so it needs no chrome of ours).
- * Silent, looping, without controls; a hairline beneath it keeps time.
+ * Silent, looping, without controls.
  *
  * Once `settled` (its logo has risen), it gathers out of shining dust and
  * starts from its first frame; when it leaves, it breaks back into dust
@@ -55,7 +55,6 @@ export function WorkDemo({ demo, settled }: Readonly<{ demo: WorkDemoMedia; sett
   const figureRef = useRef<HTMLElement>(null);
   const screenRef = useRef<HTMLSpanElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const headRef = useRef<HTMLSpanElement>(null);
 
   const { width, height, crop, corner } = demo;
   const shownWidth = width - crop.left - crop.right;
@@ -135,20 +134,6 @@ export function WorkDemo({ demo, settled }: Readonly<{ demo: WorkDemoMedia; sett
     };
   }, [dust, live]);
 
-  // The playhead, written straight to the DOM: nothing re-renders as it runs.
-  useEffect(() => {
-    const video = videoRef.current;
-    const head = headRef.current;
-    if (!live || !video || !head) return;
-    let frame = 0;
-    const tick = () => {
-      if (video.duration) head.style.transform = `scaleX(${video.currentTime / video.duration})`;
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [live]);
-
   const screen = {
     aspectRatio: `${shownWidth} / ${shownHeight}`,
     "--media-width": `${(width / shownWidth) * 100}%`,
@@ -177,11 +162,6 @@ export function WorkDemo({ demo, settled }: Readonly<{ demo: WorkDemoMedia; sett
           <img className={styles.media} src={demo.poster} alt={demo.title} />
         )}
       </span>
-      {live ? (
-        <span className={styles.time} aria-hidden="true">
-          <span ref={headRef} className={styles.head} />
-        </span>
-      ) : null}
     </figure>
   );
 }
