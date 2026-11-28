@@ -20,6 +20,14 @@ const BANNER_FILMS: Record<string, string> = {
   kairo: "Kairo: a visitor’s words become a demo, then a plain-language refinement updates it",
 };
 
+/** One short line under each logo on the Work index; case studies keep the full description. */
+const INDEX_SUMMARIES: Record<string, string> = {
+  "quill-and-pigeon": "A spreadsheet contact import that catches mistakes.",
+  survue: "A bike app that warns cyclists of cars behind.",
+  forma: "A studio app for booking classes with credits.",
+  kairo: "A product demo that adapts to each visitor.",
+};
+
 /** Homepage previews are selected here; case-study media stays in the project records. */
 function demoOf(project: Project): IndexDemo | null {
   const film = BANNER_FILMS[project.slug];
@@ -56,7 +64,7 @@ export default function Home() {
     year: String(project.year),
     role: project.role.join(" + "),
     category: project.category,
-    summary: project.shortDescription,
+    summary: INDEX_SUMMARIES[project.slug] ?? project.shortDescription,
     href: getProjectRoute(project),
     wordmark: WORDMARKS[project.slug] ?? null,
     demo: demoOf(project),
