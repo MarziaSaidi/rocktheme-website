@@ -14,22 +14,22 @@ export const WORDMARKS: Readonly<Record<string, Wordmark>> = {
   kairo: {
     src: "/images/projects/kairo/logo.png",
     aspect: 1280 / 504,
-    share: { wide: 0.22, narrow: 0.58 },
+    share: { wide: 0.135, narrow: 0.34 },
   },
   forma: {
     src: "/images/projects/forma/logo.png",
     aspect: 900 / 185,
-    share: { wide: 0.26, narrow: 0.62 },
+    share: { wide: 0.16, narrow: 0.36 },
   },
   "quill-and-pigeon": {
     src: "/images/projects/quill-and-pigeon/logo.png",
     aspect: 1600 / 180,
-    share: { wide: 0.3, narrow: 0.8 },
+    share: { wide: 0.18, narrow: 0.46 },
   },
   survue: {
     src: "/images/projects/survue/logo.png",
     aspect: 720 / 185,
-    share: { wide: 0.26, narrow: 0.56 },
+    share: { wide: 0.16, narrow: 0.32 },
   },
 };
 
