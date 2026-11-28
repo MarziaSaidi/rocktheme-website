@@ -519,11 +519,13 @@
   }
 
 
+  /* Short and centred: a place marker, not a second divider under the way in. */
   .pills {
-    right: var(--frame-margin);
+    left: 50%;
+    translate: -50% 0;
     bottom: var(--frame-bottom);
     gap: 4px;
-    width: auto;
+    width: 8rem;
   }
 
   .pill {
