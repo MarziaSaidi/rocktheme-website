@@ -1,0 +1,33 @@
+[class*="SiteEntry-module"][class*="__choices"]::before {
+  content: ""; position: absolute; inset: auto 0 0; z-index: -1; height: calc(100% + 22vh);
+  background: linear-gradient(to top, rgb(10 8 16 / 0.92) 0%, rgb(10 8 16 / 0.72) 50%, transparent 100%);
+  pointer-events: none;
+}
+[class*="SiteEntry-module"][class*="__choices"] { gap: 0.75rem !important; }
+[class*="SiteEntry-module"][class*="__withSound"],
+[class*="SiteEntry-module"][class*="__withoutSound"] { display: none !important; }
+/* one setting: sound on or off, in the frame's mono voice */
+.proto-sound {
+  pointer-events: auto; display: flex; align-items: center; gap: 0.25rem; margin: 0;
+  font-family: var(--font-mono); font-size: var(--text-frame); font-weight: 700;
+  letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-dim);
+}
+.proto-sound span { margin-inline-end: 0.75rem; }
+.proto-sound button {
+  min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.5rem; border: 0; background: none;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--color-text-dim); cursor: pointer;
+}
+.proto-sound button[aria-pressed="true"] {
+  color: var(--color-text-primary);
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.45em;
+}
+/* one action: the Work index's "View case study" */
+.proto-cta {
+  pointer-events: auto; display: inline-flex; align-items: center; justify-content: space-between; gap: 2rem;
+  width: 15rem; min-height: 2.75rem; padding: 0 0.25rem;
+  border: 0; border-bottom: 1px solid rgb(238 234 244 / 0.28); background: none;
+  color: var(--color-text-primary); font-family: var(--font-body); font-size: 0.875rem; line-height: 1.5; cursor: pointer;
+}
+.proto-cta:hover { border-color: var(--color-text-primary); }
+.proto-cta svg { width: 0.5rem; height: 0.5rem; }
+@media (max-width: 47.99rem) { .proto-cta { width: 100%; } }

@@ -885,3 +885,9 @@ Verified at 1440×900 and 390×844: each film loads after the dust arrival, play
 - Header pass (approved after boards): the shown project in the index gets the side nav's three dots (`.itemDots`, same size and margin as `.navDots`). The availability label now reads "Open to roles · 2026" and is dimmed to INDEX's colour.
   - Pitfall: `.wordmark, .role, .label, .availability` share one rule. Colour belongs on the `.availability`-only rule, or the role dims too.
   - The longer label collided with a case study's "To index" at 1152px. It now hides there below 87.5rem (1400px), where about 30px stays clear.
+
+### 2026-11-27 — Intro: one way in
+- Feedback: the intro buttons "are not user friendly". The dashed button and the grey "Enter without sound" caps sat on the brightest, busiest part of the scene, the stone path. Two equal-looking options ("why duplicate style?") also made people choose before they could enter.
+- Now there is one setting and one action. "SOUND On / Off" is in the frame's mono voice, with the chosen option white and underlined; it starts On, and On is disabled where the browser has no sound. "Enter" is styled as the Work index's "View case study" (Frama, hairline underline, dot arrow), full width on phones. A bottom gradient darkens the path under them.
+- Its accessible name is "Enter with sound" or "Enter without sound", following the switch. The switch is a `role=group` of `aria-pressed` buttons.
+- Rejected on the way: (v1) keeping both buttons with a fill and an underline, and (v2) both as matching CTAs. Boards are in design/intro-buttons-2026-11-27.

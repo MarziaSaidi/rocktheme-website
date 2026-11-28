@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { FrameButton } from "@/components/primitives/FrameButton";
+import { DotArrow } from "@/components/primitives/DotArrow";
 import { siteContent } from "@/content/site/siteContent";
 
 import {
@@ -93,12 +93,15 @@ function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
   const [forcedEntered, setForcedEntered] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [skippable, setSkippable] = useState(false);
+  // One setting before the one way in: sound starts on, where the browser has it.
+  const [soundChoice, setSoundChoice] = useState(true);
   const gate = useRef<HTMLElement>(null);
   const doorway = useRef<IntroDoorwayHandle>(null);
   const revealTimer = useRef<number | null>(null);
   const sound = useSyncExternalStore(subscribeSoundState, getSoundState, getServerSoundState);
   const storedEntry = useSyncExternalStore(subscribeEntry, hasEntered, () => false);
   const entered = storedEntry || forcedEntered;
+  const withSound = soundChoice && !sound.unsupported;
 
   useEffect(() => {
     if (!entered) setEntryProgress(0);
@@ -179,8 +182,8 @@ function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
     return () => window.removeEventListener("keydown", onKey);
   }, [skippable, reveal]);
 
-  /* Both choices are the same entrance; only the sound differs. */
-  const enter = (withSound: boolean) => {
+  /* One entrance; the sound setting decides whether it is heard. */
+  const enter = (audible: boolean) => {
     if (leaving) {
       return;
     }
@@ -189,8 +192,8 @@ function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
 
     // This update reaches SoundProvider synchronously, while the click still
     // counts as a user gesture for Web Audio and media playback.
-    setSoundState({ enabled: withSound, ready: false });
-    writeStoredPreference(withSound);
+    setSoundState({ enabled: audible, ready: false });
+    writeStoredPreference(audible);
     window.dispatchEvent(new Event("marzia-saidi:sound-entry"));
     setLeaving(true);
     // Entering before the doorway loaded: the landscape must not keep waiting.
@@ -221,21 +224,41 @@ function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
           </p>
           <IntroDoorway ref={doorway} surface={gate} onCrossed={reveal} />
           <div className={styles.choices}>
-            <FrameButton
-              className={styles.withSound}
-              label="Enter with sound"
-              fill
-              onClick={() => enter(true)}
-              disabled={leaving || sound.unsupported}
-              aria-describedby={sound.unsupported ? "entry-sound-note" : undefined}
-            />
+            <div className={styles.sound} role="group" aria-label="Sound">
+              <span className={styles.soundLabel} aria-hidden="true">
+                Sound
+              </span>
+              <button
+                className={styles.soundOption}
+                type="button"
+                aria-pressed={withSound}
+                onClick={() => setSoundChoice(true)}
+                disabled={leaving || sound.unsupported}
+                aria-describedby={sound.unsupported ? "entry-sound-note" : undefined}
+              >
+                On
+              </button>
+              <button
+                className={styles.soundOption}
+                type="button"
+                aria-pressed={!withSound}
+                onClick={() => setSoundChoice(false)}
+                disabled={leaving}
+              >
+                Off
+              </button>
+            </div>
             <button
-              className={styles.withoutSound}
+              className={styles.enter}
               type="button"
-              onClick={() => enter(false)}
+              onClick={() => enter(withSound)}
               disabled={leaving}
             >
-              Enter without sound
+              Enter
+              <span className={styles.visuallyHidden}>
+                {withSound ? " with sound" : " without sound"}
+              </span>
+              <DotArrow className={styles.enterArrow} />
             </button>
             {sound.unsupported && (
               <span id="entry-sound-note" className={styles.visuallyHidden}>
