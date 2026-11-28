@@ -266,6 +266,7 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
                   aria-current={index === current ? "true" : undefined}
                   onClick={() => go(index)}
                 >
+                  <DotArrow className={styles.itemDots} />
                   {item.title}
                 </button>
               </li>
@@ -299,11 +300,13 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
           style={project.wordmark ? markStyle(project.wordmark) : undefined}
         >
           <div className={styles.words}>
-            <p className={styles.role} aria-live="polite">
+            <p className={styles.summary} aria-live="polite">
               <span className={styles.hidden}>{project.title}: </span>
+              {project.summary}
+            </p>
+            <p className={styles.role}>
               {project.role} <span aria-hidden="true">·</span> {project.category}
             </p>
-            <p className={styles.summary}>{project.summary}</p>
             <Link
               ref={ctaRef}
               className={styles.cta}

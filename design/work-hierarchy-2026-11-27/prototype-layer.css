@@ -1,0 +1,30 @@
+/* 1 · what it is: the one sentence to read, right under the logo */
+[class*="__words"] > [class*="__summary"] {
+  order: 0 !important;
+  color: var(--color-text-primary) !important;
+  line-height: 1.4 !important;
+}
+/* 2 · role and kind of work: a frame label, clearly metadata */
+[class*="__words"] > [class*="__role"] {
+  order: 1 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 0.65625rem !important;
+  font-weight: 700 !important;
+  line-height: 1.6 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase;
+  color: var(--color-text-dim) !important;
+}
+@media (min-width: 64rem) {
+  [class*="WorkIndex-module"][class*="__words"] { gap: 0 !important; }
+  [class*="__words"] > [class*="__summary"] { font-size: 1.125rem !important; max-width: 26ch !important; }
+  [class*="__words"] > [class*="__role"] { margin-top: 0.875rem !important; }
+  [class*="__words"] > [class*="__cta"] { order: 3; margin-top: 1.5rem !important; }
+  /* the demo stands on the waterline again (the playhead allowance is gone) */
+  [class*="WorkIndex-module"][class*="__detail"] > figure { bottom: calc(26svh + 20px) !important; }
+}
+@media (max-width: 63.99rem) {
+  [class*="__words"] > [class*="__summary"] { font-size: 1rem !important; }
+  /* tucked under the sentence rather than its own step */
+  [class*="__words"] > [class*="__role"] { margin-top: calc(-1 * clamp(1rem, 2.6svh, 1.5rem) + 0.5rem) !important; }
+}
