@@ -155,8 +155,15 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
   );
 
   /** One project on, or back, round the loop. */
+  const listRef = useRef<HTMLOListElement>(null);
   const step = useCallback(
-    (direction: number) => go((currentRef.current + direction + count) % count),
+    (direction: number) => {
+      const next = (currentRef.current + direction + count) % count;
+      go(next);
+      // Focus follows the selection when it is on the index, so no ring stays behind on the last project.
+      const list = listRef.current;
+      if (list?.contains(document.activeElement)) list.querySelectorAll("button")[next]?.focus();
+    },
     [go, count],
   );
 
@@ -250,7 +257,7 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
 
         {/* Its label, "Index", is the frame's (HeaderPlace). */}
         <div className={styles.index} data-entry-secondary="">
-          <ol className={styles.list} aria-label={siteContent.work.galleryLabel}>
+          <ol ref={listRef} className={styles.list} aria-label={siteContent.work.galleryLabel}>
             {projects.map((item, index) => (
               <li key={item.slug}>
                 <button
