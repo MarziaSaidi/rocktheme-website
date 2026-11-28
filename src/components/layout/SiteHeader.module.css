@@ -104,9 +104,11 @@
   inset-inline-start: calc(var(--frame-margin) + 7 * var(--frame-pitch));
 }
 
+/* Dim like the frame's labels, so the index stays the brightest thing beside it. */
 .availability {
   inset-block-start: var(--frame-top);
   inset-inline-start: calc(var(--frame-margin) + 9 * var(--frame-pitch));
+  color: var(--color-text-dim);
 }
 
 /* A case study's way back, at the top right. */
@@ -184,8 +186,8 @@
   opacity: 1;
 }
 
-/* A case study's "To index" takes the top right; below a wide laptop, it needs the room. */
-@media (max-width: 71.99rem) {
+/* A case study's "To index" takes the top right; below a wide desktop, it needs the room. */
+@media (max-width: 87.49rem) {
   :global(body:has([data-case-reel])) .availability {
     display: none;
   }

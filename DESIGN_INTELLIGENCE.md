@@ -873,3 +873,15 @@ Verified at 1440×900 and 390×844: each film loads after the dust arrival, play
 - The road is laid out in the app's screen coordinates (×1.6), so the pull-back lands exactly on `detection-level-two.png`. That gives a match cut instead of a messy crossfade. Start the crossfade only after the camera has settled, or you get double vision.
 - The chevron's two arms swing upright into the lanes, which replaces the scaled-up chevron "blob". Hold the red until the swing is nearly done: an RGB blend from red to green passes through a muddy salmon.
 - Rule: when a film shows a product's own icons or screens, trace them from the product's assets. Never draw them from memory.
+
+### 2026-11-27 — Work index text hierarchy
+- Ask: "make it easy to scan." The role line and the summary were the same grey at nearly the same size, and the role came first, so neither read as the point.
+- Order is now logo → summary → role label → "View case study".
+  - The summary is the one bright sentence: text-primary, 18px desktop / 16px stacked.
+  - The role and category are a frame label: JetBrains Mono 700, 10.5px, uppercase, dim. It is the same voice as INDEX / AVAILABLE, so it reads as metadata.
+- The summary carries the `aria-live` announcement now (with the hidden project title), since it is first in the DOM.
+- Removing the playhead had left its 0.75rem + 1px allowance in the demo's `bottom` (and in the entry-stack calc). Both are gone, so the screen meets the same line as before.
+- Boards are in design/work-hierarchy-2026-11-27. It was prototyped as an injected CSS layer first and approved before code.
+- Header pass (approved after boards): the shown project in the index gets the side nav's three dots (`.itemDots`, same size and margin as `.navDots`). The availability label now reads "Open to roles · 2026" and is dimmed to INDEX's colour.
+  - Pitfall: `.wordmark, .role, .label, .availability` share one rule. Colour belongs on the `.availability`-only rule, or the role dims too.
+  - The longer label collided with a case study's "To index" at 1152px. It now hides there below 87.5rem (1400px), where about 30px stays clear.
