@@ -772,3 +772,104 @@ Evidence: [Quill desktop and keyboard focus](verification/unslop-2026-11-27/quil
 ### 2026-11-27 — Align footer profile links
 
 User requested LinkedIn and GitHub on one line with the other footer items. Changed the profile list to a horizontal flex row with a 24px gap. On tablets, moved that row to column three and retained email in column eight so both share the footer baseline without colliding with the sound control. Phone navigation remains in its existing menu. Formatting and whitespace checks passed.
+
+## 2026-11-27 — Anna Deemol project-banner reference
+
+User supplied https://www.annadeemol.com/ and asked to inspect its interactive project banners. Inspected the actual homepage in Chrome, scrolled from Koddi Katalyst into Piggy, observed playback, and read rendered DOM/CSS. This is reference research only; no new interface change is authorized or implemented in this entry.
+
+Verified observations (high confidence): project metadata sits in a narrow left column beside large, project-specific visual banners; the Koddi and Piggy banners are autoplaying, looping video elements without interactive playback controls. Videos outside the visible area were paused in the inspected state. The site's own style.css reveals thumbnail descriptions on gallery-row hover. Koddi's reel shows design-system palettes and product screens; Piggy's reel combines expense/event content with colorful imagery. This creates a distinct visual story for each project while the surrounding navigation and typography remain restrained. The source footer says ©2024; publication/launch dates of the specific work were not verified. No mobile behavior or underlying playback-controller implementation was verified.
+
+Mapping to this portfolio: keep the lake and wordmarks, but compose each preview as a short, legible project story. Quill can demonstrate import → errors → corrected contacts; Survue can show clear road → approaching car → alert; Forma can show class discovery → booking → reservation; Kairo can show a visitor request → changed workflow. These are adaptations of existing project content, not new feature claims. Optional actual pointer/tap interactions would be a separate implementation choice, since the inspected reference banners' dominant motion comes from video reels. Preserve keyboard access, touch affordances and static reduced-motion posters when implementing any future version.
+
+## 2026-11-27 — Correction: autoplaying project films, original layout
+
+User rejected the added interactive cards and clarified that Anna's banners behave like movies: they play themselves. Restored WorkDemo.tsx, WorkDemo.module.css, WorkIndex.tsx and WorkIndex.module.css exactly to the approved shipped commit. No new headings, colored UI panels, step controls, hover-to-select behavior or changed layout remain. The aligned footer stays intact.
+
+Reference: https://www.annadeemol.com/, inspected again in the browser on 2026-11-27. Koddi's banner occupies 916.5×516.4px at a 1278px viewport, with narrow metadata alongside it. Its video plays without controls and moves from palette imagery into product compositions. Piggy similarly uses an authored video. The relevant principle is continuous edited motion within the footage, with a quiet outer page. Publication and launch dates are unknown.
+
+### Work index: five weaknesses and fixes for this correction
+
+1. The rejected attempt required viewers to operate slides. Removed that code completely; the existing muted, looping WorkDemo player remains in use.
+2. Extra headlines and colored interface panels competed with the portfolio. Restored the approved layout and all shared styles byte-for-byte; visual changes now live only in media files.
+3. Unedited walkthroughs contain long pauses. Made approximately 11–12 second silent cuts from the actual Quill, Forma and Kairo footage. Quill's last shot uses the real import-result screen.
+4. A lone portrait recording does not fill a landscape film banner. Composed three simultaneous moments of Survue's actual prototype into one landscape movie, retaining the recorded device shapes. It plays as one MP4, with no page controls.
+5. Replacing study footage would remove useful detail. Kept every original recording and case-study source unchanged; only homepage media selection points to separate banner-film.mp4 files with matching posters. Reduced-motion visitors keep the existing static-poster behavior.
+
+Direction: retain the portfolio's current atmosphere and framing; edit the work as short silent films. Scope: homepage media mapping, four films and posters, a reproducible FFmpeg preparation script. No additional frontend dependency. The failed interactive-story experiment was discarded and was never shipped.
+
+Verification for the film correction: production build (including TypeScript), changed-source ESLint, formatting and whitespace checks passed. FFprobe confirms four valid 1280×720 H.264 films, no audio streams, durations 11.0 / 12.0 / 11.92 / 11.96 seconds, approximately 2.32 MiB combined. Matching poster files exist. Git diff confirms the four original WorkIndex/WorkDemo source and CSS files exactly match HEAD; only homepage media selection changes. The player retains muted, loop, playsInline and its existing automatic play-on-arrival behavior, with no controls.
+
+The browser loaded the restored project page with its original navigation and no slide controls. Subsequent playback-time/screenshot checks stalled; native computer fallback reported unavailable permissions. Therefore automatic playback of the new clips was not verified end-to-end in this pass. No publication or commit was performed. Standalone films can be inspected directly in public/media/projects/*/banner-film.mp4. The earlier interactive-story screenshots document a discarded attempt and do not represent the final correction.
+
+## 2026-11-27 — Koddi Katalyst: precise motion reference, no site changes
+
+User again clarified that the prior result misses Koddi specifically. Inspected the public source film directly after the browser connection timed out: https://www.annadeemol.com/Images/katalyst/koddi_katalyst_launch.mp4. FFprobe reports 1920×1080 and 39.23 seconds. Examined sampled frames spanning the entire sequence; source and temporary analysis frames remain in /private/tmp only. No proprietary reference assets were added to the project.
+
+This is an authored motion-design showcase. Approximately 0–5s: oversized outlined typography with vector editing handles leads into brand-color and logo treatment. 5–10s: the blue palette expands, then pill geometry appears with construction guides. 10–15s: status-pill treatment leads into an enlarged chart and product card. 15–22s: cards compose into a row, colored flow bands become a complete Sankey chart. 22–26s: detailed UI components fill the canvas in an angled moving composition. 26–30s: an oversized prompt and icon cards isolate product details. 30–35s: complete interface screens appear in perspective and a login composition resolves to the logo. 35–39s: brand end card and closing copy. Times are approximate because the sequence was sampled at two-second intervals; continuous easing was not measured.
+
+Correction to the previous approach: autoplay is only the delivery mechanism. The important treatment is authored choreography of individual vector/type/UI components, macro-to-product scale changes, construction/reveal transitions, and varied scene composition. Shortening screen recordings does not produce that result. The newly generated homepage film cuts remain local and unapproved; do not describe them as matching this reference. A future implementation should first build one original project-specific motion study from real assets, then receive visual direction before rolling out to all projects. Current turn changes only these research notes.
+
+## 2026-11-27 — Quill authored motion study (isolated review)
+
+User authorized the corrected Koddi interpretation. Created an isolated Remotion 4.0.547 project at design/quill-motion-study; the portfolio source and root dependency manifest are unchanged. Restored the homepage to its shipped media selection and removed the rejected recording-cut experiment. The study has not been exported for production or installed as a homepage banner.
+
+Direction: the existing Quill wordmark, plum/paper/olive palette and real contact-import concepts. A 22-second, 1920×1080, 30 fps authored timeline: wordmark → rearranging cells → validating a date → field-to-interface assembly → real import result → wordmark. This is original choreography informed by the macro-to-component-to-product principle in the Koddi reference, not a copy of its scenes or branding.
+
+### Motion-study weaknesses and fixes
+
+1. Prior cuts only accelerated footage. This study has no screen-recording footage; cells, field content, messages, buttons and interface assembly animate separately from deterministic frame values.
+2. Earlier interactive cards required operating steps. This is a continuous timeline with no input-driven story branches. Studio controls are authoring tools, not planned website controls.
+3. An initial screenshot pullback reintroduced the original invalid field after the correction. Replaced that shot with a source-controlled review-table reconstruction: the corrected field moves into its exact row and the interface appears around it.
+4. A large floating field initially landed 32px off its target. Corrected the target x-coordinate to 930 composition pixels; checked its final position and an in-flight frame in Studio.
+5. Default preview playback did not advance when started without a browser gesture. Started through Studio's native Play control and confirmed independent frame advancement (5 → 212) with looping enabled and no error overlay. No production autoplay claim is made from this Studio check.
+
+Main shots and message layers are editable in Studio. Repeated cells and the reconstructed review table are controlled as authored film fixtures, not separate editable timeline items; this is documented in the study README. The date correction uses the real helper's valid-format example. Result counts (5 added, 1 merged, 3 warnings) and the result screenshot come from existing project content.
+
+Verification: isolated ESLint/TypeScript and portfolio TypeScript passed; preview error getter returned null. Visually checked wordmark, contact rows, corrected date, interface assembly and result scene at keyframes. Live preview runs at http://localhost:3001/QuillMotion and is retained for review. This is a direction study, not a claim of final motion fidelity or an approval to roll out to the remaining projects.
+
+## 2026-11-27 — Install the Quill motion in the Work-index banner
+
+User explicitly identified the small preview before entering a case study and required existing case-study content to remain unchanged. They then requested colors matching the main Work-page theme. Scope is Quill's homepage preview only; other projects and all case-study interiors retain their existing media.
+
+### Integration: five weaknesses and fixes
+
+1. Shared case-study-derived media selection risked replacing the study itself. Added a Quill-only override in src/app/(world)/page.tsx; the registry and /work/[slug] remain untouched. A registry read confirms the study still opens with /media/projects/quill-and-pigeon/import-review.mp4.
+2. The authoring preview cannot be embedded as the banner. Exported the approved complete 22-second composition as a static H.264 MP4, 1280×720, without audio; no Remotion runtime was added to the website.
+3. An authoring canvas needs correct preview geometry. Supplied the exact 1280×720 dimensions and zero crop to the existing WorkDemo component, retaining its frame, placement, transitions, playhead and link behavior. No shared layout or component stylesheet changed.
+4. Paper/olive full-frame scenes contrasted with the night setting. Re-themed authored animation surfaces from the existing src/styles/tokens.css: #100b18 background, #191126 surfaces, #f3f3f5 primary text, #aaaab3 metadata, #b793d2 lavender accents. Botanical green and muted rose retain validation meaning. The actual result screenshot keeps its original product colors; case-study assets were not recolored.
+5. Motion and loading need a still alternative. Added a matching poster captured from the rendered themed film. Existing prefers-reduced-motion behavior, muted looping playback, playsInline and control-free presentation remain unchanged.
+
+Source remains design/quill-motion-study; delivered media is public/media/projects/quill-and-pigeon/work-motion.mp4 with public/images/projects/quill-and-pigeon/work-motion-poster.jpg. Final MP4: 22.0 seconds, approximately 738 KiB, progressive download enabled. The movie is the full approved motion study rather than the earlier rejected accelerated screen recordings.
+
+Checks: production build including TypeScript and changed-source ESLint passed. The themed Remotion source passes its own lint and TypeScript. Whitespace checks passed. Browser verified muted=true, loop=true, controls=false, paused=false and advancing/looping playback in the existing Work frame at 1280×720; a 390×844 check kept the preview above the CTA (video ended near y=614; CTA y=736–780). Entered the original case-study route successfully and returned to the Work page. Final color screenshots and remaining verification notes follow. No publication requested or performed.
+
+Final color verification: the new themed file played automatically on desktop and phone with controls absent. Captured [desktop](verification/quill-banner-integration-2026-11-27/desktop-themed.jpg) and [phone](verification/quill-banner-integration-2026-11-27/mobile-themed.jpg) views. The phone capture shows the enlarged corrected-date field and import action legibly inside the existing preview. No captured browser errors. Reset the temporary viewport and retained the local Work preview for the user. Final formatting and whitespace checks passed. Original case-study sources remain unchanged.
+
+## 2026-11-27 — Work banner films: Quill rebuilt, storyboards for the rest
+
+User asked for storyboards of every Work-index banner film and a finished Quill & Pigeon. New Remotion project at design/work-films (Codex's design/quill-motion-study stays as it was). Storyboard page: design/work-films/storyboard/index.html (launch.json "work-films-board", :4470).
+
+Quill problems fixed against Codex's 22 s cut: Arial instead of the site's PP Frama; canvas mostly empty with the table pinned top-left; a dead empty frame at 2 s; type unreadable at the 533 px banner; flat, no camera; a white light-mode result screenshot on the night page. The rebuild is 14 s, one continuous camera over one contact table: wordmark → dive through the ampersand → the uploaded file → cells pour into a tilted table → push into Mia's unreadable birthday (rose, the app's own message) → digits roll to 06-12-1985, check draws → pull back to the review → Import 6 Contacts grows into the result (5 added, 1 merged, 3 warnings; Dan saved, Mia merged — real result copy) → card folds to an ink line that opens on the wordmark. First and last frames match, so the loop has no seam.
+
+Delivered: public/media/projects/quill-and-pigeon/work-motion.mp4 (1280×720 H.264, no audio, faststart, 14.0 s, 1.1 MB) and work-motion-poster.jpg (frame 228, the accepted date). No site code changed beyond Codex's existing Quill override. Verified in the browser at 1440×900: autoplay, muted, loop, no console errors; the macro date and result counts are legible inside the banner.
+
+Storyboards (styleframes only, nothing exported): Survue — chevron → green lanes → amber car with the app's alert line → red, risk 2 → three real detection screens → wordmark. Forma — arch → week with Mon 9 → class cards, Yoga Flow lifts → confirm sheet, 200 − 40 = 160 → real phone + tablet → wordmark. Kairo — wordmark → "Now, make it yours." prompt types → Dentist / Recruiter / Conservator → refine to "(60 min)" → real refined demo on its snowy page → wordmark. Each film gets a dark field tinted to its own accent. Awaiting the user's verdict before animating them.
+
+### 2026-11-27 — Survue, Forma and Kairo films animated and installed
+
+User approved the storyboards ("Animate all three") and said not to touch case studies — only the Work-index preview. design/work-films now has Survue, Forma and Kairo compositions (14 s each, loop on their wordmarks). Each opens by diving from the logo into its mark (chevron / arch) or lifting the wordmark away, so the first motion grows out of the loop frame.
+
+src/app/(world)/page.tsx: the single Quill override became a BANNER_FILMS map (slug → title) for all four; src/poster paths follow /media/projects/<slug>/work-motion.mp4 and /images/projects/<slug>/work-motion-poster.jpg. Project records, case-study routes and their media are unchanged.
+
+Posters are frame 0 (the wordmark), not a mid-film moment: WorkDemo gathers its dust into the poster and then plays from frame 0, so any other poster jumps when playback starts (seen on Forma with a frame-296 poster). Reduced motion holds the wordmark.
+
+The films' TypeScript sits inside the site's tsconfig include, so it must pass the site's stricter settings (noUncheckedIndexedAccess): timing tables are `as const`, array reads asserted. Site `tsc --noEmit` and the films' own tsc + eslint pass.
+
+Verified at 1440×900 and 390×844: each film loads after the dust arrival, plays muted and looping, no console errors. Sizes 0.72–1.14 MB each. Not committed.
+
+### 2026-11-27 — Survue banner film, second pass
+- Feedback: "the cyclist looks awful." The old glyph was a loose stroke sketch that read as scissors. Now the cyclist and car are redrawn line for line from the app's own foundation icons (`foundations/cyclist.png`, `vehicle.png`) and checked side by side at full resolution.
+- The first cut had the story backwards: the rider sat at the bottom with the car arriving from the top, which reads as head-on. The app puts the cyclist at the top with the car coming up from behind. The film now uses the app's own layout: flat, straight lanes, the alert line under the lanes, and the risk card copied from the app.
+- The road is laid out in the app's screen coordinates (×1.6), so the pull-back lands exactly on `detection-level-two.png`. That gives a match cut instead of a messy crossfade. Start the crossfade only after the camera has settled, or you get double vision.
+- The chevron's two arms swing upright into the lanes, which replaces the scaled-up chevron "blob". Hold the red until the swing is nearly done: an RGB blend from red to green passes through a muddy salmon.
+- Rule: when a film shows a product's own icons or screens, trace them from the product's assets. Never draw them from memory.

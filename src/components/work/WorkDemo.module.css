@@ -69,21 +69,3 @@
   height: auto;
   display: block;
 }
-
-/* ------------------------------------------------------------ the playhead */
-.time {
-  position: relative;
-  display: block;
-  height: 1px;
-  margin-top: 0.75rem;
-  background: rgb(214 200 244 / 0.14);
-  overflow: hidden;
-}
-
-.head {
-  position: absolute;
-  inset: 0;
-  background: var(--color-text-moonlit);
-  transform-origin: left;
-  transform: scaleX(0);
-}
