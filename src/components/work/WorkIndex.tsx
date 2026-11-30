@@ -42,10 +42,10 @@ export type IndexProject = Readonly<{
 }>;
 
 /** How long a change of project keeps further input waiting, in ms. */
-const SWAP_MS = 1500;
+const SWAP_MS = 900;
 
 /*
- * Whether project `station`'s logo has risen: the scene names it on the
+ * Whether project `station`'s logo has risen (or begun to): the scene names it on the
  * page's root (SceneCanvas.tsx). Named, so the next project's words never
  * take the last one's arrival for their own. Without the scene, at once.
  */
@@ -53,18 +53,16 @@ const subscribeSettled = (change: () => void) => {
   const observer = new MutationObserver(change);
   observer.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ["data-work-mark-settled", "data-scene-fallback"],
+    attributeFilter: ["data-work-mark-settled", "data-work-mark-rising", "data-scene-fallback"],
   });
   return () => observer.disconnect();
 };
-const useMarkSettled = (station: number) =>
+const useMark = (station: number, state: "workMarkSettled" | "workMarkRising") =>
   useSyncExternalStore(
     subscribeSettled,
     () => {
       const root = document.documentElement;
-      return (
-        root.hasAttribute("data-scene-fallback") || root.dataset.workMarkSettled === String(station)
-      );
+      return root.hasAttribute("data-scene-fallback") || root.dataset[state] === String(station);
     },
     () => false,
   );
@@ -91,7 +89,8 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
   const [current, setCurrent] = useState(0);
   const busyUntil = useRef(0);
   const count = projects.length;
-  const settled = useMarkSettled(current);
+  const settled = useMark(current, "workMarkSettled");
+  const rising = useMark(current, "workMarkRising");
 
   // The dust the demos come and go as, on a canvas of its own over the page; none with reduced motion.
   const dustCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -318,7 +317,7 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
               <DotArrow className={styles.ctaArrow} />
             </Link>
           </div>
-          {project.demo ? <WorkDemo demo={project.demo} settled={settled} /> : null}
+          {project.demo ? <WorkDemo demo={project.demo} rising={rising} /> : null}
         </div>
 
         <canvas ref={dustCanvasRef} className={styles.dust} aria-hidden="true" />

@@ -63,6 +63,8 @@ export type WorkLogos = Readonly<{
   update: (deltaSeconds: number) => void;
   /** The project whose logo has finished rising, or null while none has. */
   settled: () => number | null;
+  /** The project whose logo has begun to rise (or has risen), or null while none has. */
+  rising: () => number | null;
   /** Everything here stays out of the lake's own mirror: the logos carry their own reflections. */
   reflectionExclusions: () => readonly Object3D[];
   destroy: () => void;
@@ -78,10 +80,14 @@ export const WORK_PLANE_DISTANCE = 22;
  * room beneath it before the water. (WorkIndex.module.css, --mark-middle.)
  */
 const SETTLE_AT = { wide: 0.39, narrow: 0.28, compact: 0.2 } as const;
-/** Rising and sinking, in seconds; the next rises once the last is mostly down. */
-const RISE_SECONDS = 4.2;
-const SINK_SECONDS = 1.8;
-const NEXT_RISES_AFTER = 1.6;
+/**
+ * Rising and sinking, in seconds; the next rises once the last is mostly down.
+ * Short, so a visitor flicking through the work never waits on the water.
+ * The demo beside it gathers over the same rise (demoDust.ts GATHER_SECONDS).
+ */
+export const RISE_SECONDS = 1.6;
+const SINK_SECONDS = 0.9;
+const NEXT_RISES_AFTER = 0.5;
 /** How strongly the logos keep their own colours under the moonlight. */
 const OWN_LIGHT = 0.55;
 
@@ -505,7 +511,7 @@ export function createWorkLogos(
 
     setEntryProgress: (progress) => {
       if (progress === null && entryProgress !== null) {
-        // Release a completed arrival without replaying its normal four-second rise.
+        // Release a completed arrival without replaying its normal rise.
         const logo = shown === null ? null : logos[shown];
         if (logo) {
           logo.from = logo.y;
@@ -546,6 +552,12 @@ export function createWorkLogos(
       if (entryProgress !== null) return entryProgress >= 1 ? shown : null;
       const logo = shown === null ? null : logos[shown];
       return logo && logo.to === logo.rest && clock >= logo.startAt + logo.duration ? shown : null;
+    },
+
+    rising: () => {
+      if (entryProgress !== null) return entryProgress >= 1 ? shown : null;
+      const logo = shown === null ? null : logos[shown];
+      return logo && logo.to === logo.rest && clock >= logo.startAt ? shown : null;
     },
 
     update: (deltaSeconds) => {
@@ -610,7 +622,7 @@ export function createWorkLogos(
         // Water running off: many drops as it surfaces, a slow drip once it hangs there.
         if (index === shown && up && logo.undersides.length) {
           const since = clock - logo.startAt;
-          const rate = since < 0 ? 0 : 2.5 + 110 * Math.exp(-Math.max(0, since - 1.2) / 1.8);
+          const rate = since < 0 ? 0 : 2.5 + 110 * Math.exp(-Math.max(0, since - 0.5) / 1.1);
           let count = rate * deltaSeconds;
           while (count > 0) {
             if (Math.random() < count && falling.length < MAX_DROPS) {
