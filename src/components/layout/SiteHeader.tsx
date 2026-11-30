@@ -1,10 +1,10 @@
-import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { siteContent } from "@/content/site/siteContent";
 import { DecodeText } from "@/motion/DecodeText";
 
 import { HeaderPlace } from "./HeaderPlace";
+import { HomeMark } from "./HomeMark";
 import { MobileMenu } from "./MobileMenu";
 import { PrimaryNav } from "./PrimaryNav";
 
@@ -20,21 +20,11 @@ import styles from "./SiteHeader.module.css";
  * A phone keeps the name and a menu button.
  */
 export function SiteHeader() {
-  const [first, ...rest] = siteContent.name.split(" ");
-
   return (
     <header className={styles.header} data-site-header="">
       <div className={styles.scrim} aria-hidden="true" />
 
-      <Link
-        className={styles.wordmark}
-        href="/"
-        aria-label={siteContent.name}
-        style={{ "--nav-index": 0 } as CSSProperties}
-      >
-        <span aria-hidden="true">{first}</span>
-        <span aria-hidden="true">{rest.join(" ")}</span>
-      </Link>
+      <HomeMark className={styles.wordmark} />
 
       <HeaderPlace />
 
