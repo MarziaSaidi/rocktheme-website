@@ -51,12 +51,12 @@ export const formaProject = {
   scenePlacement: "far",
   accentBehavior: "project",
   shortDescription:
-    "A fitness studio app for finding classes, booking with credits and managing reservations.",
+    "I tested a fitness booking prototype and revised three points of confusion: credit balances, cancellation refunds and membership access.",
   accentColor: "#166D63",
   seo: {
     title: "Forma — fitness studio app case study",
     description:
-      "My Google UX Design certificate final project: a fitness studio app designed for mobile, tablet and desktop in 2023, with its front end built in 2026.",
+      "A Google UX Design certificate project revisited as a browser prototype: five usability participants informed changes to booking balances, refunds and membership access. Revisions not yet retested.",
   },
   caseStudy: {
     storyPlayback: "manual",
@@ -64,7 +64,7 @@ export const formaProject = {
     colors: { bg: "#e8f1ed", text: "#0f1c19", highlight: "#166d63", plate: "#d2e4dc" },
     info: {
       timeline: "2023 and 2026",
-      status: "Browser prototype",
+      status: "Revised prototype · not yet retested",
       roleNote: "Google UX Design certificate project, revisited in 2026",
       platform: "Phone, tablet and desktop",
       externalUrl: "https://forma-woad-ten.vercel.app/app.html",
@@ -78,13 +78,13 @@ export const formaProject = {
           {
             id: "booking",
             summary:
-              "A fitness booking design from 2023, revisited as a browser prototype in 2026.",
+              "All five participants found a class without help. Later tasks revealed three points of confusion.",
             supportingPoints: [
-              "Find a class and check its cost.",
-              "Book or cancel a reservation.",
-              "Review credits and membership.",
+              "3 of 5 didn’t immediately know their balance after booking.",
+              "2 of 5 paused because the cancellation refund was unclear.",
+              "3 of 5 looked in Settings for their membership balance.",
             ],
-            title: "The project",
+            title: "Finding a class was only the first step",
             description:
               "I designed Forma during my UX certificate in 2023. The app brought class bookings, attendance and membership information into one place.\n\nIn 2026, I returned to the project and built a browser prototype. I used it to test the booking flow and find out which parts of the design needed more work.",
             visual: {
@@ -104,13 +104,14 @@ export const formaProject = {
           {
             id: "questions",
             anchorAliases: ["choosing"],
-            summary: "Five interviews shaped what I tested in the booking flow.",
+            summary:
+              "I interviewed five recent fitness-class bookers, recruited through family and friends, to choose what to test.",
             supportingPoints: [
               "Four checked class times first.",
               "Three also checked the instructor.",
               "Two were unsure about cancellation credits.",
             ],
-            title: "What shaped the booking tests",
+            title: "Use booking experiences to choose the test tasks",
             description:
               "The design already included a schedule, credit balance and booking confirmation. I wanted to know whether people could use those screens without an explanation.\n\nBefore testing, I spoke with five people who had recently booked fitness classes. I recruited them through family and friends. Three used credit based memberships and two paid a monthly fee.\n\nI asked about their most recent booking, what they checked before choosing a class and what happened when they needed to cancel. Where possible, they showed me the app they used.\n\nFour participants checked the time first. Three also checked the instructor. Cost and availability helped them decide whether to continue with a booking.\n\nThree described opening several class pages to compare those details. Two had previously been unsure whether cancelling a class would return their credits.\n\nThese conversations helped me choose what to examine in the prototype: the information in the schedule, the credit balance at confirmation and the cancellation message.",
           },
@@ -123,13 +124,14 @@ export const formaProject = {
           {
             id: "schedule",
             anchorAliases: ["tasks"],
-            summary: "All five participants found a suitable class without help.",
+            summary:
+              "Five people tried class selection, booking, cancellation and membership tasks. Two had also taken part in the interviews.",
             supportingPoints: [
-              "Tested booking, credits, cancellation and membership.",
-              "Keep time, coach, credit cost and availability together.",
-              "No major schedule change was needed.",
+              "I observed navigation, expectations and when help was needed.",
+              "All five found a suitable class without help.",
+              "I kept time, coach, credit cost and availability together.",
             ],
-            title: "The schedule gave people enough information to choose",
+            title: "Keep the schedule; examine what happens next",
             description:
               "I tested the prototype with five people who had experience booking fitness classes. Two had also taken part in the interviews.\n\nI asked each person to:\n\n1. Find an evening class on a given day.\n\n2. Book it and explain how many credits would remain.\n\n3. Find the reservation.\n\n4. Cancel it and explain what would happen to their credits.\n\n5. Find their membership balance.\n\nI watched where they went, asked them to explain what they expected and recorded when they needed help.\n\nAll five participants found a suitable class without help. They used the time and availability shown in the schedule to narrow their choices.\n\nI kept the class time, coach, credit cost and availability together. This part of the flow did not need a major change.",
             visual: {
@@ -150,7 +152,8 @@ export const formaProject = {
         stories: [
           {
             id: "confirm",
-            summary: "Three participants didn’t immediately know their balance after booking.",
+            summary:
+              "3 of 5 participants found the class cost and current balance, but didn’t immediately know what would remain.",
             annotations: [
               {
                 x: 60,
@@ -170,17 +173,17 @@ export const formaProject = {
                 x: 70,
                 y: 86,
                 shot: 1,
-                title: "Make the result explicit",
-                body: "200 credits minus 40 leaves 160. The revised design has not yet been retested.",
+                title: "Clarify the result label",
+                body: "Replace “Left after booking” with “Balance after booking,” after the current balance and cost. The revision has not yet been retested.",
               },
             ],
-            title: "The credit balance needed another step",
+            title: "Make the remaining balance easier to identify",
             description:
-              "Three participants could find the class cost and current balance, but did not immediately know how many credits they would have after booking.\n\nThe information was there, but they still had to do the calculation.\n\nI made the balance after booking the last line of the confirmation screen, after the current balance and the class cost.\n\nThe screen also repeats the class, time and coach so the member can check the reservation before confirming.",
+              "Three participants could find the class cost and current balance, but did not immediately know how many credits they would have after booking.\n\nThe earlier screen already showed “Left after booking.” Its presence did not mean that everyone understood it immediately. I treated this as a hierarchy and reading-order problem.\n\nI reordered the figures as current balance, class cost and balance after booking, and changed “Left after booking” to “Balance after booking.” The screen also repeats the class, time and coach so the member can check the reservation before confirming.\n\nThe revision has not yet been retested, so I do not know whether the new order and label resolve the confusion.",
             supportingPoints: [
-              "Current balance · 200",
-              "Class cost · 40",
-              "Balance after booking · 160",
+              "Finding: “Left after booking” was already shown, but was not immediately understood.",
+              "Change: reorder the figures and clarify the result label.",
+              "Status: revised design; not yet retested.",
             ],
             visual: {
               type: "comparison",
@@ -202,15 +205,16 @@ export const formaProject = {
           },
           {
             id: "cancel",
-            summary: "Two participants paused because the cancellation refund wasn’t clear.",
+            summary:
+              "2 of 5 participants reached cancellation but paused because they didn’t know whether their credits would return.",
             supportingPoints: [
-              "Show the refund before confirmation.",
-              "Make the return amount part of the action.",
-              "Revised design; not yet retested.",
+              "Finding: the consequence of cancelling was unclear.",
+              "Change: show the refund before confirmation and in the action label.",
+              "Status: revised design; not yet retested.",
             ],
-            title: "Cancellation needed to explain the refund",
+            title: "Explain the refund before someone cancels",
             description:
-              "Two participants reached the cancellation control but paused before using it. They wanted to know whether they would get their credits back.\n\nI added the refund amount before the final confirmation. After cancellation, the success message confirms that the reservation has been cancelled and the credits returned.",
+              "Two participants reached the cancellation control but paused before using it. They wanted to know whether they would get their credits back.\n\nI added a confirmation step that puts the refund amount above the final action and repeats it in “Cancel and return 45 credits.” The member can check the consequence before committing, or choose “Keep booking.” After cancellation, the success message confirms that the reservation has been cancelled and the credits returned.\n\nThis change has not yet been retested.",
             visual: {
               type: "comparison",
               before: sized(
@@ -237,13 +241,14 @@ export const formaProject = {
         stories: [
           {
             id: "balance",
-            summary: "Three participants looked in Settings for their membership balance.",
+            summary:
+              "3 of 5 participants opened Settings when asked to find their membership balance. The Profile/Settings distinction wasn’t obvious.",
             supportingPoints: [
-              "Put the credit balance on the dashboard.",
-              "Link directly to membership details.",
-              "Revised design; not yet retested.",
+              "Finding: people looked outside the intended destination.",
+              "Change: keep details in Profile and add a dashboard link.",
+              "Status: revised design; not yet retested.",
             ],
-            title: "Members looked in Settings for their balance",
+            title: "Give membership a route from the dashboard",
             description:
               "Three participants opened Settings when asked to find their membership credits.\n\nI had separated Profile from Settings so membership activity and account controls had different places. The test showed that this distinction was not obvious to everyone.\n\nI kept the full membership information in Profile and added a credit balance on the dashboard with a link to it. Members could now reach the information from the screen they saw first.",
             visual: {
@@ -275,17 +280,17 @@ export const formaProject = {
       },
       {
         id: "build",
-        label: "Build",
+        label: "Build and next test",
         stories: [
           {
             id: "retest",
             summary: "The revised designs have not yet been retested.",
             supportingPoints: [
-              "Repeat the tasks with three new people.",
-              "Check understanding of balances and refunds.",
-              "Check whether membership is easier to find.",
+              "Plan: repeat the tasks with three new people.",
+              "Check whether they can explain the remaining balance and refund.",
+              "Check whether they find membership from the dashboard without help.",
             ],
-            title: "Checking the changes",
+            title: "The next test needs to check understanding",
             description:
               "I made these changes after the sessions and haven’t tested them yet. Next, I’d ask three new people to repeat the booking, cancelling and membership tasks, and check whether they can explain the balance before booking, understand that cancelling returns their credits, and find their membership from the dashboard.\n\nThese sessions gave me evidence about specific tasks in the prototype. They did not measure long term use or how the app would work in a real studio.",
           },
@@ -334,15 +339,19 @@ export const formaProject = {
         stories: [
           {
             id: "result",
-            summary: "Testing led to three changes at the point of decision.",
+            summary:
+              "The sessions informed three revisions. They do not establish whether the revised flow is easier to use.",
             supportingPoints: [
-              "Balance after booking.",
-              "Refund before cancellation.",
-              "Membership access from the dashboard.",
+              "Booking: reorder the figures and clarify the balance label.",
+              "Cancellation: explain the refund before the action.",
+              "Membership: add a route from the dashboard.",
             ],
-            title: "What changed",
+            title: "Three revisions, ready for a second test",
             description:
-              "Testing led to three changes: showing the balance after booking, explaining credit returns before cancellation and adding a direct route to membership information.\n\nThe main issue was where information appeared in the flow. People needed to understand the cost before confirming and the refund before cancelling. I moved those answers to the point where they were making the decision.",
+              "Testing led to three changes: reordering the booking figures and clarifying the balance label, adding a cancellation confirmation that explains the refund, and adding a direct route to membership information.\n\nThe sessions showed that information could be present without being understood or found at the right moment. I revised its order, wording and location. A second test is needed to find out whether those choices help.",
+            outcome:
+              "A revised browser prototype, informed by five usability participants. The revised designs have not yet been retested.",
+            next: "Repeat the tasks with three new people and record whether they can explain the remaining balance, predict the credit refund and find membership without help. Report any remaining confusion alongside successful tasks.",
           },
         ],
       },
