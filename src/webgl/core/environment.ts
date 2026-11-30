@@ -139,6 +139,8 @@ export type EnvironmentOptions = Readonly<{
   onCameraSettled?: (settled: boolean) => void;
   /** Called with the project whose logo has risen out of the lake, and with null when it leaves. */
   onWorkMarkSettled?: (station: number | null) => void;
+  /** The Work page's logo that has begun to rise, so its demo can gather alongside. */
+  onWorkMarkRising?: (station: number | null) => void;
   /** Called if the Selected Work stone or its mountains cannot be loaded. */
   onMonolithFailure?: () => void;
   onContextLost?: () => void;
@@ -418,6 +420,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
   let lakeStation: number | null = null;
   let entryMarks: readonly (Wordmark | null)[] = [];
   let shownMarkSettled: number | null = null;
+  let shownMarkRising: number | null = null;
 
   /*
    * The rendered camera.
@@ -1076,6 +1079,11 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     if (markSettled !== shownMarkSettled) {
       shownMarkSettled = markSettled;
       options.onWorkMarkSettled?.(markSettled);
+    }
+    const markRising = workLogos.rising();
+    if (markRising !== shownMarkRising) {
+      shownMarkRising = markRising;
+      options.onWorkMarkRising?.(markRising);
     }
 
     // The floor must not sample itself, and the reflection is only for the

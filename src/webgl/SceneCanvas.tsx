@@ -380,6 +380,11 @@ export function SceneCanvas({ onStats, workMarks }: SceneCanvasProps) {
           if (station === null) delete root.dataset.workMarkSettled;
           else root.dataset.workMarkSettled = String(station);
         },
+        onWorkMarkRising: (station) => {
+          // The demo gathers while its logo rises, so the two land together.
+          if (station === null) delete root.dataset.workMarkRising;
+          else root.dataset.workMarkRising = String(station);
+        },
         onCameraSettled: (settled) => {
           // Project details enter only once the camera is really at rest.
           root.toggleAttribute("data-camera-settled", settled);
@@ -517,6 +522,7 @@ export function SceneCanvas({ onStats, workMarks }: SceneCanvasProps) {
       delete root.dataset.arrived;
       delete root.dataset.cameraSettled;
       delete root.dataset.workMarkSettled;
+      delete root.dataset.workMarkRising;
       root.style.removeProperty("--scene-beacon-glow");
       root.style.removeProperty("--arrival");
     };

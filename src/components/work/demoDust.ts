@@ -44,11 +44,14 @@ export type DemoDust = Readonly<{
 /** Shared by the Work index, which owns the dust's canvas, and the demos that use it. */
 export const DemoDustContext = createContext<DemoDust | null>(null);
 
-/** Seconds: slow, so the grains carry weight. */
-const GATHER_SECONDS = 3;
-const SCATTER_SECONDS = 2.4;
+/**
+ * Seconds. The gather matches the logo's rise (workLogos.ts RISE_SECONDS),
+ * so logo and demo land together; the scatter clears before the next rises.
+ */
+const GATHER_SECONDS = 1.6;
+const SCATTER_SECONDS = 1.1;
 /** How long the dust's own picture takes to hand over to the real one, and to give way when cut short. */
-const HANDOVER_SECONDS = 0.5;
+const HANDOVER_SECONDS = 0.3;
 const CANCEL_SECONDS = 0.4;
 /** About one grain for this many CSS pixels square, and never more grains than this: fine, with dark between. */
 const GRAIN = 5;

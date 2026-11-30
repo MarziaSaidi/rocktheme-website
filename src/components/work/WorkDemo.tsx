@@ -44,12 +44,12 @@ const BROWSER_RADIUS = 10;
  * recording carries its own browser bar, so it needs no chrome of ours).
  * Silent, looping, without controls.
  *
- * Once `settled` (its logo has risen), it gathers out of shining dust and
- * starts from its first frame; when it leaves, it breaks back into dust
+ * Once `rising` (its logo has begun to rise), it gathers out of shining dust
+ * over the same rise, so both land together, and starts from its first frame; when it leaves, it breaks back into dust
  * from whatever frame it was on (demoDust.ts). Without the dust it fades
  * in, and with reduced motion it holds its first frame.
  */
-export function WorkDemo({ demo, settled }: Readonly<{ demo: WorkDemoMedia; settled: boolean }>) {
+export function WorkDemo({ demo, rising }: Readonly<{ demo: WorkDemoMedia; rising: boolean }>) {
   const live = useSyncExternalStore(subscribe, plays, () => false);
   const dust = useContext(DemoDustContext);
   const figureRef = useRef<HTMLElement>(null);
@@ -78,10 +78,10 @@ export function WorkDemo({ demo, settled }: Readonly<{ demo: WorkDemoMedia; sett
     };
   });
 
-  // In, once the logo has risen.
+  // In, as the logo rises.
   useEffect(() => {
     const figure = figureRef.current;
-    if (!settled || !figure || figure.dataset.shown) return;
+    if (!rising || !figure || figure.dataset.shown) return;
     const play = () => {
       const video = videoRef.current;
       if (!video) return;
@@ -116,7 +116,7 @@ export function WorkDemo({ demo, settled }: Readonly<{ demo: WorkDemoMedia; sett
       cancelled = true;
       gathering?.cancel();
     };
-  }, [settled, dust, live, demo.poster]);
+  }, [rising, dust, live, demo.poster]);
 
   // Out, as dust, from the frame it was on: run before React takes it off the page.
   useLayoutEffect(() => {
