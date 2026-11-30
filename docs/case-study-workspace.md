@@ -16,6 +16,10 @@ The site's own frame stays on a case study: the name, the role, "To index" and t
 
 ## Authoring stages
 
+The four featured studies also supply `caseStudy.info.about` with `summary`, `description`, and `contribution`. The summary is the cover's product-purpose lead. After the opening product frame, `buildReel` inserts a shared About section with the description, a My role paragraph, and labeled role, timeline, optional collaborators, project type, platform, and status. It is visible in the reading flow and supports `#about-project`; it does not open an explorer. Missing collaborators are omitted. Records without this optional content keep the previous cover behavior.
+
+The About section uses the existing reel measurement and reveal system, with two columns on desktop and stacked copy above a compact metadata grid on phones. Existing story cards, media and anchors remain available after it.
+
 Each project adds `caseStudy.info` and `caseStudy.stages` to its record. Stage labels and order come from that record.
 
 ```ts

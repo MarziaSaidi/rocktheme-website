@@ -495,6 +495,13 @@ function validateProject(project: Project, index: number): void {
     `${location}.caseStudy.titleSignature`,
     true,
   );
+  const about = project.caseStudy.info?.about;
+  if (about) {
+    for (const field of ["summary", "description", "contribution"] as const) {
+      validateRequiredString(about[field], `${location}.caseStudy.info.about.${field}`);
+    }
+  }
+
   if (stages?.length) validateStages(stages, `${location}.caseStudy`);
 
   // The page's colours must stay readable, authored or derived.

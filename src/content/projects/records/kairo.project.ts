@@ -46,6 +46,15 @@ export const kairoProject = {
     // Ice-blue screens: a pale blue page, blue highlight.
     colors: { bg: "#e8eff9", text: "#0d1424", highlight: "#2c5cb4", plate: "#d2dff1" },
     info: {
+      about: {
+        summary:
+          "An interactive product demo that adapts to what a visitor needs, using Calendly as the example product.",
+        description:
+          "Kairo explores how software could introduce itself differently to different visitors. A visitor describes a scheduling need, tries a generated Calendly demo and asks for changes. The prototype composes scenarios from supported product capabilities, while application code controls availability and booking behavior. Example bookings do not create real reservations or emails.",
+        contribution:
+          "I designed and built this independent project end to end, covering the product concept, interaction flow, AI integration and front end in Next.js, React and TypeScript. I implemented specification validation and follow-up refinement. So far, I am the only person who has tested it.",
+      },
+      timeline: "2026",
       roleNote: "Independent project",
       status: "Live prototype",
       deliverables: {
@@ -53,7 +62,7 @@ export const kairoProject = {
         code: "Full app in Next.js with Claude",
       },
       platform: "Web",
-      projectType: "Independent prototype · case-study draft",
+      projectType: "Independent prototype",
       responsibilities: [
         "Product Strategy",
         "Interaction Design",

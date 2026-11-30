@@ -72,7 +72,15 @@ export type ReelCard = Readonly<{
   size: "s" | "m" | "l";
 }>;
 
-export type ReelItem = ReelFrame | ReelCard;
+export type ReelAbout = Readonly<{
+  type: "about";
+  key: string;
+  description: string;
+  contribution: string;
+  facts: readonly Readonly<{ label: string; value: string }>[];
+}>;
+
+export type ReelItem = ReelFrame | ReelCard | ReelAbout;
 
 export type ReelIntro = Readonly<{
   meta: string;
@@ -270,9 +278,26 @@ export function buildReel(
         : null;
 
       if (isFirst) {
-        // The opening story's first paragraph joins the intro; its visual is
-        // the first frame, already in view; the rest of it follows as a card.
+        // Keep the opening product visual alongside the cover. Authored project
+        // context follows it, before the existing process/highlight cards.
         if (frame) items.push(frame);
+        if (info?.about) {
+          const facts = [
+            { label: "Role", value: project.role.join(" · ") },
+            { label: "Timeline", value: info.timeline ?? String(project.year) },
+            ...(info.team ? [{ label: "Collaborators", value: info.team }] : []),
+            ...(info.projectType ? [{ label: "Project type", value: info.projectType }] : []),
+            ...(info.platform ? [{ label: "Platform", value: info.platform }] : []),
+            ...(info.status ? [{ label: "Status", value: info.status }] : []),
+          ];
+          items.push({
+            type: "about",
+            key: "about-project",
+            description: info.about.description,
+            contribution: info.about.contribution,
+            facts,
+          });
+        }
         const rest = firstBody.slice(1);
         if (
           rest.length ||
@@ -311,10 +336,16 @@ export function buildReel(
     intro: {
       meta: `${project.category} · ${project.year}`,
       title: project.title,
-      lead: [project.shortDescription, ...(first?.summary ? [] : firstBody.slice(0, 1))].filter(
-        (p, i, all) => all.indexOf(p) === i,
-      ),
-      lists,
+      lead: [
+        info?.about?.summary ?? project.shortDescription,
+        ...(first?.summary ? [] : firstBody.slice(0, 1)),
+      ].filter((p, i, all) => all.indexOf(p) === i),
+      lists: info?.about
+        ? [
+            { title: "Role", rows: [project.role.join(" · ")] },
+            { title: "Timeline", rows: [info.timeline ?? String(project.year)] },
+          ]
+        : lists,
       link: info?.externalUrl
         ? { label: info.externalLabel ?? "Visit site", href: info.externalUrl }
         : undefined,

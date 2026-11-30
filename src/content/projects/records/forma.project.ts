@@ -63,10 +63,19 @@ export const formaProject = {
     // Sage and white screens: a pale green page, teal highlight.
     colors: { bg: "#e8f1ed", text: "#0f1c19", highlight: "#166d63", plate: "#d2e4dc" },
     info: {
-      timeline: "2023 and 2026",
+      about: {
+        summary:
+          "A fitness studio app for finding classes, booking with membership credits and managing reservations.",
+        description:
+          "Forma brings class schedules, bookings, attendance and membership information into one app for fitness studio members. I started it as a Google UX Design certificate project in 2023. In 2026, I built a responsive browser prototype to examine how people choose classes, understand their credits and manage reservations.",
+        contribution:
+          "I designed the experience and built the front end in HTML, CSS and JavaScript. I interviewed five recent fitness-class bookers and tested the prototype with five participants, then revised booking balances, cancellation refunds and membership access. Those revisions have not yet been retested.",
+      },
+      timeline: "Design · 2023; prototype and testing · 2026",
       status: "Revised prototype · not yet retested",
       roleNote: "Google UX Design certificate project, revisited in 2026",
       platform: "Phone, tablet and desktop",
+      projectType: "Google UX Design certificate project",
       externalUrl: "https://forma-woad-ten.vercel.app/app.html",
       externalLabel: "Try Forma",
     },

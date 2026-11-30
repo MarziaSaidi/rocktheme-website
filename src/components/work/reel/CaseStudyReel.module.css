@@ -175,6 +175,93 @@
   border-bottom: 1px solid currentColor;
 }
 
+/* Project context stays in the reading flow, with no detail dialog required. */
+.projectAbout {
+  flex: none;
+  width: 54rem;
+  padding: 0 1.25rem;
+  opacity: var(--reel-text-opacity, 1);
+}
+
+.projectAbout:focus-within {
+  opacity: 1;
+}
+
+.aboutTitle {
+  margin: 0 0 2rem;
+  font-size: 2.5rem;
+  line-height: 1.1;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.aboutColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 4rem;
+}
+
+.aboutCopy {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.aboutCopy p {
+  margin: 0;
+}
+
+.aboutCopy h3 {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 400;
+}
+
+.aboutFacts {
+  margin: 0;
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.aboutFacts dt {
+  margin-bottom: 0.25rem;
+  color: var(--reel-muted);
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.aboutFacts dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 62.49rem) {
+  .projectAbout {
+    width: auto;
+    padding: 0;
+  }
+
+  .aboutTitle {
+    font-size: 2rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .aboutColumns {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .aboutFacts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid color-mix(in srgb, var(--reel-text) 20%, transparent);
+  }
+}
+
 /* An empty box: the WebGL canvas draws the work into it. */
 .frame {
   flex: none;
