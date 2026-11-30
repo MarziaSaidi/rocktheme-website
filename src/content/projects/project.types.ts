@@ -207,6 +207,12 @@ export type ProjectSeo = Readonly<{
  * one cover knows where to look on the next.
  */
 export type CaseStudyInfo = Readonly<{
+  /** Always-visible project context, separate from the detailed process stories. */
+  about?: Readonly<{
+    summary: string;
+    description: string;
+    contribution: string;
+  }>;
   timeline?: string;
   /** A quieter second line under the role, e.g. "Independent project". */
   roleNote?: string;

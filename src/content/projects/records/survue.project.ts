@@ -143,12 +143,12 @@ export const survueProject = {
   scenePlacement: "mid",
   accentBehavior: "project",
   shortDescription:
-    "I designed and helped build an app that shows cyclists when a car is approaching from behind.",
+    "I designed Survue’s cycling app and helped build it in C#. The central design question: how to show an approaching car’s position and warning level.",
   accentColor: "#F50B46",
   seo: {
     title: "Survue cycling safety app",
     description:
-      "A product story covering Survue's user flow, early wireframes, detection iterations, and finished mobile experience.",
+      "A cycling app case study covering warning concepts, a consistent road view, and C# development with two engineering interns. Rider comprehension remains unverified.",
   },
   caseStudy: {
     storyPlayback: "manual",
@@ -157,7 +157,16 @@ export const survueProject = {
     colors: { bg: "#150d0e", text: "#f4e2e3", highlight: "#ff3355", plate: "#22161a" },
     reel: { fullStory: "final-direction" },
     info: {
+      about: {
+        summary:
+          "A companion app for a camera-equipped bike tail light that detects cars approaching from behind.",
+        description:
+          "Survue combines a camera-equipped bike tail light with a mobile app. Cyclists can connect the light before a ride, view approaching traffic while riding and review recorded close passes afterward. The central design challenge was presenting vehicle position and warning information so riders could understand what was happening behind them quickly.",
+        contribution:
+          "As the founding product designer, I led the app structure, user flows, wireframes, interface design and interactive prototype. I presented the designs to the founder and contributed to development in C# alongside two engineering interns. The app was built from my designs; rider-testing results are not available.",
+      },
       timeline: "September to December 2024",
+      team: "Founder and two engineering interns",
       roleNote: "I led the app design and worked on development with two engineering interns.",
       status: "App built from my designs",
       deliverables: {
@@ -183,13 +192,14 @@ export const survueProject = {
         stories: [
           {
             id: "second-pair-of-eyes",
-            summary: "A companion app for a bike light that detects approaching cars.",
+            summary:
+              "I led the app design and contributed to development with two engineering interns. The app connects to a bike light that detects approaching cars.",
             supportingPoints: [
-              "Connect the light before a ride.",
-              "See approaching cars during the ride.",
-              "Look back at close passes it saved.",
+              "My scope: app structure, flows, interface and prototype.",
+              "Key decision: combine vehicle position with the warning level.",
+              "Outcome: app built; no rider-testing results reported.",
             ],
-            title: "Helping cyclists see what’s behind them",
+            title: "Show what’s approaching from behind",
             description:
               "Survue is a bike tail light with a camera that detects approaching cars. It tracks their position and movement, then warns the rider through a speaker and a phone app.\n\nI designed the app, including connecting the device, seeing approaching cars, reviewing close passes, and changing settings. I also helped build it in C# with two engineering interns.",
             visual: {
@@ -211,11 +221,12 @@ export const survueProject = {
         stories: [
           {
             id: "glance",
-            summary: "A rider needs to understand the warning with a brief glance.",
+            summary:
+              "The device tracks speed, position and path. I needed to decide which information to emphasize on a handlebar-mounted phone.",
             supportingPoints: [
-              "Make approaching traffic the focus.",
-              "Keep setup and recordings easy to find.",
-              "Work within the existing brand and typeface.",
+              "Design goal: understand the warning with a brief glance.",
+              "Constraint: the founder’s colors and Helvetica Neue.",
+              "Open question: how riders interpret the warning in use.",
             ],
             title: "Riders need to understand a warning quickly",
             description:
@@ -238,11 +249,12 @@ export const survueProject = {
         stories: [
           {
             id: "complete-flow",
-            summary: "Give setup, riding, and recordings their own places.",
+            summary:
+              "I separated setup, riding and saved clips so the riding screen could focus on approaching traffic.",
             supportingPoints: [
-              "Pair the light before riding.",
-              "Keep the road view clear while riding.",
-              "Save close passes without the rider asking.",
+              "Before: find and connect the light.",
+              "During: road view, alerts and ride controls.",
+              "After: review recorded close passes in Gallery.",
             ],
             title: "Separate setup, riding, and recordings",
             description:
@@ -270,15 +282,39 @@ export const survueProject = {
         stories: [
           {
             id: "distance-and-risk",
-            summary: "Distance and risk numbers alone didn’t show where the car was.",
+            summary:
+              "I explored three ways to emphasize proximity, warning level and vehicle position. These were design explorations, not rider-test findings.",
             supportingPoints: [
-              "Distance showed proximity.",
-              "A risk number emphasized the warning.",
-              "The road view added vehicle position.",
+              "Distance: make the gap to the vehicle the main message.",
+              "Risk number: emphasize urgency, without a spatial view.",
+              "Road view: pair vehicle position with a warning.",
             ],
-            title: "A number didn’t show enough",
+            title: "Choose what the warning needs to communicate",
             description:
-              "My first concept showed the car’s distance from the cyclist. It showed how close the car was, but the rider still had to decide whether it was a threat.\n\nThe second concept used a large risk number. That made the warning more prominent, but didn’t show where the car was.\n\nI moved to a simple road view showing the car behind the cyclist. This let me show its position alongside the warning level.",
+              "The first concept showed the cyclist and car on a road, with “18 ft behind” as the main message. It emphasized proximity. I wanted the warning to communicate more than the gap alone.\n\nThe second concept emphasized a numeric level and “Medium risk.” It made the warning prominent but removed the spatial view of the vehicle.\n\nThe third concept put vehicle position and a warning together on a simple road. I chose that direction so the interface could show where the car was as well as the warning level.\n\nThis was my design rationale. I do not have rider-testing evidence that one concept was understood faster or more accurately than another.",
+            annotations: [
+              {
+                x: 50,
+                y: 43,
+                shot: 0,
+                title: "Distance as the main message",
+                body: "The road shows the cyclist and car; “18 ft behind” emphasizes the gap. I wanted to communicate the warning alongside proximity.",
+              },
+              {
+                x: 49,
+                y: 29,
+                shot: 1,
+                title: "Warning level without a spatial view",
+                body: "The large 2 and Medium risk label emphasize the warning, while the vehicle’s position is no longer shown.",
+              },
+              {
+                x: 49,
+                y: 64,
+                shot: 2,
+                title: "Position and warning together",
+                body: "The road view keeps the vehicle in relation to the rider and adds a warning. This was the chosen direction, not a validated usability result.",
+              },
+            ],
             visual: {
               type: "sequence",
               heading: "Three concepts",
@@ -291,11 +327,12 @@ export const survueProject = {
           },
           {
             id: "final-direction",
-            summary: "Keep the road and layout fixed while the car and color change.",
+            summary:
+              "I kept the road, warning card and controls in the same places as vehicle position and warning level changed.",
             supportingPoints: [
-              "Switch between the three states to compare.",
-              "Sound and haptics back up the color.",
-              "Rider testing is still needed.",
+              "Decision: preserve the layout across green, yellow and red.",
+              "Text, distance, sound and haptics accompany the color.",
+              "Unverified: how quickly riders interpret these cues.",
             ],
             annotations: [
               {
@@ -317,7 +354,7 @@ export const survueProject = {
                 y: 40,
                 shot: 2,
                 title: "One road at every level",
-                body: "At 12 m the car is right behind the rider, the road turns red, and the light starts saving the pass.",
+                body: "This illustrated state places the car close behind the rider at 12 m, with a red road. The example is not a verified detection or recording threshold.",
               },
               {
                 x: 74,
@@ -331,7 +368,7 @@ export const survueProject = {
                 y: 78,
                 shot: 1,
                 title: "Distance in large type",
-                body: "The card names the level and gives the distance, readable at a glance.",
+                body: "The card pairs the warning label with the distance. Whether riders understand it after a brief glance still needs testing.",
               },
               {
                 x: 36,
@@ -365,7 +402,7 @@ export const survueProject = {
             title: "Keep the layout consistent as the warning changes",
             emphasis: "warning",
             description:
-              "All three levels use the same view: a road seen from above, with the rider at the top and the car coming up from behind. As the car closes in, it moves up the road and the road changes from green to yellow to red.\n\nA banner at the top names the warning, and the card below gives the level and the distance in large type. At high risk it adds one instruction, “Hold your line and stay visible,” and the tail camera starts saving the pass.\n\nThe road, card, and End ride button stay in the same places at every level, so only the color, the distance, and the car’s position change. The light also warns with sound, and the phone with haptics, so the rider doesn’t have to look down. That layout still needs testing with riders.",
+              "All three levels use the same view: a road seen from above, with the rider at the top and the car coming up from behind. As the illustrated car closes in, it moves up the road and the road changes from green to yellow to red.\n\nA banner names the warning, and the card below gives the level and distance. The high-risk example adds “Hold your line and stay visible.” These screens show the interface states, not measured detection thresholds or evidence that the instruction changes rider behavior.\n\nI kept the road, card and End ride button in the same places so a change in warning level would not also rearrange the controls. The vehicle position, color, text and distance update within that layout. Sound from the light and haptics on the phone provide additional alert channels; I do not have evidence here of how reliably riders notice or understand them.",
             visual: {
               type: "sequence",
               heading: "Same road · changing warning",
@@ -384,13 +421,14 @@ export const survueProject = {
         stories: [
           {
             id: "whole-product",
-            summary: "I designed the app and helped two engineering interns build it in C#.",
+            summary:
+              "I presented the app design to the founder, then contributed to C# development with two engineering interns.",
             supportingPoints: [
-              "Delivered pairing, riding, gallery, and settings.",
-              "The app was built from these designs.",
-              "No rider-testing results are available.",
+              "My design work: pairing, riding, Gallery and Settings.",
+              "Development: C# collaboration with two engineering interns.",
+              "Result: app built; rider comprehension remains unverified.",
             ],
-            title: "I designed the app and helped build it",
+            title: "From app design to a shared build",
             description:
               "I delivered the screens and interactive prototype for pairing, riding, close passes, and settings. Gallery lists every pass the light saved on its own, with how close the car came and how fast it was going. I presented the design to the founder, then worked with two engineering interns to build the app in C#.",
             outcome:
@@ -406,6 +444,19 @@ export const survueProject = {
                 item("Settings", media.settings),
               ],
             },
+          },
+          {
+            id: "validation-plan",
+            title: "What I would test with riders next",
+            summary:
+              "A controlled comparison of the warning concepts would test the design rationale before drawing conclusions about use during a ride.",
+            supportingPoints: [
+              "Show each concept briefly and ask what it communicates.",
+              "Record warning-level and vehicle-position interpretations.",
+              "Check whether distance, labels or the road view guide the answer.",
+            ],
+            description:
+              "I would compare the concepts in controlled sessions with cyclists, using brief screen exposures and consistent example scenarios. I would ask participants to explain the warning level and where the vehicle is, then record incorrect or uncertain interpretations as well as correct ones.\n\nThat would help test my assumption that combining position and warning level communicates the situation better than emphasizing a distance or risk number alone. It would not establish detection accuracy or safety during a real ride.\n\nConnection-loss behavior and the effectiveness of sound and haptics also need evaluation. No results from these proposed sessions are available.",
           },
         ],
       },

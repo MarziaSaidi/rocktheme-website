@@ -99,6 +99,14 @@ export const quillAndPigeonProject = {
     colors: { bg: "#d4d8b4", text: "#15170a", highlight: "#565a12", plate: "#eceed9" },
     reel: { fullStory: "inline-errors" },
     info: {
+      about: {
+        summary:
+          "A spreadsheet import for a handwritten-card service, helping people review and correct recipient details before saving them.",
+        description:
+          "Quill & Pigeon helps people send handwritten cards from local New England artists and remember birthdays, anniversaries and holidays. Adding recipients is part of getting started. This feature lets people import up to 100 contacts from a CSV or Excel file, review the list and correct mistakes before saving, instead of entering every person by hand.",
+        contribution:
+          "As a design and development intern, I owned the import feature from research through design, development and launch. I designed and built file selection, editable review, validation feedback, existing-contact handling and confirmation. The feature shipped to production in 2025.",
+      },
       timeline: "Internship · January–August 2025",
       roleNote: "I owned this feature from research through design, development, and launch.",
       status: "Shipped to production",

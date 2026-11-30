@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { CaseStudyColors } from "@/content/projects";
 
 import { createReelEngine, type ReelEngine } from "./reelEngine";
-import type { ReelCard, ReelFrame, ReelIntro, ReelItem, ReelNext } from "./reelItems";
+import type { ReelAbout, ReelCard, ReelFrame, ReelIntro, ReelItem, ReelNext } from "./reelItems";
 
 import styles from "./CaseStudyReel.module.css";
 import { StudyExplorer } from "./StudyExplorer";
@@ -116,6 +116,38 @@ function Card({
         ) : null}
       </div>
     </article>
+  );
+}
+
+function ProjectAbout({ about }: Readonly<{ about: ReelAbout }>) {
+  return (
+    <section
+      id="about-project"
+      className={styles.projectAbout}
+      aria-labelledby="about-project-title"
+      data-reel-item=""
+      data-reel-card=""
+      data-stage="about-project"
+    >
+      <h2 id="about-project-title" className={styles.aboutTitle} tabIndex={-1}>
+        About the project
+      </h2>
+      <div className={styles.aboutColumns}>
+        <div className={styles.aboutCopy}>
+          <p>{about.description}</p>
+          <h3>My role</h3>
+          <p>{about.contribution}</p>
+        </div>
+        <dl className={styles.aboutFacts}>
+          {about.facts.map((fact) => (
+            <div key={fact.label}>
+              <dt>{fact.label}</dt>
+              <dd>{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
   );
 }
 
@@ -338,11 +370,13 @@ export function CaseStudyReel({
                 onExplore={() => setExploring(item)}
                 onViewScreen={() => {
                   const frame = items.find(
-                    (f) => f.type === "frame" && f.key === `frame-${item.id}`,
+                    (f): f is ReelFrame => f.type === "frame" && f.key === `frame-${item.id}`,
                   );
                   if (frame) setExploring(frame);
                 }}
               />
+            ) : item.type === "about" ? (
+              <ProjectAbout key={item.key} about={item} />
             ) : (
               <Frame
                 key={item.key}
