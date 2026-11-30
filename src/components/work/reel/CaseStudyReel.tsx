@@ -11,7 +11,6 @@ import type { ReelCard, ReelFrame, ReelIntro, ReelItem, ReelNext } from "./reelI
 
 import styles from "./CaseStudyReel.module.css";
 import { StudyExplorer } from "./StudyExplorer";
-import { CaseStudyContents } from "./CaseStudyContents";
 
 /** The counting loader opens a hard load only; moving between studies never shows it. */
 let mountedBefore = false;
@@ -129,10 +128,26 @@ function Frame({
   refFn: (el: HTMLDivElement | null) => void;
   onExplore: () => void;
 }>) {
+  const [inView, setInView] = useState(false);
+  const box = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    // Only touch screens need this: a mouse shows the action on hover instead.
+    if (!box.current || matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView((entry?.intersectionRatio ?? 0) >= 0.6),
+      { threshold: [0, 0.6, 1] },
+    );
+    observer.observe(box.current);
+    return () => observer.disconnect();
+  }, []);
   return (
     <div
-      ref={refFn}
+      ref={(el) => {
+        box.current = el;
+        refFn(el);
+      }}
       className={styles.frame}
+      data-in-view={inView ? "" : undefined}
       role="group"
       aria-label={frame.title ?? frame.label}
       data-reel-item=""
@@ -186,7 +201,6 @@ export function CaseStudyReel({
   const frameEls = useRef(new Map<string, HTMLDivElement>());
   const engine = useRef<ReelEngine | null>(null);
   const [exploring, setExploring] = useState<ReelCard | ReelFrame | null>(null);
-  const [currentStage, setCurrentStage] = useState<string | null>(null);
 
   useEffect(() => {
     mountedBefore = true;
@@ -217,7 +231,6 @@ export function CaseStudyReel({
       frames,
       colors,
       nextColors: next?.colors,
-      onStageChange: setCurrentStage,
       onBoundaryInView: (boundary) => {
         const adjacent =
           boundary === "next" ? next : boundary === "previous" ? previous : undefined;
@@ -378,23 +391,6 @@ export function CaseStudyReel({
       <p ref={hint} className={styles.hint} aria-hidden="true">
         Scroll to explore <span>→</span>
       </p>
-      <CaseStudyContents
-        chapters={items
-          .filter((item): item is ReelCard => item.type === "card")
-          .filter(
-            (item, index, all) =>
-              all.findIndex((chapter) => chapter.stage === item.stage) === index,
-          )}
-        currentStage={currentStage}
-        onNavigate={(id) => {
-          const el = root.current?.querySelector<HTMLElement>(`[id="${CSS.escape(id)}"]`);
-          if (el) {
-            engine.current?.scrollTo(el);
-            el.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
-            history.replaceState(null, "", `#${encodeURIComponent(id)}`);
-          }
-        }}
-      />
       {exploring ? (
         <StudyExplorer
           key={exploring.key}

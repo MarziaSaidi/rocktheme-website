@@ -588,6 +588,34 @@
 .exploreButton > span:first-child {
   margin-right: 0.5rem;
 }
+
+/* The frame's action stays out of the picture until someone points at it.
+   Touch screens have no hover, so there it shows while the frame is on screen. */
+.reel .exploreButton {
+  opacity: 0;
+  transform: translateY(0.375rem);
+  transition:
+    opacity 0.35s var(--ease-b),
+    transform 0.35s var(--ease-b);
+}
+.frame:hover .exploreButton,
+.frame[data-in-view] .exploreButton,
+.reel .exploreButton:focus-visible {
+  opacity: 1;
+  transform: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .frame[data-in-view]:not(:hover) .exploreButton:not(:focus-visible) {
+    opacity: 0;
+    transform: translateY(0.375rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reel .exploreButton {
+    transform: none;
+    transition: opacity 0.2s linear;
+  }
+}
 .reel .readMore {
   display: inline-flex;
   align-items: center;
