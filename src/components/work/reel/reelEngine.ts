@@ -79,6 +79,27 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   return p;
 }
 
+/** A muted, looping video, resolved once it has a picture (or gives up). */
+async function loadLoop(src: string): Promise<HTMLVideoElement> {
+  const video = document.createElement("video");
+  video.src = src;
+  video.muted = true;
+  video.loop = true;
+  video.playsInline = true;
+  video.preload = "auto";
+  video.crossOrigin = "anonymous";
+  await new Promise<void>((resolve) => {
+    video.addEventListener("loadeddata", () => resolve(), { once: true });
+    video.addEventListener("error", () => resolve(), { once: true });
+    window.setTimeout(resolve, 8000);
+  });
+  return video;
+}
+
+/** A loop shows only once it has started; until then (or with reduced motion) the still does. */
+const playing = (v: HTMLVideoElement | null | undefined): v is HTMLVideoElement =>
+  !!v && v.readyState >= 2 && v.videoWidth > 0 && (v.currentTime > 0 || !v.paused);
+
 const contain = (iw: number, ih: number, bw: number, bh: number) => {
   const s = Math.min(bw / iw, bh / ih);
   return [iw * s, ih * s] as const;
@@ -86,9 +107,9 @@ const contain = (iw: number, ih: number, bw: number, bh: number) => {
 
 type Composite = {
   canvas: HTMLCanvasElement;
-  /** Redraws a video's current picture; images never need it. */
+  /** Redraws the current picture of its videos; stills never need it. */
   draw?: () => boolean;
-  video?: HTMLVideoElement;
+  videos?: readonly HTMLVideoElement[];
 };
 
 async function compose(
@@ -141,18 +162,7 @@ async function compose(
   plate();
 
   if (spec.kind === "video") {
-    const video = document.createElement("video");
-    video.src = spec.src;
-    video.muted = true;
-    video.loop = true;
-    video.playsInline = true;
-    video.preload = "auto";
-    video.crossOrigin = "anonymous";
-    await new Promise<void>((resolve) => {
-      video.addEventListener("loadeddata", () => resolve(), { once: true });
-      video.addEventListener("error", () => resolve(), { once: true });
-      window.setTimeout(resolve, 8000);
-    });
+    const video = await loadLoop(spec.src);
     const draw = () => {
       if (video.readyState < 2 || !video.videoWidth) return false;
       plate();
@@ -176,7 +186,7 @@ async function compose(
       return true;
     };
     draw();
-    return { canvas, draw, video };
+    return { canvas, draw, videos: [video] };
   }
 
   const imgs = await Promise.all(spec.shots.map((s) => loadImage(s.src)));
@@ -206,7 +216,11 @@ async function compose(
     return { canvas };
   }
 
-  // A row of screens at one height, each with its label underneath.
+  // A row of screens at one height, each with its label underneath. A screen
+  // with a loop plays it in place of its still once the loop has started.
+  const loops = await Promise.all(
+    spec.shots.map((s: Shot) => (s.loop ? loadLoop(s.loop) : Promise.resolve(null))),
+  );
   const labelled = spec.shots.some((s: Shot) => s.label);
   const label = H * 0.024;
   let h = H * (labelled ? 0.66 : 0.74);
@@ -221,22 +235,33 @@ async function compose(
     total = max;
   }
   const y = (H - h - (labelled ? label * 2.4 : 0)) / 2;
-  let x = rx + (rw - total) / 2;
-  ctx.font = `400 ${label}px ${font}`;
-  ctx.textAlign = "center";
-  imgs.forEach((img, i) => {
-    const w = ratios[i]! * h;
-    const phone = ratios[i]! < 0.62;
-    screen(img, 0, 0, img.naturalWidth, img.naturalHeight, x, y, w, h, phone ? w * 0.1 : H * 0.01);
-    const text = spec.shots[i]!.label;
-    if (text) {
-      ctx.fillStyle = colors.text;
-      ctx.globalAlpha = 0.72;
-      ctx.fillText(text.toUpperCase(), x + w / 2, y + h + label * 1.9);
-      ctx.globalAlpha = 1;
-    }
-    x += w + gap;
-  });
+  const drawRow = () => {
+    plate();
+    let x = rx + (rw - total) / 2;
+    ctx.font = `400 ${label}px ${font}`;
+    ctx.textAlign = "center";
+    imgs.forEach((img, i) => {
+      const w = ratios[i]! * h;
+      const phone = ratios[i]! < 0.62;
+      const loop = loops[i];
+      const [source, sw, sh] = playing(loop)
+        ? [loop, loop.videoWidth, loop.videoHeight]
+        : [img, img.naturalWidth, img.naturalHeight];
+      screen(source, 0, 0, sw, sh, x, y, w, h, phone ? w * 0.1 : H * 0.01);
+      const text = spec.shots[i]!.label;
+      if (text) {
+        ctx.fillStyle = colors.text;
+        ctx.globalAlpha = 0.72;
+        ctx.fillText(text.toUpperCase(), x + w / 2, y + h + label * 1.9);
+        ctx.globalAlpha = 1;
+      }
+      x += w + gap;
+    });
+    return true;
+  };
+  drawRow();
+  const videos = loops.filter((v): v is HTMLVideoElement => v !== null);
+  if (videos.length) return { canvas, draw: drawRow, videos };
   return { canvas };
 }
 
@@ -657,7 +682,7 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
     const aspect = f.full ? 1 : r.width / Math.max(1, r.height);
     f.vertical = vertical;
     try {
-      f.composite?.video?.pause();
+      f.composite?.videos?.forEach((v) => v.pause());
       f.composite = await compose(spec, aspect, o.colors, font);
     } catch {
       return;
@@ -822,15 +847,20 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       const inView = vertical
         ? r.bottom > 0 && r.top < innerHeight
         : r.right > 0 && r.left < innerWidth;
-      const video = f.composite?.video;
+      const videos = f.composite?.videos;
       if (!inView) {
         f.t = 0;
-        if (video && !video.paused) video.pause();
+        videos?.forEach((v) => {
+          if (!v.paused) v.pause();
+        });
         continue;
       }
       f.t += dt;
-      if (video && f.loaded) {
-        if (video.paused && !reduce) void video.play().catch(() => {});
+      if (videos && f.loaded) {
+        if (!reduce)
+          videos.forEach((v) => {
+            if (v.paused) void v.play().catch(() => {});
+          });
         if (f.composite?.draw?.()) upload(f);
       }
       if (!gl || !glh || !f.tex) continue;
@@ -856,12 +886,11 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       cancelAnimationFrame(raf);
       cleanups.forEach((fn) => fn());
       for (const f of frames) {
-        const v = f.composite?.video;
-        if (v) {
+        f.composite?.videos?.forEach((v) => {
           v.pause();
           v.removeAttribute("src");
           v.load();
-        }
+        });
         if (f.tex && glh) glh.gl.deleteTexture(f.tex);
       }
       glh?.release();

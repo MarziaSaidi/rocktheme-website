@@ -19,6 +19,8 @@ export type Shot = Readonly<{
   height: number;
   label?: string;
   alt?: string;
+  /** A muted loop of the screen's motion, drawn in place of the still while it plays. */
+  loop?: string;
 }>;
 
 export type FrameSpec =
@@ -90,12 +92,13 @@ const paragraphs = (text: string) =>
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
-const shot = (media: ImageMedia, label?: string): Shot => ({
+const shot = (media: ImageMedia, label?: string, loop?: string): Shot => ({
   src: media.src,
   width: media.width,
   height: media.height,
   label,
   alt: media.alt,
+  loop,
 });
 
 /** Shots of mixed shapes side by side at one height, with room for labels. */
@@ -161,7 +164,7 @@ function frameFor(visual: StoryVisual, key: string, full: boolean): ReelFrame | 
         : make({ kind: "screens", shots }, 16 / 9, visual.images.map((m) => m.alt).join(" "));
     }
     case "sequence": {
-      const shots = visual.items.map((item) => shot(item.media, item.label));
+      const shots = visual.items.map((item) => shot(item.media, item.label, item.loop));
       const label = [
         visual.heading,
         ...visual.items.map((item) => `${item.label}: ${item.media.alt}`),

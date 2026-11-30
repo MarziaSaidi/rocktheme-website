@@ -58,20 +58,29 @@ const media = {
     "Finished device welcome screen inviting the rider to discover Survue.",
   ),
   found: image(
-    "pairing-found.png",
-    "Finished pairing screen confirming that the Survue device was found.",
+    "pair-nearby-v4.png",
+    "Pairing sheet showing Survue Rear nearby with its battery level and a Connect button.",
   ),
-  ready: image("pairing-ready.png", "Finished pairing screen confirming that Survue is ready."),
-  clear: image("detection-clear.png", "Finished clear detection state with green road guides."),
+  ready: image(
+    "finish-setup-v4.png",
+    "Finish setup screen confirming the light is paired, alerts are on, and the microSD card is ready.",
+  ),
+  clear: image(
+    "ride-green-v4.png",
+    "Green ride state: a road seen from above with the rider at the top and a car far behind, and an All clear card reading Car far behind, 110 m.",
+  ),
   yellow: image(
-    "detection-level-one.png",
-    "Finished yellow detection state with a vehicle in the road view.",
+    "ride-yellow-v4.png",
+    "Yellow ride state: the car has moved up the road, with a Car approaching banner and a Caution card reading 64 m.",
   ),
   red: image(
-    "detection-level-two.png",
-    "Finished red detection state with a vehicle in the road view.",
+    "ride-red-v4.png",
+    "Red ride state: the car is right behind the rider, with a Car close behind banner and a High risk card reading 12 m.",
   ),
-  gallery: image("gallery.png", "Finished Gallery separating automatic and personal recordings."),
+  gallery: image(
+    "gallery-v4.png",
+    "Gallery of clips the light saved when a car or truck passed too close, with pass distance and speed.",
+  ),
   automatic: image(
     "automatic-recordings.png",
     "Finished Automatic Recordings list of saved clips.",
@@ -79,29 +88,36 @@ const media = {
     1097,
   ),
   settings: image(
-    "settings-theme.png",
-    "Finished Settings with Theme expanded and Sound and User Warnings visible.",
+    "settings-v4.png",
+    "Settings with the connected light, alert style, Survue alarm, device details, and appearance.",
+    430,
+    1000,
   ),
   home: image(
     "welcome-dark.png",
     "Finished Survue home with cycling imagery and Gallery, Detection, and Settings navigation.",
   ),
   contextPoster: image(
-    "context-video-poster.jpg",
-    "Still from the Survue interaction prototype showing the app in use.",
-    720,
-    1456,
+    "survue-demo-poster.jpg",
+    "Survue welcome screen on an iPhone: Know what’s coming from behind, with a Get started button.",
+    784,
+    1616,
   ),
 } as const;
 
 const prototype: VideoMedia = {
   kind: "video",
-  src: "/media/projects/survue/interaction-prototype.mp4",
-  title: "Survue interaction prototype showing the ride and changing detection states",
+  src: "/media/projects/survue/survue-demo.mp4",
+  title:
+    "Survue prototype walkthrough on an iPhone: pairing the light, finishing setup, a ride going from green to yellow to red, the ride summary, a saved close pass, settings, and switching from dark to light mode",
   poster: media.contextPoster,
 };
 
-const item = (label: string, screen: ImageMedia) => ({ label, media: screen });
+const item = (label: string, screen: ImageMedia, loop?: string) => ({
+  label,
+  media: screen,
+  ...(loop ? { loop: `/media/projects/survue/${loop}` } : {}),
+});
 
 export const survueProject = {
   id: "survue",
@@ -171,19 +187,20 @@ export const survueProject = {
             supportingPoints: [
               "Connect the light before a ride.",
               "See approaching cars during the ride.",
-              "Review recordings afterward.",
+              "Look back at close passes it saved.",
             ],
             title: "Helping cyclists see what’s behind them",
             description:
-              "Survue is a bike tail light with a camera that detects approaching cars. It tracks their position and movement, then warns the rider through a speaker and a phone app.\n\nI designed the app, including connecting the device, viewing approaching cars, reviewing recordings, and changing settings. I also helped build it in C# with two engineering interns.",
+              "Survue is a bike tail light with a camera that detects approaching cars. It tracks their position and movement, then warns the rider through a speaker and a phone app.\n\nI designed the app, including connecting the device, seeing approaching cars, reviewing close passes, and changing settings. I also helped build it in C# with two engineering interns.",
             visual: {
               type: "video",
               media: prototype,
               fit: "contain",
               playback: "controls",
               label: "Prototype",
-              crop: { top: 4, right: 12, bottom: 3, left: 13 },
-              corner: [14, 6.5],
+              // The video is the phone on the plate colour; trim to the phone's outline.
+              crop: { top: 16, right: 21, bottom: 64, left: 21 },
+              corner: [15.2, 7.4],
             },
           },
         ],
@@ -224,14 +241,14 @@ export const survueProject = {
             summary: "Give setup, riding, and recordings their own places.",
             supportingPoints: [
               "Pair the light before riding.",
-              "Keep ride controls below the road view.",
-              "Separate automatic and personal recordings.",
+              "Keep the road view clear while riding.",
+              "Save close passes without the rider asking.",
             ],
             title: "Separate setup, riding, and recordings",
             description:
-              "I started by mapping the screens and how people would move between them.\n\nBefore a ride, riders connect the light to their phone. During the ride, they use the Detection screen to see approaching cars. Afterward, they can open Gallery to review recordings.\n\nPairing shows the connection progress, from searching for a device to confirming it’s ready. Gallery separates clips saved automatically by the light from recordings started by the rider.",
+              "I started by mapping the screens and how people would move between them.\n\nBefore a ride, riders connect the light to their phone. During the ride, the Ride screen shows approaching cars. Afterward, Gallery shows the close passes the light recorded.\n\nPairing walks through finding the light, securing the connection, and a short setup checklist. Gallery collects the clips the light saved on its own whenever a car came too close.",
             decision:
-              "I kept setup and recording lists off the riding screen. The controls available while riding were limited to muting the alarm, starting a recording, and checking the battery. I placed them below the road view so they wouldn’t cover it.",
+              "I kept setup and the clip list off the riding screen. While riding, the rider can turn the alert sound off or end the ride, and speed, ride time, and battery sit in one line of small text. All of it stays below the road view so nothing covers it.",
             visual: {
               type: "sequence",
               heading: "Original wireframes",
@@ -274,67 +291,88 @@ export const survueProject = {
           },
           {
             id: "final-direction",
-            summary: "Keep the road fixed while the warning and vehicle position change.",
+            summary: "Keep the road and layout fixed while the car and color change.",
             supportingPoints: [
               "Switch between the three states to compare.",
-              "An alarm supports the visual warning.",
+              "Sound and haptics back up the color.",
               "Rider testing is still needed.",
             ],
             annotations: [
               {
-                x: 74,
-                y: 24,
+                x: 64,
+                y: 56,
                 shot: 0,
-                title: "A stable road view",
-                body: "The road stays in place across all warning states.",
+                title: "One road at every level",
+                body: "The rider sits at the top and cars come up from behind. Here the nearest one is still 110 m back.",
               },
               {
-                x: 74,
-                y: 24,
+                x: 63,
+                y: 48,
                 shot: 1,
-                title: "A stable road view",
-                body: "The road stays in place across all warning states.",
+                title: "One road at every level",
+                body: "The car moves up the road as it closes in, and the road turns yellow.",
+              },
+              {
+                x: 37,
+                y: 40,
+                shot: 2,
+                title: "One road at every level",
+                body: "At 12 m the car is right behind the rider, the road turns red, and the light starts saving the pass.",
               },
               {
                 x: 74,
-                y: 24,
-                shot: 2,
-                title: "A stable road view",
-                body: "The road stays in place across all warning states.",
-              },
-              {
-                x: 76,
-                y: 74,
+                y: 79,
                 shot: 0,
-                title: "Controls below the road",
-                body: "Recording and other ride controls stay outside the road view.",
+                title: "Distance in large type",
+                body: "Even when it’s clear, the card says how far back the nearest car is.",
               },
               {
-                x: 76,
-                y: 74,
+                x: 40,
+                y: 78,
                 shot: 1,
-                title: "Controls below the road",
-                body: "Recording and other ride controls stay outside the road view.",
+                title: "Distance in large type",
+                body: "The card names the level and gives the distance, readable at a glance.",
               },
               {
-                x: 76,
+                x: 36,
                 y: 74,
                 shot: 2,
-                title: "Controls below the road",
-                body: "Recording and other ride controls stay outside the road view.",
+                title: "Distance in large type",
+                body: "At high risk the card adds one instruction: hold your line and stay visible.",
+              },
+              {
+                x: 84,
+                y: 90.5,
+                shot: 0,
+                title: "Controls stay put",
+                body: "The sound button and End ride stay in the same place at every level.",
+              },
+              {
+                x: 84,
+                y: 90.5,
+                shot: 1,
+                title: "Controls stay put",
+                body: "The sound button and End ride stay in the same place at every level.",
+              },
+              {
+                x: 84,
+                y: 90.5,
+                shot: 2,
+                title: "Controls stay put",
+                body: "The sound button and End ride stay in the same place at every level.",
               },
             ],
             title: "Keep the layout consistent as the warning changes",
             emphasis: "warning",
             description:
-              "In the final design, the road stays in the same place while the car’s position and warning color change.\n\nGreen, yellow, and red show the warning levels. The light also sounds an alarm when a car becomes a hazard, so the warning doesn’t depend on the rider seeing the color.\n\nKeeping the layout consistent was intended to make changes easier to notice. That still needed to be tested with riders.",
+              "All three levels use the same view: a road seen from above, with the rider at the top and the car coming up from behind. As the car closes in, it moves up the road and the road changes from green to yellow to red.\n\nA banner at the top names the warning, and the card below gives the level and the distance in large type. At high risk it adds one instruction, “Hold your line and stay visible,” and the tail camera starts saving the pass.\n\nThe road, card, and End ride button stay in the same places at every level, so only the color, the distance, and the car’s position change. The light also warns with sound, and the phone with haptics, so the rider doesn’t have to look down. That layout still needs testing with riders.",
             visual: {
               type: "sequence",
               heading: "Same road · changing warning",
               items: [
-                item("Green", media.clear),
-                item("Yellow", media.yellow),
-                item("Red", media.red),
+                item("Green", media.clear, "ride-green.mp4"),
+                item("Yellow", media.yellow, "ride-yellow.mp4"),
+                item("Red", media.red, "ride-red.mp4"),
               ],
             },
           },
@@ -348,23 +386,23 @@ export const survueProject = {
             id: "whole-product",
             summary: "I designed the app and helped two engineering interns build it in C#.",
             supportingPoints: [
-              "Delivered pairing, detection, gallery, and settings.",
+              "Delivered pairing, riding, gallery, and settings.",
               "The app was built from these designs.",
               "No rider-testing results are available.",
             ],
             title: "I designed the app and helped build it",
             description:
-              "I delivered the screens and interactive prototype for pairing, detection, recordings, and settings. I presented the design to the founder, then worked with two engineering interns to build the app in C#.",
+              "I delivered the screens and interactive prototype for pairing, riding, close passes, and settings. Gallery lists every pass the light saved on its own, with how close the car came and how fast it was going. I presented the design to the founder, then worked with two engineering interns to build the app in C#.",
             outcome:
               "The app was built from these designs. I don’t have rider testing results to show how well the warning screen worked during a ride.",
-            next: "I’d test whether riders can identify the warning level after a brief glance. I’d also correct the red screen’s “Level Risk 1” label and test whether showing car speed helps riders understand the warning.",
+            next: "I’d test whether riders can identify the warning level after a brief glance. I’d also test whether riders read the car’s position on the road or rely on the distance number.",
             visual: {
               type: "sequence",
-              heading: "Pairing · Recordings · Settings",
+              heading: "Setup · Close passes · Settings",
               items: [
-                item("Device found", media.found),
-                item("Ready", media.ready),
-                item("Gallery", media.gallery),
+                item("Pair", media.found, "pair-nearby.mp4"),
+                item("Finish setup", media.ready, "finish-setup.mp4"),
+                item("Gallery", media.gallery, "gallery.mp4"),
                 item("Settings", media.settings),
               ],
             },

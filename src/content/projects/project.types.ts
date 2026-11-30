@@ -265,7 +265,12 @@ export type StoryVisual =
       heading?: string;
       tone?: "dark" | "paper";
       layout?: "row" | "board" | "mosaic";
-      items: readonly Readonly<{ label: string; media: ImageMedia }>[];
+      /**
+       * `loop` is a short muted MP4 of the screen's own motion, exported from the
+       * design file. It plays in place of `media`, which stays as its still: the
+       * poster, the reduced-motion frame and the image in the screen explorer.
+       */
+      items: readonly Readonly<{ label: string; media: ImageMedia; loop?: string }>[];
     }>
   | Readonly<{
       type: "palette";
