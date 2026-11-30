@@ -569,11 +569,6 @@
   }
 }
 
-/* The entry first reveals the logo and live demo; readable copy joins at arrival. */
-:global(body:has([data-site-entry][data-portal-active]:not([data-revealing]))) .words > * {
-  opacity: calc(1 - var(--entry-stack, 0));
-}
-
 /* The same project is composed vertically while seen through the arch.
  * The framing weight returns to zero as the camera arrives at the Work view. */
 @media (min-width: 64rem) {
@@ -590,9 +585,6 @@
       (1 - var(--entry-stack, 0)) * calc(4.5 * var(--frame-pitch) - 2rem) + var(--entry-stack, 0) *
         44vw
     );
-  }
-  :global(body:has([data-site-entry][data-portal-active]:not([data-revealing]))) .cta {
-    opacity: calc(1 - var(--entry-stack, 0));
   }
   :global(body:has([data-site-entry][data-portal-active]:not([data-revealing])))
     .detail

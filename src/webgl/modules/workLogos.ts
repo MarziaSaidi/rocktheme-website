@@ -227,6 +227,8 @@ export function createWorkLogos(
   let destroyed = false;
   let entryProgress: number | null = null;
   let entryStack = 0;
+  /** When the entry's logo began to rise: once the demo has settled into its place, never before. */
+  let entryRiseAt: number | null = null;
   const entryForward = new Vector3();
   const entryRight = new Vector3();
   const entryUp = new Vector3();
@@ -511,14 +513,16 @@ export function createWorkLogos(
 
     setEntryProgress: (progress) => {
       if (progress === null && entryProgress !== null) {
-        // Release a completed arrival without replaying its normal rise.
+        // Hand the entry's rise on to normal browsing, carrying on where it is.
         const logo = shown === null ? null : logos[shown];
         if (logo) {
-          logo.from = logo.y;
+          logo.from = entryRiseAt === null ? logo.y : logo.sunk;
           logo.to = logo.rest;
-          logo.startAt = clock;
-          logo.duration = 0.001;
+          logo.startAt = entryRiseAt ?? clock;
+          logo.duration = RISE_SECONDS;
+          logo.root.visible = true;
         }
+        entryRiseAt = null;
       }
       entryProgress = progress;
     },
@@ -549,7 +553,9 @@ export function createWorkLogos(
     },
 
     settled: () => {
-      if (entryProgress !== null) return entryProgress >= 1 ? shown : null;
+      if (entryProgress !== null) {
+        return entryRiseAt !== null && clock >= entryRiseAt + RISE_SECONDS ? shown : null;
+      }
       const logo = shown === null ? null : logos[shown];
       return logo && logo.to === logo.rest && clock >= logo.startAt + logo.duration ? shown : null;
     },
@@ -562,9 +568,18 @@ export function createWorkLogos(
 
     update: (deltaSeconds) => {
       clock += deltaSeconds;
+      // The entry's logo waits under the water while the demo moves from the
+      // arch to its place beside it, so the two never cross; then it rises.
+      if (entryProgress === null || entryStack > 0.001) entryRiseAt = null;
+      else entryRiseAt ??= clock;
       logos.forEach((logo, index) => {
-        if (!logo || !logo.root.visible) return;
+        if (!logo) return;
         const directed = index === shown && entryProgress !== null;
+        // Framed in the arch, the whole group is scaled up towards the camera,
+        // which would lift even a sunk logo clear of the water: keep it unseen
+        // until its own rise begins, so only the demo shows there.
+        if (directed) logo.root.visible = entryRiseAt !== null;
+        if (!logo.root.visible) return;
         // The entry prepares the destination behind its closed passage.
         // Normal browsing retains its own rise/sink timing.
         const k = directed
@@ -574,8 +589,11 @@ export function createWorkLogos(
         // Headed up (or already there, after a re-placement), or headed down.
         const up = logo.to === logo.rest;
         const previous = logo.y;
+        // Through the arch only the demo shows (it carries the logo already).
+        const entryRise =
+          entryRiseAt === null ? 0 : Math.min(1, (clock - entryRiseAt) / RISE_SECONDS);
         logo.y = directed
-          ? logo.sunk + (logo.rest - logo.sunk) * easeInOut(k)
+          ? logo.sunk + (logo.rest - logo.sunk) * easeOut(entryRise)
           : logo.from + (logo.to - logo.from) * (rising ? easeOut(k) : easeInOut(k));
         // Once up it hangs in the air with a slow breath, as if still carrying the water's weight.
         const breath =
@@ -583,16 +601,6 @@ export function createWorkLogos(
             ? Math.sin(clock * 0.6) * logo.height * 0.03
             : 0;
         logo.root.position.set(logo.base.x, logo.y + breath, logo.base.z);
-        if (directed && entryStack > 0 && placedWith && !placedWith.narrow) {
-          const halfHeight = WORK_PLANE_DISTANCE * Math.tan((placedWith.fov * Math.PI) / 360);
-          const middle = placedWith.gutter + logo.share.wide / 2;
-          logo.root.position
-            .addScaledVector(
-              entryRight,
-              (0.5 - middle) * 2 * halfHeight * placedWith.aspect * entryStack,
-            )
-            .addScaledVector(entryUp, (SETTLE_AT.wide - 0.21) * 2 * halfHeight * entryStack);
-        }
         // The reflection's top stays at the waterline, and shows once the logo has cleared it.
         logo.reflection.position.y = -logo.root.position.y / logo.height;
         const uniforms = logo.reflection.material.uniforms;
