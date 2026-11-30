@@ -6,6 +6,7 @@ import { sectionAnchors } from "@/config/sections";
 
 import { BEATS, scrollForProgress } from "./bioPacing";
 import styles from "./ChapterRail.module.css";
+import { glideTo } from "./glide";
 
 /**
  * The About page's sections, drawn down the right margin: the hero, the bio,
@@ -80,26 +81,6 @@ function offsetFor(chapter: number, { story, river }: Parts) {
     return top + (river.offsetHeight - window.innerHeight) * IN_SHORT_LAND;
   }
   return scrollForProgress(story, BIO_LAND);
-}
-
-/** A glide the camera's spring can follow: long for far, short for near. */
-function glideTo(top: number) {
-  const from = window.scrollY;
-  const distance = top - from;
-  if (Math.abs(distance) < 2) return () => {};
-  const duration = Math.min(1800, 700 + Math.abs(distance) * 0.25);
-  const start = performance.now();
-  let frame = requestAnimationFrame(function step(now) {
-    const t = Math.min(1, (now - start) / duration);
-    const eased = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
-    window.scrollTo({ top: from + distance * eased, behavior: "instant" });
-    if (t < 1) frame = requestAnimationFrame(step);
-  });
-  const stop = () => cancelAnimationFrame(frame);
-  // The visitor's own scroll always wins over the glide.
-  window.addEventListener("wheel", stop, { once: true, passive: true });
-  window.addEventListener("touchstart", stop, { once: true, passive: true });
-  return stop;
 }
 
 export function ChapterRail() {

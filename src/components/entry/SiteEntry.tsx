@@ -28,9 +28,23 @@ import { IntroDoorway, type IntroDoorwayHandle } from "./IntroDoorway";
 const ENTRY_KEY = "marzia-saidi:entered";
 const ENTRY_EVENT = "marzia-saidi:entry-change";
 
+/*
+ * Set once the visitor is inside the site in this page load: through the
+ * arch, or straight onto a case study. Moving within the site (a case study
+ * back to the index) then never raises the gate again, whatever the sound.
+ */
+let insideSite = false;
+
+function markInsideSite(): void {
+  if (insideSite) return;
+  insideSite = true;
+  window.dispatchEvent(new Event(ENTRY_EVENT));
+}
+
 function hasEntered(): boolean {
   try {
     if (new URLSearchParams(window.location.search).get("entry") === "preview") return false;
+    if (insideSite) return true;
     // Audible playback is blocked on reload by some browsers. Bring back the
     // choice so a fresh click can reliably start the remembered sound setting.
     return (
@@ -85,8 +99,12 @@ function rememberJourney(): void {
 
 export function SiteEntry({ children }: Readonly<{ children: React.ReactNode }>) {
   const pathname = usePathname();
+  const onStudy = pathname?.startsWith("/work/") ?? false;
+  useEffect(() => {
+    if (onStudy) markInsideSite();
+  }, [onStudy]);
   // A link to a case study (from a CV or an email) opens on the work, not the entrance.
-  if (pathname?.startsWith("/work/")) return <>{children}</>;
+  if (onStudy) return <>{children}</>;
   return <CinematicEntry>{children}</CinematicEntry>;
 }
 function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -128,7 +146,9 @@ function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
    * before it stands. With the gate gone there is nothing to wait for.
    */
   useEffect(() => {
-    if (entered) markDoorwayStanding();
+    if (!entered) return;
+    markDoorwayStanding();
+    markInsideSite();
   }, [entered]);
 
   useEffect(() => {
