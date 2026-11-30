@@ -891,3 +891,104 @@ Verified at 1440×900 and 390×844: each film loads after the dust arrival, play
 - Now there is one setting and one action. "SOUND On / Off" is in the frame's mono voice, with the chosen option white and underlined; it starts On, and On is disabled where the browser has no sound. "Enter" is styled as the Work index's "View case study" (Frama, hairline underline, dot arrow), full width on phones. A bottom gradient darkens the path under them.
 - Its accessible name is "Enter with sound" or "Enter without sound", following the switch. The switch is a `role=group` of `aria-pressed` buttons.
 - Rejected on the way: (v1) keeping both buttons with a fill and an underline, and (v2) both as matching CTAs. Boards are in design/intro-buttons-2026-11-27.
+
+## 2026-11-30 — Junior-to-mid-level case-study benchmark
+
+Scope: requested assessment, not a redesign. Read the four featured project records and inspected their local browser presentations at 1280×720, including Forma's annotated comparison and Survue's warning-state explorer. Sampled Kairo at 390×844. No production analytics, research notes, participant records, or client confirmation were supplied; authored results remain portfolio claims. No product code or case-study copy changed.
+
+### Research ledger and comparison limits
+
+All sources observed 2026-11-30. Page publication dates are unknown unless stated. These are selected public examples, not a ranked or representative sample of top-company hires. Compare the career stage of the work, not the author's current seniority. Older projects are used for narrative structure rather than current visual trends. Source confidence is high for what the author publicly describes, not independent verification of employment or results.
+
+| Reference | Project date | Evidence and use |
+| --- | --- | --- |
+| [Zining Ye: AzureML Annotation](https://zining.design/case-study-azureml-annotation-medium.html) | 2021 | Early Microsoft work; one-month scope, Aether usage as research input, competing entry/editing/display models, choice rationale and feedback limitations. Strongest decision-making comparison. Current bio includes both Designer 2 and lead responsibilities, so this is explicitly an early-project reference, not a claim about present level. |
+| [Zining Ye: AzureML design sprint](https://zining.design/case-study-azureml-design-sprint-medium.html) | 2022 | Six-week cross-functional sprint; explicit role, selection criteria and role-specific feedback. Useful for collaboration and convergence, not proof that proposal counts measure quality. |
+| [Davis Wanless: Amazon Prime Video internship](https://www.daviswanless.ca/amazon-internship) | 2016; author reports November launch | Intern-stage ownership, PM/engineering reviews, device constraints, three-day user test and handoff. Useful comparison for showing team contributions and delivery. Current product availability not verified. |
+| [Yilin Xue: Google internship](https://xueyilin.github.io/google-intern.html) | June–November 2017 | NDA-limited overview; describes research, feedback-led second version and launch involvement. Supports concise role/context and feedback narrative, not a detailed visual or research-quality comparison. |
+| [Ziqi Yang: Microsoft internship](https://ziqis-portfolio.webflow.io/work/microsoft) | May–August 2022 | Clearly labels intern role, mentor, team, timeframe and outputs; NDA limits public depth. Not treated as an exceptional full case-study benchmark merely because of the employer. |
+| [Work & Co](https://work.co/work/) | Dates unknown | Rechecked official index: Canada Goose, Pfizer and JW Anderson have concise product introductions. Presentation reference only; not an individual junior-level comparator. |
+| [Clay](https://clay.global/work) | Dates unknown | Rechecked Slack interactive demo, Discover mobile innovation and Google Jacquard connected experience descriptions. Relevant to demo clarity and hardware/app framing. Index text only; interaction not verified. |
+| [Metalab](https://www.metalab.com/work) | Dates unknown | Rechecked Midjourney and Suno descriptions, service labels and indexed imagery descriptions. Relevant to explaining AI products in plain language. Index text only; motion not verified. |
+
+No claim that agency work is recent or that these designers are currently junior. Agency work is a secondary presentation reference; individual early-career projects determine the professional storytelling comparison. Benchmark websites were read through web extraction, not subjected to responsive visual audits.
+
+### Rubric and assessment
+
+Scores are editorial judgments, not hiring probabilities or measured percentiles. Evaluate problem framing, decision rationale/alternatives, research and validation, ownership/collaboration, outcomes, and readable presentation. A 7 means a convincing junior case study with material evidence gaps; 8 means strong and approaching mid-level credibility; 9 requires unusually clear, supported decisions and learning. Scores are approximate holistic assessments rather than calculated averages.
+
+| Study | Score / 10 | Strongest evidence | Limiting evidence |
+| --- | --- | --- | --- |
+| Quill & Pigeon | 8 | Shipped feature; upload/review distinction, inline correction, preservation of existing data, browser/server validation | Research method, alternatives, collaborator decisions and beta-result denominator are not explained |
+| Forma | 7.5 | Five interviews and five usability participants, stated overlap, task-specific findings, before/after corrections | Revised designs not retested; limited evidence of studio business constraints |
+| Survue | 7 | Real hardware/app constraints, three warning concepts, stable layout, multimodal alerts, collaboration with engineers | No rider testing or evidence that final warning communicates risk better |
+| Kairo | 6.5 as product-design evidence; about 8 for demonstrated design-engineering scope | Working generated/refined flow, constrained capabilities, code-owned behavior, explicit demo boundary | Only creator-tested; desirability and superiority to a standard demo unvalidated |
+
+Overall assessment: approximately 7/10 against selected strong early-career top-company work. Strong junior evidence, uneven mid-level evidence. Do not conflate executable scope with proven usefulness. Portfolio shell art direction does not substitute for the quality of the product UI or evidence.
+
+### Five prioritized weaknesses and proposed fixes per study
+
+**Quill & Pigeon**
+1. Beta statement gives audience size without methodology. Explain whether 100 were invited, active, or observed import users; record task and observation method.
+2. No baseline for manual entry or import completion. Add available completion, help-request or time data with a period and denominator; state when unavailable.
+3. Claims research ownership without showing research. Include one actual finding and its source, linked to the review or merge decision.
+4. Few rejected alternatives. Explain inline repair versus rejecting a file, and auto-overwrite versus explicit replacement, using actual project history.
+5. Broad ownership leaves collaboration unclear. State who set the 100-contact limit, reviewed merge rules and approved launch; distinguish feature dates from the full internship if they differ.
+
+**Forma**
+1. Improvements have no follow-up evidence. Retest revised tasks with new participants and report what still fails.
+2. Findings live mainly in prose. Add a compact task/finding/change/result table using the existing five-person study; report counts rather than generalized percentages.
+3. Recruitment convenience narrows applicability. Make membership model and participant relevance easy to scan; acknowledge friends/family recruitment.
+4. Studio-side rules are underexplained. Document the actual prototype's cancellation window, credits, full-class and balance rules; identify assumptions explicitly.
+5. Generic opening undersells the learning. Lead with the booking/refund comprehension problem and three evidence-led corrections while retaining certificate/prototype context.
+
+**Survue**
+1. Central glance-comprehension assumption is untested. Evaluate warning comprehension in a controlled simulation and document method and limitations.
+2. Concept progression is designer rationale without external evidence. Identify founder/engineering feedback if it exists and explain selection criteria for distance, risk number and road view.
+3. Hardware uncertainty is missing from the story. Show actual supported disconnect, stale detection, battery and multiple-vehicle behavior; do not invent implemented states.
+4. Team ownership needs a concrete example. Explain one documented design/engineering compromise and what the two engineering interns owned.
+5. Built status does not establish rider benefit. Separate delivered app scope, known distribution/release status and unmeasured rider outcomes in the outcome section.
+
+**Kairo**
+1. The target user's problem remains a hypothesis. Observe prospective demo visitors and define which audience would benefit.
+2. No comparison with a standard tour. Test comprehension and task success against one; report sample and results without implying conversion impact.
+3. Architecture claim lacks visible failure examples. Show unsupported requests, invalid output, latency and recovery behavior that the app actually handles.
+4. Claims of retaining context need precise boundaries. Distinguish retained scenario specification from reset booking selections and show both in a before/after example.
+5. Published screenshots must match the narrated scenario. The browser refinement frame shows dentist/trial-consultation context alongside piano-lesson text; capture one consistent, traceable sequence before using it as evidence.
+
+### Five weaknesses and proposed fixes: shared case-study presentation
+
+1. The horizontal reel takes sequential exploration to find proof. Offer an immediate summary of problem, own contribution, key decision, status and strongest result.
+2. Essential reasoning is behind Design details controls. Surface the most consequential rationale next to its screen; keep extended explanation optional.
+3. Text and evidence occupy separate reel items. Keep one decisive annotated example readable together in the default flow.
+4. Compact screen content requires opening/zooming. Promote relevant crops or larger evidence views while preserving full-screen access.
+5. Sparse mobile opening delays product evidence in the Kairo sample. Bring one product visual or key finding into the opening reading sequence; verify the settled phone experience before changing layout.
+
+### Reference matrix and proposed direction
+
+AzureML alternatives → add actual rejected options and selection criteria to Quill/Survue. Amazon collaboration → show one specific partner decision and handoff per real project. Google's feedback-led second version → complete Forma's retest and report learning. Clay's Slack demo framing → distinguish Kairo's working demonstration from evidence of user benefit. Agency introductions → make problem and contribution quickly understandable without mimicking their branding.
+
+Possible directions: (1) evidence-first summary plus existing reel, (2) linear editorial reader with optional screen explorers, (3) engineering-led demonstration with measured task evidence. Recommend direction 1 for a small future improvement that preserves the authored site. Keep existing brand, media and navigation; use current type/color tokens and existing accessible controls. No replacement design system or implementation is needed for this rating request.
+
+Acceptance criteria for future authorized work: claims have method/source/limits; contribution is distinct from team output; each key decision has visible evidence; revised and measured results remain distinct; desktop and mobile reading have settled-state visual checks. Current review opened all four desktop studies, exercised Forma and Survue evidence controls, sampled mobile Kairo and reset viewport afterward. It was not a full accessibility/performance audit. No build/tests run because no application code changed.
+
+### 2026-11-30 — Quill & Pigeon first implementation pass
+
+Authorization: user selected Quill & Pigeon for the first update. Scope is the authored story, using existing components, original media, olive palette, navigation, and screen explorers. No shared layout, animation, or other case-study changes.
+
+Plan: update `src/content/projects/records/quill-and-pigeon.project.ts`; surface existing ownership, scope, decision rationale, alternative and tradeoff in default summaries; retain detailed explanations and evidence controls. Keep story/stage IDs for deep links. Check content validation, TypeScript, formatting, lint and desktop/phone browser reading. Risk: the beta claim is underspecified, and an older asset-map note contradicts the current project record's scope/outcome statements. Do not invent a method or collaborator to fill this gap. Ask the owner while completing independent editing.
+
+References: rechecked [AzureML Annotation](https://zining.design/case-study-azureml-annotation-medium.html) and [Clay's work index](https://clay.global/work) on 2026-11-30; publication dates unknown. AzureML's 2021 project supports exposing actual alternatives and criteria; Clay's Slack demo description supports clear demonstration framing. Text observations only, no new claims about motion or recency. Work & Co and Metalab observations in the same-day benchmark ledger remain relevant to this same project. No reference styling copied.
+
+Directions considered: (1) refine authored summaries within the existing reel, (2) add a new overview component, (3) replace the reel with a linear reader. Selected 1 to make a small reviewable first pass with no cross-project behavior changes. Existing typography, layout rules, colors and component states remain the design specification.
+
+Five weaknesses and changes for the case-study page:
+1. Opening described functionality without a concise delivery signal. Lead now gives authored ownership, 100-contact capacity, review checkpoint and 2025 shipment; overview summarizes problem, decision and delivery.
+2. Dates could read as feature duration. Timeline now explicitly labels January–August as the internship.
+3. Review alternative and cost were hidden. Default summary/bullets now explain keeping all rows together, uncertainty about skipped rows and the added review step for clean files. These facts were already in `considered` and `tradeoff`; no new historical alternative added.
+4. Validation and existing-contact summaries repeated functionality. They now state the choices, distinguishing blocking errors from warnings, preserving corrections, and requiring an explicit address replacement choice. Original screenshots and annotated field guidance retained.
+5. Outcome headline described a completion screen. It now identifies shipment and the next measurement question. Existing beta claim retained verbatim pending owner's clarification; it has not been converted to a completion rate, adoption figure or time-saving result.
+
+Verification: local route loaded successfully. Inspected desktop opening and the revised review section at 1280×720; opened and closed Design details and confirmed the original considered/tradeoff text. At 390×844, inspected the settled review card and its screen, the validation card, and annotated screen explorer; exercised Next decision and closed the explorer. Text and controls fit in the inspected sections. Cover resize capture included a transition and is not a settled-state motion assessment. Viewport reset. Content validation and TypeScript passed; targeted formatting corrected. No new tests added for a content-only update. Full performance/accessibility audit and production build are outside this narrow verification.
+
+Remaining factual work: what 100 beta users means, how help-free importing was observed, research sources, collaborator roles and launch approval. A concise question was sent to the owner during work. No findings, participant quotes or business metrics fabricated. This pass improves the account of existing evidence; it does not make the unmeasured result a proven usability improvement.
