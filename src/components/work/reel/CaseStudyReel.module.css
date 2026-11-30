@@ -744,7 +744,8 @@
   text-decoration: underline;
   text-underline-offset: 0.25rem;
 }
-.annotatedImage img {
+.annotatedImage img,
+.annotatedImage video {
   display: block;
   width: 100%;
   height: auto;

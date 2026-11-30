@@ -13,6 +13,14 @@ const subscribeToViewport = (notify: () => void) => {
 const isNarrowViewport = () => window.matchMedia("(max-width: 999px)").matches;
 const serverViewport = () => false;
 
+const subscribeToMotion = (notify: () => void) => {
+  const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+};
+const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const serverMotion = () => true;
+
 /** Original evidence, with visitor-controlled states and authored pointers. */
 export function StudyExplorer({
   item,
@@ -37,6 +45,7 @@ export function StudyExplorer({
 
   const frame = item.type === "frame" ? item : null;
   const narrow = useSyncExternalStore(subscribeToViewport, isNarrowViewport, serverViewport);
+  const still = useSyncExternalStore(subscribeToMotion, prefersReducedMotion, serverMotion);
   // Authored pointers use the original image coordinates. Only substitute
   // an unannotated responsive asset, so those coordinates never drift.
   const mobileEvidence = narrow && frame?.mobile && !frame.annotations?.length;
@@ -134,13 +143,28 @@ export function StudyExplorer({
                   className={styles.annotatedImage}
                   style={{ "--image-ratio": shot.width / shot.height } as CSSProperties}
                 >
-                  <Image
-                    src={shot.src}
-                    alt={shot.alt ?? item.label}
-                    width={shot.width}
-                    height={shot.height}
-                    unoptimized
-                  />
+                  {shot.loop && !still ? (
+                    <video
+                      key={shot.loop}
+                      src={shot.loop}
+                      poster={shot.src}
+                      width={shot.width}
+                      height={shot.height}
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                      aria-label={shot.alt ?? item.label}
+                    />
+                  ) : (
+                    <Image
+                      src={shot.src}
+                      alt={shot.alt ?? item.label}
+                      width={shot.width}
+                      height={shot.height}
+                      unoptimized
+                    />
+                  )}
                   {showPointers
                     ? annotations.map((a, i) => (
                         <button
