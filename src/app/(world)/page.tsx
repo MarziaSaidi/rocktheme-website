@@ -13,9 +13,9 @@ import { WORDMARKS } from "@/content/projects/wordmarks";
  * Sources live in design/work-films; case-study media stays in the project records.
  */
 const BANNER_FILMS: Record<string, string> = {
-  "quill-and-pigeon":
-    "Quill & Pigeon: spreadsheet cells, date validation, and contact import",
-  survue: "Survue: the road turns green, amber, then red as a car approaches from behind",
+  "quill-and-pigeon": "Quill & Pigeon: spreadsheet cells, date validation, and contact import",
+  survue:
+    "Survue: a car comes up behind the rider, the road turns green, amber, then red, and the app switches to light mode",
   forma: "Forma: pick a day and a class, see the balance drop from 200 to 160, then book",
   kairo: "Kairo: a visitor’s words become a demo, then a plain-language refinement updates it",
 };
