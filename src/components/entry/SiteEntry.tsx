@@ -38,19 +38,24 @@ let insideSite = false;
 function markInsideSite(): void {
   if (insideSite) return;
   insideSite = true;
+  try {
+    window.sessionStorage.setItem(ENTRY_KEY, "true");
+  } catch {
+    // A blocked storage API only means the intro returns on reload.
+  }
   window.dispatchEvent(new Event(ENTRY_EVENT));
+  // Let in without the gate (a reload, a case study): the remembered sound
+  // setting starts now, or on the first press if the browser holds it back.
+  window.dispatchEvent(new Event("marzia-saidi:sound-entry"));
 }
 
 function hasEntered(): boolean {
   try {
     if (new URLSearchParams(window.location.search).get("entry") === "preview") return false;
     if (insideSite) return true;
-    // Audible playback is blocked on reload by some browsers. Bring back the
-    // choice so a fresh click can reliably start the remembered sound setting.
-    return (
-      window.sessionStorage.getItem(ENTRY_KEY) === "true" &&
-      window.sessionStorage.getItem("marzia-saidi:sound") !== "on"
-    );
+    // A reload keeps the visitor on the page they were on; only a new tab
+    // or session walks through the arch again.
+    return window.sessionStorage.getItem(ENTRY_KEY) === "true";
   } catch {
     return false;
   }
