@@ -65,7 +65,7 @@ export const quillAndPigeonProject = {
   id: "quill-and-pigeon",
   slug: "quill-and-pigeon",
   title: "Quill & Pigeon",
-  order: 6,
+  order: 11,
   year: 2025,
   category: "Web product",
   role: ["Design + Development Intern"],
