@@ -168,7 +168,7 @@ export const survueProject = {
       timeline: "September to December 2024",
       team: "Founder and two engineering interns",
       roleNote: "I led the app design and worked on development with two engineering interns.",
-      status: "App built from my designs",
+      status: "Built · from my designs",
       deliverables: {
         design:
           "App structure, user flows, wireframes, interface design, interactive prototype, and development in C#.",

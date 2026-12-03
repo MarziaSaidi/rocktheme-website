@@ -72,7 +72,7 @@ export const formaProject = {
           "I designed the experience and built the front end in HTML, CSS and JavaScript. I interviewed five recent fitness-class bookers and tested the prototype with five participants, then revised booking balances, cancellation refunds and membership access. Those revisions have not yet been retested.",
       },
       timeline: "Design · 2023; prototype and testing · 2026",
-      status: "Revised prototype · not yet retested",
+      status: "Built · prototype",
       roleNote: "Google UX Design certificate project, revisited in 2026",
       platform: "Phone, tablet and desktop",
       projectType: "Google UX Design certificate project",
