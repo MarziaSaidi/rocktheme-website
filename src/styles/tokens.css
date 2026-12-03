@@ -46,7 +46,8 @@
   --border-subtle: 1px solid var(--color-line-strong);
 
   /* ---------------------------------------------------------- Typography */
-  --font-display: var(--font-ivar), Georgia, serif;
+  /* One sans voice: display and reading share PP Frama. */
+  --font-display: var(--font-frama), system-ui, sans-serif;
   --font-body: var(--font-frama), system-ui, sans-serif;
   /* Hero and section headings share one display voice. */
   --font-hero-display: var(--font-display);
