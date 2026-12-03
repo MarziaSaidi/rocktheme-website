@@ -24,14 +24,6 @@ const readingSans = localFont({
   display: "swap",
 });
 
-const displaySerif = localFont({
-  src: "../styles/fonts/IvarHeadline-Regular.woff2",
-  weight: "400",
-  variable: "--font-ivar",
-  display: "swap",
-  adjustFontFallback: "Times New Roman",
-});
-
 // The frame's labels and buttons.
 const frameMono = JetBrains_Mono({
   subsets: ["latin"],
@@ -50,10 +42,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${readingSans.variable} ${displaySerif.variable} ${frameMono.variable}`}
-    >
+    <html lang="en" className={`${readingSans.variable} ${frameMono.variable}`}>
       <head>
         {/*
          * The CSS stand-in environment only appears when the scene asks for it
