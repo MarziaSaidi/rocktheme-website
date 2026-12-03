@@ -230,8 +230,9 @@
     font-size: 0.75rem;
   }
 
+  /* Sized so each of the headline's three lines fits the column without wrapping. */
   .headline {
-    font-size: clamp(3.25rem, 17.5vw, 4.75rem);
+    font-size: clamp(2.75rem, 15.5vw, 4.75rem);
   }
 
   .lead {

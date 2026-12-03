@@ -64,13 +64,15 @@ export const kairoProject = {
       },
       timeline: "2026",
       roleNote: "Independent project",
-      status: "Live prototype",
+      status: "Built · live prototype",
       deliverables: {
         design: "Interaction and demo flow",
         code: "Full app in Next.js with Claude",
       },
       platform: "Web",
       projectType: "Independent prototype",
+      externalUrl: "https://kairo-one-theta.vercel.app/",
+      externalLabel: "Try Kairo",
       responsibilities: [
         "Product Strategy",
         "Interaction Design",

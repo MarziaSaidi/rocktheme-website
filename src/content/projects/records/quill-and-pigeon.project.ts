@@ -109,7 +109,7 @@ export const quillAndPigeonProject = {
       },
       timeline: "Internship · January–August 2025",
       roleNote: "I owned this feature from research through design, development, and launch.",
-      status: "Shipped to production",
+      status: "Shipped · in production",
       deliverables: {
         design:
           "Research, upload and review screens, error messages, and development using TypeScript and Node.js.",
@@ -126,7 +126,7 @@ export const quillAndPigeonProject = {
       tools: ["TypeScript", "JavaScript", "Node.js"],
       platform: "Web",
       projectType: "Bulk contact import",
-      externalUrl: "https://quillandpigeon.com/",
+      externalUrl: "https://www.quillandpigeon.com/",
       externalLabel: "Visit site",
     },
     stages: [

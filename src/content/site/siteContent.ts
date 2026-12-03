@@ -35,8 +35,8 @@ export const siteContent = {
   ] satisfies readonly NavigationItem[],
   skipLinkLabel: "Skip to main content",
   hero: {
-    displayLines: ["Craft,", "Taste &", "Code."],
-    accessibleHeading: "Craft, taste and code.",
+    displayLines: ["From the first", "sketch to the", "last commit."],
+    accessibleHeading: "From the first sketch to the last commit.",
     lead: "I design interfaces and ship the production code behind them.",
     scrollLabel: "Scroll to enter",
     planeGroupLabel: "Featured project previews",

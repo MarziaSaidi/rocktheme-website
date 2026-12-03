@@ -24,8 +24,8 @@ type Mark = Readonly<{ label: string; paths: readonly string[] }>;
 
 /** One drawing per section, on a 24 grid, in page order. */
 const MARKS: readonly Mark[] = [
-  // Craft, taste & code: the hero, as code brackets.
-  { label: "Craft, taste & code", paths: ["M8.5 7.5L4 12l4.5 4.5", "M15.5 7.5L20 12l-4.5 4.5", "M13.2 6l-2.4 12"] },
+  // The hero (first sketch to last commit), as code brackets.
+  { label: "First sketch to last commit", paths: ["M8.5 7.5L4 12l4.5 4.5", "M15.5 7.5L20 12l-4.5 4.5", "M13.2 6l-2.4 12"] },
   // The bio: the mountain it is told on.
   { label: "About me", paths: ["M3.5 19.5h17", "M5 19.5L10.5 8l2.8 3.8 1.9-2.3 4.3 10"] },
   // In short: the facts, a row at a time.
