@@ -223,6 +223,25 @@
   }
 }
 
+/*
+ * Four full rows only fit beside the moon with tall room to spare: on
+ * portraits and on landscapes under ~1000px the work keeps name and year,
+ * its roles left to the case studies.
+ */
+@media (max-aspect-ratio: 6 / 5), (max-height: 72rem) {
+  .section[data-motion] .item:has(.year) .note {
+    display: none;
+  }
+  .section[data-motion] .item + .item:has(.year) {
+    margin-block-start: 0.3rem;
+  }
+}
+@media (min-aspect-ratio: 6 / 5) and (max-height: 72rem) {
+  .section[data-motion] .stage {
+    padding-block-start: 14svh;
+  }
+}
+
 /* Short portrait screens: the moon is nearer the top, so the row tightens with the height. */
 @media (max-aspect-ratio: 6 / 5) and (max-height: 760px) {
   .section[data-motion] .stage {
