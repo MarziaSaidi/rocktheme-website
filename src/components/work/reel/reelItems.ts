@@ -146,7 +146,10 @@ function frameFor(visual: StoryVisual, key: string, full: boolean): ReelFrame | 
     aspect: full ? 1 : aspect,
     full,
     mobile,
-    mobileAspect,
+    // A row of screens side by side is wide; stacked on a phone it gets a
+    // taller frame, so each screen is drawn large enough to read.
+    mobileAspect:
+      mobileAspect ?? (spec.kind === "row" && !full ? clamp(aspect / 1.9, 0.75, 1.4) : undefined),
     label,
   });
 
