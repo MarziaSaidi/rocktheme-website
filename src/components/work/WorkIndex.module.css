@@ -250,12 +250,17 @@
 .role {
   margin: 0.875rem 0 0;
   font-family: var(--font-mono);
-  font-size: 0.65625rem;
+  /* The frame's label size: the role is read, not decoration. */
+  font-size: var(--text-frame);
   font-weight: 700;
   line-height: 1.6;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--color-text-dim);
+}
+
+.rolePart {
+  white-space: nowrap;
 }
 
 .cta {
@@ -517,7 +522,6 @@
   .cta {
     width: 100%;
   }
-
 
   /* Short and centred: a place marker, not a second divider under the way in. */
   .pills {

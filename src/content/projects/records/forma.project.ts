@@ -91,7 +91,8 @@ export const formaProject = {
             supportingPoints: [
               "Role: UX/UI design and front end.",
               "Research: five interviews, then five usability sessions.",
-              "Result: three revisions to credits, refunds and membership.",
+              "Result: three revisions to credits, refunds and membership, not yet retested.",
+              "Next: retest with three new people. Can they explain the balance and predict the refund?",
             ],
             title: "A fitness studio app, tested with five people and revised",
             description:
@@ -102,6 +103,12 @@ export const formaProject = {
               fit: "contain",
               playback: "controls",
               label: "Product demo",
+              mobile: sized(
+                "studio-iphone-device.png",
+                "Forma's home screen on an iPhone: the next booking, Engine Intervals at 6:30 PM with Kofi Mensah, and the member's mat in row 1, spot 4.",
+                667,
+                1400,
+              ),
             },
           },
         ],
@@ -139,6 +146,31 @@ export const formaProject = {
               "Cancelling felt like a risk: 2 of 5 paused before cancelling.",
               "Membership was looked for in Settings: 3 of 5 opened Settings first.",
             ],
+            // The screens participants tested, where insights 02 and 03 happened.
+            visual: {
+              type: "sequence",
+              heading: "The tested screens",
+              items: [
+                {
+                  label: "Balance shown, not read",
+                  media: sized(
+                    "confirm-before.png",
+                    "The earlier booking confirmation: class cost, then your balance, then what is left after booking.",
+                    1040,
+                    980,
+                  ),
+                },
+                {
+                  label: "Cancel with no refund shown",
+                  media: sized(
+                    "cancel-before.png",
+                    "Before: the booked class page with a Cancel booking button that cancelled at once.",
+                    960,
+                    1740,
+                  ),
+                },
+              ],
+            },
             title: "The information was on screen. People still couldn’t read it in time.",
             description:
               "Insight 01: the schedule works. All five participants found a suitable class without help, using the time and availability shown. This part did not need a major change.\n\nInsight 02: the balance was shown, but not read. Three participants found the class cost and current balance but didn’t immediately know what would remain. “Left after booking” was already on the screen.\n\nInsight 03: cancelling felt like a risk. Two participants reached the cancel control and paused. They wanted to know whether their credits would come back.\n\nInsight 04: membership was looked for in Settings. Three participants opened Settings when asked to find their membership balance. The Profile and Settings split wasn’t obvious.",

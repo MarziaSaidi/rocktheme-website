@@ -40,7 +40,7 @@
   color: var(--brand-porcelain);
   white-space: nowrap;
   opacity: 0;
-  transform: translate(-50%, 6px);
+  transform: translate(calc(-50% + var(--cue-shift, 0px)), 6px);
   transition:
     opacity 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
     transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -49,14 +49,14 @@
 
 .rift[data-engaged="true"] .cue {
   opacity: 1;
-  transform: translate(-50%, 0);
+  transform: translate(calc(-50% + var(--cue-shift, 0px)), 0);
   /* Shown, it is part of the button: holding the ring holds the rift. */
   pointer-events: auto;
 }
 /* "Now it's real. Step inside.": the story's last beat shows the cue unasked. */
 :global(html[data-rift-invite]) .rift .cue {
   opacity: 1;
-  transform: translate(-50%, 0);
+  transform: translate(calc(-50% + var(--cue-shift, 0px)), 0);
 }
 
 .words {

@@ -146,7 +146,10 @@ function frameFor(visual: StoryVisual, key: string, full: boolean): ReelFrame | 
     aspect: full ? 1 : aspect,
     full,
     mobile,
-    mobileAspect,
+    // A row of screens side by side is wide; stacked on a phone it gets a
+    // taller frame, so each screen is drawn large enough to read.
+    mobileAspect:
+      mobileAspect ?? (spec.kind === "row" && !full ? clamp(aspect / 1.9, 0.75, 1.4) : undefined),
     label,
   });
 
@@ -174,10 +177,13 @@ function frameFor(visual: StoryVisual, key: string, full: boolean): ReelFrame | 
       const crop = visual.crop ?? { top: 0, right: 0, bottom: 0, left: 0 };
       const portrait =
         poster.width - crop.left - crop.right < poster.height - crop.top - crop.bottom;
+      const phone = visual.mobile ? shot(visual.mobile) : null;
       return make(
         { kind: "video", src: visual.media.src, poster, crop, corner: visual.corner, portrait },
         portrait ? 0.9 : 16 / 9,
         visual.media.title,
+        phone ? { kind: "row", shots: [phone] } : undefined,
+        phone ? 0.75 : undefined,
       );
     }
     case "group": {

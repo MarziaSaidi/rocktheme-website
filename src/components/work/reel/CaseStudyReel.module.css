@@ -172,7 +172,15 @@
 }
 
 .textLink {
+  position: relative;
   border-bottom: 1px solid currentColor;
+}
+
+/* The underline keeps the type's size; the target reaches 44px. */
+.textLink::after {
+  content: "";
+  position: absolute;
+  inset: -0.8125rem -0.5rem;
 }
 
 /* Project context stays in the reading flow, with no detail dialog required. */
@@ -583,7 +591,6 @@
   .intro {
     width: auto;
     height: auto;
-    min-height: 88svh;
     grid-template-columns: 1fr;
     row-gap: 2rem;
     padding-block: 8.75rem 0;
@@ -599,6 +606,8 @@
     height: auto;
     width: 100%;
     aspect-ratio: var(--aspect-phone);
+    /* On a tablet a tall frame would outgrow the screen; it stays readable in one look. */
+    max-height: 78svh;
   }
 
   .frame[data-full] {
@@ -619,7 +628,23 @@
   }
 
   :global(html[data-reel]) .card:not([data-in]) > * {
-    transform: translateY(1.5rem);
+    transform: translateY(0.75rem);
+  }
+
+  .card > * {
+    transition-duration: 0.5s;
+  }
+
+  .card > :nth-child(2) {
+    transition-delay: 0.04s;
+  }
+
+  .card > :nth-child(3) {
+    transition-delay: 0.08s;
+  }
+
+  .card > :nth-child(n + 4) {
+    transition-delay: 0.12s;
   }
 
   .next {
@@ -938,6 +963,31 @@
   .reel .exploreButton {
     left: 0.75rem;
     bottom: 0.75rem;
+  }
+
+  /* The card above already has this action as a button: tapping the picture
+     opens it too, with no second pill covering the screens. */
+  .reel .frame[data-paired] .exploreButton {
+    inset: 0;
+    width: 100%;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: transparent;
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Alone, the action sits under the picture rather than on it. */
+  .frame:not([data-paired]) {
+    margin-bottom: 3.5rem;
+  }
+  .reel .frame:not([data-paired]) .exploreButton {
+    top: calc(100% + 0.75rem);
+    bottom: auto;
+    left: 0;
   }
 }
 
