@@ -154,7 +154,8 @@
 
 .contact a {
   display: block;
-  padding-block: 0.625rem;
+  /* 44px tall: a thumb's target. */
+  padding-block: 1rem;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 700;

@@ -36,6 +36,7 @@
 }
 
 .stop {
+  position: relative;
   display: grid;
   place-items: center;
   width: var(--stop);
@@ -44,6 +45,13 @@
   border: 0;
   background: none;
   color: #fff;
+}
+
+/* Each stop is drawn small; its target reaches 44px for a thumb. */
+.stop::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--stop) - 2.75rem) / 2);
 }
 
 .mark {
@@ -174,7 +182,6 @@
   .segment {
     margin-block: 0;
   }
-
 }
 
 @media (prefers-reduced-motion: reduce) {

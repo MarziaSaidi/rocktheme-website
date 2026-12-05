@@ -257,6 +257,11 @@ export type StoryVisual =
       crop?: Readonly<{ top: number; right: number; bottom: number; left: number }>;
       /** Corner radius of a recorded device, in percent of the trimmed width and height. */
       corner?: readonly [number, number];
+      /**
+       * A phone screen shown in the frame under 64rem, where a desktop recording
+       * would be too small to read. The action still plays the recording.
+       */
+      mobile?: ImageMedia;
     }>
   | Readonly<{
       type: "comparison";

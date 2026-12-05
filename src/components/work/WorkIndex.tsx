@@ -18,6 +18,7 @@ import { sectionAnchors } from "@/config/sections";
 import { siteContent } from "@/content/site/siteContent";
 import { publishWorkStation, takeWorkFocus } from "@/motion/workChannel";
 import { publishJourneyView } from "@/webgl/journeyChannel";
+import { setWordsKeepOut } from "@/webgl/keepOutChannel";
 
 import { createDemoDust, DemoDustContext, type DemoDust } from "./demoDust";
 import { WorkDemo, type WorkDemoMedia } from "./WorkDemo";
@@ -94,16 +95,24 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
 
   // The dust the demos come and go as, on a canvas of its own over the page; none with reduced motion.
   const dustCanvasRef = useRef<HTMLCanvasElement>(null);
+  const wordsRef = useRef<HTMLDivElement>(null);
   const [dust, setDust] = useState<DemoDust | null>(null);
   useEffect(() => {
     const canvas = dustCanvasRef.current;
     if (!canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const created = createDemoDust(canvas);
+    created?.setKeepOut(() => wordsRef.current?.getBoundingClientRect() ?? null);
     setDust(created);
     return () => {
       created?.destroy();
       setDust(null);
     };
+  }, []);
+
+  // The logo's falling drops in the scene fade out over the same words.
+  useEffect(() => {
+    setWordsKeepOut(() => wordsRef.current?.getBoundingClientRect() ?? null);
+    return () => setWordsKeepOut(null);
   }, []);
 
   const ctaRef = useRef<HTMLAnchorElement>(null);
@@ -298,7 +307,7 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
           data-settled={settled ? "" : undefined}
           style={project.wordmark ? markStyle(project.wordmark) : undefined}
         >
-          <div className={styles.words}>
+          <div ref={wordsRef} className={styles.words}>
             <p className={styles.summary} aria-live="polite">
               <span className={styles.hidden}>{project.title}: </span>
               {project.summary}

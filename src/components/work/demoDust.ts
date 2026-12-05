@@ -38,6 +38,11 @@ export type DemoDust = Readonly<{
   gather: (shot: DustShot, whole: () => void) => { cancel: () => void };
   /** Breaks the picture into shining dust that lifts away and goes out. */
   scatter: (shot: DustShot) => void;
+  /**
+   * Where the project's words stand, read every frame: grains fade out before
+   * they cross them, so the copy is never read through drifting dust.
+   */
+  setKeepOut: (read: (() => DOMRectReadOnly | null) | null) => void;
   destroy: () => void;
 }>;
 
@@ -148,6 +153,7 @@ const STILL_FRAGMENT = /* glsl */ `
 const GRAIN_VERTEX = /* glsl */ `
   ${COMMON}
   uniform float uDpr;
+  uniform vec4 uKeepOut;
   varying vec3 vColour;
   varying float vAlpha;
   varying float vGlow;
@@ -179,6 +185,13 @@ const GRAIN_VERTEX = /* glsl */ `
       vAlpha = step(0.00001, moved) * 0.85 * (1.0 - smoothstep(0.05, 0.9, moved));
     }
     vAlpha *= inside(cell) * uAlpha;
+    // Out of the words' box, with a soft 20px edge.
+    if (uKeepOut.z > 0.0) {
+      vec2 lo = uKeepOut.xy;
+      vec2 hi = uKeepOut.xy + uKeepOut.zw;
+      vec2 into = smoothstep(lo - 20.0, lo, pixel) * (1.0 - smoothstep(hi, hi + 20.0, pixel));
+      vAlpha *= 1.0 - into.x * into.y;
+    }
     vec3 colour = texture2D(uMap, uCrop.xy + cell * uCrop.zw).rgb;
     // Light where the picture is dark, so dark grains still read as dust; held back where it is
     // already bright, so a white screen does not burn into a block of white.
@@ -255,6 +268,8 @@ export function createDemoDust(canvas: HTMLCanvasElement): DemoDust | null {
 
   const effects: Effect[] = [];
   let frame = 0;
+  const keepOut = new Vector4();
+  let readKeepOut: (() => DOMRectReadOnly | null) | null = null;
 
   const remove = (effect: Effect) => {
     effects.splice(effects.indexOf(effect), 1);
@@ -268,6 +283,9 @@ export function createDemoDust(canvas: HTMLCanvasElement): DemoDust | null {
   const tick = () => {
     frame = 0;
     const now = performance.now() / 1000;
+    const words = readKeepOut?.() ?? null;
+    if (words && words.width > 0) keepOut.set(words.left, words.top, words.width, words.height);
+    else keepOut.set(0, 0, 0, 0);
     for (const effect of [...effects]) {
       const progress = Math.min(1, Math.max(0, (now - effect.start) / effect.duration));
       effect.uniforms.uProgress!.value = progress;
@@ -327,6 +345,7 @@ export function createDemoDust(canvas: HTMLCanvasElement): DemoDust | null {
       uMode: { value: mode },
       uAlpha: { value: 1 },
       uDpr: { value: dpr },
+      uKeepOut: { value: keepOut },
     };
     const material = (vertexShader: string, fragmentShader: string) =>
       new ShaderMaterial({
@@ -377,6 +396,9 @@ export function createDemoDust(canvas: HTMLCanvasElement): DemoDust | null {
     },
     scatter: (shot) => {
       start(1, shot, null);
+    },
+    setKeepOut: (read) => {
+      readKeepOut = read;
     },
     destroy: () => {
       cancelAnimationFrame(frame);

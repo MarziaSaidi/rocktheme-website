@@ -223,10 +223,13 @@ function ProjectAbout({ about }: Readonly<{ about: ReelAbout }>) {
 
 function Frame({
   frame,
+  paired,
   refFn,
   onExplore,
 }: Readonly<{
   frame: ReelFrame;
+  /** A story card above already offers this frame's action. */
+  paired: boolean;
   refFn: (el: HTMLDivElement | null) => void;
   onExplore: () => void;
 }>) {
@@ -254,6 +257,7 @@ function Frame({
       aria-label={frame.title ?? frame.label}
       data-reel-item=""
       data-full={frame.full ? "" : undefined}
+      data-paired={paired ? "" : undefined}
       style={
         {
           "--aspect": frame.aspect,
@@ -453,6 +457,7 @@ export function CaseStudyReel({
               <Frame
                 key={item.key}
                 frame={item}
+                paired={items.some((c) => c.type === "card" && item.key === `frame-${c.id}`)}
                 onExplore={() => setExploring(item)}
                 refFn={(el) => {
                   if (el) frameEls.current.set(item.key, el);

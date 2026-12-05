@@ -824,7 +824,9 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       for (const card of o.cards) {
         if (card.dataset.in !== undefined) continue;
         const r = card.getBoundingClientRect();
-        if ((vertical ? r.top : r.left) < page * 0.86) card.dataset.in = "";
+        // Stacked on a phone, a card starts its entrance just before it scrolls
+        // in, so a normal scroll never shows an empty screen waiting for it.
+        if ((vertical ? r.top : r.left) < page * (vertical ? 1.05 : 0.86)) card.dataset.in = "";
       }
     }
 
