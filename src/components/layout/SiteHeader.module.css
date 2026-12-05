@@ -87,6 +87,13 @@
   transition: color var(--duration-interface) var(--ease-interface);
 }
 
+/* The two short lines are smaller than a thumb; the target reaches 44px. */
+.wordmark::after {
+  content: "";
+  position: absolute;
+  inset: -0.625rem -0.5rem;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .wordmark:hover {
     color: color-mix(in srgb, var(--color-text-primary) 60%, transparent);

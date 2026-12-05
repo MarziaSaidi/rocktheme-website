@@ -21,7 +21,9 @@ import {
   SRGBColorSpace,
   Texture,
   TextureLoader,
+  Vector2,
   Vector3,
+  Vector4,
   type Material,
   type Object3D,
   type WebGLRenderer,
@@ -30,6 +32,7 @@ import {
 import type { Wordmark } from "@/content/projects/wordmarks";
 
 import type { CameraPose } from "../core/cameraJourney";
+import { readWordsKeepOut } from "../keepOutChannel";
 
 /**
  * The Work page's projects, rising out of the lake.
@@ -269,16 +272,44 @@ export function createWorkLogos(
   const dropPositions = new Float32Array(MAX_DROPS * 3).fill(-999);
   const dropGeometry = new BufferGeometry();
   dropGeometry.setAttribute("position", new BufferAttribute(dropPositions, 3));
-  const drops = new Points(
-    dropGeometry,
-    new PointsMaterial({
-      color: 0xeee6ff,
-      size: 0.1,
-      transparent: true,
-      opacity: 0.9,
-      depthWrite: false,
-    }),
-  );
+  // The project's words, in normalised device coordinates: drops fade out
+  // over them (a soft edge of about 20px), so the copy is never read through them.
+  const keepOut = { value: new Vector4(0, 0, 0, 0) };
+  const keepOutEdge = { value: new Vector2(0.05, 0.05) };
+  const dropMaterial = new PointsMaterial({
+    color: 0xeee6ff,
+    size: 0.1,
+    transparent: true,
+    opacity: 0.9,
+    depthWrite: false,
+  });
+  dropMaterial.onBeforeCompile = (shader) => {
+    shader.uniforms.uKeepOut = keepOut;
+    shader.uniforms.uKeepOutEdge = keepOutEdge;
+    shader.vertexShader = shader.vertexShader
+      .replace("void main() {", "varying vec2 vKeepNdc;\nvoid main() {")
+      .replace(
+        "#include <project_vertex>",
+        "#include <project_vertex>\nvKeepNdc = gl_Position.xy / gl_Position.w;",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "void main() {",
+        "uniform vec4 uKeepOut;\nuniform vec2 uKeepOutEdge;\nvarying vec2 vKeepNdc;\nvoid main() {",
+      )
+      .replace(
+        "#include <premultiplied_alpha_fragment>",
+        [
+          "if (uKeepOut.z > uKeepOut.x) {",
+          "  vec2 into = smoothstep(uKeepOut.xy - uKeepOutEdge, uKeepOut.xy, vKeepNdc)",
+          "    * (1.0 - smoothstep(uKeepOut.zw, uKeepOut.zw + uKeepOutEdge, vKeepNdc));",
+          "  gl_FragColor.a *= 1.0 - into.x * into.y;",
+          "}",
+          "#include <premultiplied_alpha_fragment>",
+        ].join("\n"),
+      );
+  };
+  const drops = new Points(dropGeometry, dropMaterial);
   drops.frustumCulled = false;
   root.add(drops);
   const falling: { position: Vector3; speed: number }[] = [];
@@ -643,6 +674,18 @@ export function createWorkLogos(
         }
       });
 
+      const words = falling.length ? readWordsKeepOut() : null;
+      if (words) {
+        const w = Math.max(1, window.innerWidth);
+        const h = Math.max(1, window.innerHeight);
+        keepOut.value.set(
+          (words.left / w) * 2 - 1,
+          1 - (words.bottom / h) * 2,
+          (words.right / w) * 2 - 1,
+          1 - (words.top / h) * 2,
+        );
+        keepOutEdge.value.set(40 / w, 40 / h);
+      } else keepOut.value.set(0, 0, 0, 0);
       for (let i = falling.length - 1; i >= 0; i -= 1) {
         const drop = falling[i]!;
         drop.speed += 9.8 * deltaSeconds;

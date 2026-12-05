@@ -102,6 +102,12 @@ export const formaProject = {
               fit: "contain",
               playback: "controls",
               label: "Product demo",
+              mobile: sized(
+                "studio-iphone-device.png",
+                "Forma's home screen on an iPhone: the next booking, Engine Intervals at 6:30 PM with Kofi Mensah, and the member's mat in row 1, spot 4.",
+                667,
+                1400,
+              ),
             },
           },
         ],

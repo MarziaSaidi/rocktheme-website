@@ -1,7 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 
 import { prefetchCabin, WORLD_CAPTURE } from "@/cabin/worldCapture";
 import { beginHandoff, predecode } from "@/cabin/worldHandoff";
@@ -51,6 +58,18 @@ export function RiftControl() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [progress, setProgress] = useState(0);
   const button = useRef<HTMLButtonElement>(null);
+  const cue = useRef<HTMLSpanElement>(null);
+  // Centred on the rift, the cue would run off a narrow screen when the rift
+  // sits to one side: it slides just far enough to keep the page margin.
+  useLayoutEffect(() => {
+    const words = cue.current;
+    if (!rect || !words) return;
+    const margin = 20;
+    const width = words.offsetWidth;
+    const centred = rect.x + rect.width / 2 - width / 2;
+    const left = Math.min(Math.max(centred, margin), window.innerWidth - margin - width);
+    words.style.setProperty("--cue-shift", `${Math.round(left - centred)}px`);
+  }, [rect]);
   const touch = useRef<{ id: number; x: number; y: number; timer: number } | null>(null);
   const holding = useRef(false);
   const value = useRef(0);
@@ -303,7 +322,7 @@ export function RiftControl() {
           onClick={(event) => event.preventDefault()}
           onContextMenu={(event) => event.preventDefault()}
         >
-          <span className={styles.cue} aria-hidden="true">
+          <span ref={cue} className={styles.cue} aria-hidden="true">
             <span className={styles.words}>Hold to move to the next world</span>
             <span className={styles.device}>
               <span className={styles.rule} />
