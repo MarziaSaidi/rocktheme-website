@@ -17,7 +17,7 @@ import {
 } from "@/webgl/sceneConfig";
 import styles from "./SiteEntry.module.css";
 
-export type IntroDoorwayHandle = Readonly<{ enter: (returning?: boolean) => void }>;
+export type IntroDoorwayHandle = Readonly<{ enter: () => void }>;
 type Props = Readonly<{
   ref?: Ref<IntroDoorwayHandle>;
   surface: RefObject<HTMLElement | null>;
@@ -42,22 +42,21 @@ const JOURNEY = {
  * five seconds instead of eleven.
  */
 const PACE = { lamps: 1.4, walk: 2.4, shiftFrom: 4.0, shiftTo: 5.2 } as const;
-/* A returning visitor joins as Survue appears in the gate, the lamps already lit. */
-const RETURNING_FROM = 4.2;
 /* Frames slower than this still advance the journey in real time; a longer
- * gap (a hidden tab, a stall) is treated as this long so nothing jumps. */
-const LONGEST_STEP = 0.25;
+ * gap (a hidden tab, the stall as the click wakes the sound and the scene) is
+ * treated as this long, so no lamp is skipped. */
+const LONGEST_STEP = 0.1;
 const MODEL_HEIGHT = 0.98187;
 
 export function IntroDoorway({ ref, surface, onCrossed }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const veil = useRef<HTMLDivElement>(null);
   const crossed = useRef(onCrossed);
-  const enter = useRef<(returning?: boolean) => void>(() => crossed.current());
+  const enter = useRef<() => void>(() => crossed.current());
   useEffect(() => {
     crossed.current = onCrossed;
   }, [onCrossed]);
-  useImperativeHandle(ref, () => ({ enter: (returning) => enter.current(returning) }), []);
+  useImperativeHandle(ref, () => ({ enter: () => enter.current() }), []);
 
   useEffect(() => {
     const element = host.current;
@@ -430,14 +429,16 @@ export function IntroDoorway({ ref, surface, onCrossed }: Props) {
         if (still && !entering) return;
         frame = window.requestAnimationFrame(animate);
       };
-      enter.current = (returning = false) => {
+      enter.current = () => {
         if (entering) return;
         if (!path) {
           release();
           return;
         }
         entering = true;
-        clock = returning && !still ? RETURNING_FROM : 0;
+        // Every visit walks the whole way from the first lamp; a returning
+        // visitor can skip at once instead (SiteEntry).
+        clock = 0;
         const forward = aim.clone().sub(eye).normalize();
         const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
         lightFrom.copy(eye).addScaledVector(forward, 0.4).addScaledVector(right, -0.22);
