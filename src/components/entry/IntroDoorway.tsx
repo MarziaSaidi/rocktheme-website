@@ -17,7 +17,7 @@ import {
 } from "@/webgl/sceneConfig";
 import styles from "./SiteEntry.module.css";
 
-export type IntroDoorwayHandle = Readonly<{ enter: () => void }>;
+export type IntroDoorwayHandle = Readonly<{ enter: (returning?: boolean) => void }>;
 type Props = Readonly<{
   ref?: Ref<IntroDoorwayHandle>;
   surface: RefObject<HTMLElement | null>;
@@ -34,17 +34,30 @@ const JOURNEY = {
   release: 9.2,
   end: 10.2,
 } as const;
+/*
+ * The journey is directed in story seconds (JOURNEY, the lamp hops, the
+ * portal). The visitor's clock runs faster than story time: 1.4× while the
+ * light hops from lamp to lamp, which matches the reference's 0.6 s per lamp,
+ * then 2.4× for the walk through the gate. First readable project in about
+ * five seconds instead of eleven.
+ */
+const PACE = { lamps: 1.4, walk: 2.4, shiftFrom: 4.0, shiftTo: 5.2 } as const;
+/* A returning visitor joins as Survue appears in the gate, the lamps already lit. */
+const RETURNING_FROM = 4.2;
+/* Frames slower than this still advance the journey in real time; a longer
+ * gap (a hidden tab, a stall) is treated as this long so nothing jumps. */
+const LONGEST_STEP = 0.25;
 const MODEL_HEIGHT = 0.98187;
 
 export function IntroDoorway({ ref, surface, onCrossed }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const veil = useRef<HTMLDivElement>(null);
   const crossed = useRef(onCrossed);
-  const enter = useRef<() => void>(() => crossed.current());
+  const enter = useRef<(returning?: boolean) => void>(() => crossed.current());
   useEffect(() => {
     crossed.current = onCrossed;
   }, [onCrossed]);
-  useImperativeHandle(ref, () => ({ enter: () => enter.current() }), []);
+  useImperativeHandle(ref, () => ({ enter: (returning) => enter.current(returning) }), []);
 
   useEffect(() => {
     const element = host.current;
@@ -388,11 +401,18 @@ export function IntroDoorway({ ref, surface, onCrossed }: Props) {
       };
       const animate = (now: number) => {
         if (cancelled) return;
-        const delta = last === 0 ? 1 / 60 : Math.min(0.05, (now - last) / 1000);
+        const wall = last === 0 ? 1 / 60 : (now - last) / 1000;
+        const delta = Math.min(0.05, wall);
         last = now;
         elapsed += delta;
         if (entering) {
-          clock += delta;
+          const step = Math.min(LONGEST_STEP, wall);
+          const pace = THREE.MathUtils.lerp(
+            PACE.lamps,
+            PACE.walk,
+            smooth(PACE.shiftFrom, PACE.shiftTo, clock),
+          );
+          clock += (still ? delta : step) * (still ? 1 : pace);
           if (!still && Number.isFinite(inspectionAt))
             clock = Math.min(JOURNEY.release - 0.01, Math.max(0, inspectionAt));
           if (still) {
@@ -410,14 +430,14 @@ export function IntroDoorway({ ref, surface, onCrossed }: Props) {
         if (still && !entering) return;
         frame = window.requestAnimationFrame(animate);
       };
-      enter.current = () => {
+      enter.current = (returning = false) => {
         if (entering) return;
         if (!path) {
           release();
           return;
         }
         entering = true;
-        clock = 0;
+        clock = returning && !still ? RETURNING_FROM : 0;
         const forward = aim.clone().sub(eye).normalize();
         const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
         lightFrom.copy(eye).addScaledVector(forward, 0.4).addScaledVector(right, -0.22);

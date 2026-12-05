@@ -223,7 +223,7 @@ function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {
     setLeaving(true);
     // Entering before the doorway loaded: the landscape must not keep waiting.
     markDoorwayStanding();
-    doorway.current?.enter();
+    doorway.current?.enter(hasSeenJourney());
   };
 
   return (
