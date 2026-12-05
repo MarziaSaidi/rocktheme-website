@@ -1,18 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { CSSProperties } from "react";
 
-import { FrameButton } from "@/components/primitives/FrameButton";
+import { DotArrow } from "@/components/primitives/DotArrow";
 import { siteContent } from "@/content/site/siteContent";
 
 import styles from "./SiteHeader.module.css";
 
 /**
- * The header's words that change with the page. On the Work index and a case
- * study, the role beside the name; over the index, "Index"; over the About
- * page, "About me". A case study has the way back to the index at the top
- * right.
+ * The header's words that change with the page. On the Work index, the role
+ * beside the name; over the index, "Index"; over the About page, "About me".
+ * A case study has only the way back to the index at the top right, styled as
+ * the entry gate's "Enter".
  */
 export function HeaderPlace() {
   const pathname = usePathname();
@@ -23,7 +24,7 @@ export function HeaderPlace() {
 
   return (
     <>
-      {onIndex || onStudy ? (
+      {onIndex ? (
         <p className={styles.role} style={{ "--nav-index": 1 } as CSSProperties}>
           {role.map((line) => (
             <span key={line}>{line}</span>
@@ -36,12 +37,10 @@ export function HeaderPlace() {
         </p>
       ) : null}
       {onStudy ? (
-        <FrameButton
-          className={styles.toIndex}
-          href="/"
-          label="To index"
-          style={{ "--nav-index": 4 } as CSSProperties}
-        />
+        <Link className={styles.toIndex} href="/" style={{ "--nav-index": 4 } as CSSProperties}>
+          To index
+          <DotArrow className={styles.toIndexArrow} />
+        </Link>
       ) : null}
     </>
   );

@@ -111,11 +111,44 @@
   color: var(--color-text-dim);
 }
 
-/* A case study's way back, at the top right. */
+/*
+ * A case study's way back, at the top right, styled as the entry gate's
+ * "Enter": the label, the dots at the far end, a hairline beneath.
+ */
 .toIndex {
   position: absolute;
   inset-block-start: calc(var(--frame-top) - 0.6875rem);
   inset-inline-end: var(--frame-margin);
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  width: 15rem;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-decoration: none;
+  transition: border-color 0.18s var(--ease-interface);
+}
+
+.toIndexArrow {
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .toIndex:hover {
+    border-color: currentColor;
+  }
+}
+
+.toIndex:focus-visible {
+  outline: 1px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 /* --------------------------------------------------- side navigation */
@@ -186,11 +219,9 @@
   opacity: 1;
 }
 
-/* A case study's "To index" takes the top right; below a wide desktop, it needs the room. */
-@media (max-width: 87.49rem) {
-  :global(body:has([data-case-reel])) .availability {
-    display: none;
-  }
+/* A case study's "To index" takes the top right, and needs the room. */
+:global(body:has([data-case-reel])) .availability {
+  display: none;
 }
 
 /* Copy scrolls up under the frame on a tablet or phone: the shade holds solid behind it. */
