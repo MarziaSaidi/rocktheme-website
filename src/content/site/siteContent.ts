@@ -53,6 +53,15 @@ export const siteContent = {
     label: "In short",
     rows: [
       {
+        label: "Who I am",
+        // Marzia's own words (2026-12-05), read first by the river.
+        items: [
+          {
+            text: "I’ve spent 2 years shipping consumer products at scale. I think in systems, build in code, and always leave room for a little fun.",
+          },
+        ],
+      },
+      {
         label: "What I do",
         items: [
           { text: "Product design" },
@@ -64,6 +73,7 @@ export const siteContent = {
       {
         label: "Selected work",
         items: [
+          { text: "Kairo", note: "Design Engineer", year: "2026", href: "/work/kairo" },
           {
             text: "Quill & Pigeon",
             note: "Design + Development Intern",
@@ -71,14 +81,14 @@ export const siteContent = {
             href: "/work/quill-and-pigeon",
           },
           { text: "Survue", note: "Founding Product Designer", year: "2024", href: "/work/survue" },
+          { text: "Forma", note: "UX/UI design and front end", year: "2023", href: "/work/forma" },
         ],
       },
-      { label: "Background", items: [{ text: "Computer science" }] },
       {
-        label: "This site",
+        label: "Background",
         items: [
-          { text: "Next.js, Three.js, GSAP" },
-          { note: "Set in PP Frama and JetBrains Mono" },
+          { text: "Computer science" },
+          { text: "Google UX Design certificate", year: "2023" },
         ],
       },
     ],

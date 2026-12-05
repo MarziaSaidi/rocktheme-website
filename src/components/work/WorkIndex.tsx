@@ -313,7 +313,11 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
               {project.summary}
             </p>
             <p className={styles.role}>
-              {project.role} <span aria-hidden="true">·</span> {project.category}
+              {/* A narrow screen breaks after the dot, never before it. */}
+              <span className={styles.rolePart}>
+                {project.role} <span aria-hidden="true">·</span>
+              </span>{" "}
+              <span className={styles.rolePart}>{project.category}</span>
             </p>
             <Link
               ref={ctaRef}
