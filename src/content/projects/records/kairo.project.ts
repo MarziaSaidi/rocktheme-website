@@ -84,7 +84,7 @@ export const kairoProject = {
     stages: [
       {
         id: "demo",
-        label: "Product journey",
+        label: "Overview",
         stories: [
           {
             id: "live-experience",
@@ -109,11 +109,31 @@ export const kairoProject = {
         ],
       },
       {
-        id: "strategy",
-        label: "Product strategy",
+        id: "problem",
+        label: "The Problem",
+        stories: [
+          {
+            id: "fixed-tour",
+            summary:
+              "People evaluating scheduling software have different tasks, even when they need the same features. A fixed tour starts from the features.",
+            supportingPoints: [
+              "A piano teacher and a dentist need the same scheduling capabilities.",
+              "A standard tour shows both of them the same thing.",
+              "My hypothesis: their own task is a better starting point.",
+            ],
+            title: "Every visitor gets the same tour, whatever they came to do",
+            description:
+              "People evaluating scheduling software can have different tasks even when they need the same underlying capabilities. A product tour usually walks every visitor through the same features in the same order.\n\nI wanted to know whether a visitor’s own description of their task could be a better starting point. This is a product hypothesis, not a finding from user research.",
+          },
+        ],
+      },
+      {
+        id: "interaction",
+        label: "Key Solutions",
         stories: [
           {
             id: "different-contexts",
+            anchorAliases: ["strategy"],
             annotations: [
               {
                 x: 43,
@@ -144,9 +164,9 @@ export const kairoProject = {
               "Replace the recorded starter with a generated workflow.",
               "Compare usefulness with a standard tour in a future test.",
             ],
-            title: "What if software could introduce itself differently to everyone?",
+            title: "Start from the visitor’s words, not a feature list",
             description:
-              "People evaluating scheduling software can have different tasks even when they need the same underlying capabilities. I explored whether a visitor’s own description could provide a better starting point than a fixed tour. This is a product hypothesis, not a finding from user research.\n\nThe worked example is a piano teacher requesting a trial lesson, a student-level question and a reminder. The first screen shows the typed request above a recorded starter example; the second shows the generated piano workflow.\n\nThe main input is cleared after successful generation, so its dentist placeholder appears again. It does not replace the submitted piano context. This placeholder is a presentation ambiguity in the app; the active scenario is identified in the generated preview.",
+              "People evaluating scheduling software can have different tasks even when they need the same underlying capabilities. I explored whether a visitor’s own description could provide a better starting point than a fixed tour.\n\nThe worked example is a piano teacher requesting a trial lesson, a student-level question and a reminder. The first screen shows the typed request above a recorded starter example; the second shows the generated piano workflow.\n\nThe main input is cleared after successful generation, so its dentist placeholder appears again. It does not replace the submitted piano context. This placeholder is a presentation ambiguity in the app; the active scenario is identified in the generated preview.",
             decision: "Start from the visitor's words, not from a list of features.",
             visual: {
               type: "sequence",
@@ -157,54 +177,6 @@ export const kairoProject = {
               ],
             },
           },
-        ],
-      },
-      {
-        id: "engineering",
-        label: "AI engineering",
-        stories: [
-          {
-            id: "grounded-composition",
-            summary:
-              "I let Claude compose a scenario from a defined capability set, while the application controls booking behavior.",
-            supportingPoints: [
-              "Product pack: constrain the features the demo may use.",
-              "Specification checks: validate the generated steps and options.",
-              "Application code: calculate availability and hold booking state.",
-            ],
-            title: "The model picks the features. The code makes them work.",
-            description:
-              "I separated scenario composition from interactive behavior. A product pack defines the capabilities and options a demo can use. Claude returns a typed scenario and steps, rather than arbitrary executable UI. Schema and capability checks run before the result is rendered.\n\nIf the specification fails, the server sends the issues back for one repair attempt. A second failed result is rejected. This provides a defined check against unsupported features; it does not prove that every generated sentence is correct.\n\nThe application calculates available times from the duration, buffer and busy intervals in the demo, and manages selections, required answers, review and confirmation. The tradeoff is flexibility: the model can compose supported modules, but it cannot invent a new interaction outside them.",
-            decision: "Let the model compose the scenario and keep the behaviour in code.",
-            visual: {
-              type: "image",
-              media: image(
-                "review-refined.png",
-                "The generated 60-minute piano lesson review with a selected time, student-level answer and reminder.",
-              ),
-              fit: "contain",
-              zoomable: true,
-            },
-          },
-          {
-            id: "generation-recovery",
-            title: "A failed update should not erase a working demo",
-            summary:
-              "If refinement fails, the implementation keeps the current example and the visitor’s request available.",
-            supportingPoints: [
-              "Show progress and disable duplicate submissions while waiting.",
-              "Replace the demo only after a successful, validated response.",
-              "On failure, show an error and preserve the current experience.",
-            ],
-            description:
-              "The generation controls show a busy state while a request is running. For refinement, the current demo is only replaced after a successful response passes schema parsing.\n\nIf the request fails, the error says “We couldn’t revise this demo. Your current experience is still available.” The existing demo and entered refinement remain in place. The visitor can keep using the example or try the request again.\n\nThis behavior is supported by the implementation. The walkthrough shows a successful refinement; it does not include a recorded failure or establish how well visitors understand the recovery message.",
-          },
-        ],
-      },
-      {
-        id: "interaction",
-        label: "Interaction design",
-        stories: [
           {
             id: "refinement",
             summary:
@@ -216,7 +188,7 @@ export const kairoProject = {
             ],
             title: "Keep the scenario context; restart the booking",
             description:
-              "The visitor requests “Make the trial lesson 60 minutes and leave 30 minutes after each lesson.” Kairo sends that request with the earlier piano-teaching context. In the recorded revision, the student-level question and reminder remain part of the scenario.\n\nA successful revision initializes a fresh workflow. The selected time and entered answers are reset, so the visitor chooses again against the new constraints. Retaining the scenario is different from preserving booking selections.\n\nThat choice avoids carrying an incompatible selection into the revised lesson, but it asks the visitor to repeat inputs. The current recording does not establish whether users find that tradeoff clear.",
+              "The visitor requests “Make the trial lesson 60 minutes and leave 30 minutes after each lesson.” Kairo sends that request with the earlier piano-teaching context. In the recorded revision, the student-level question and reminder remain part of the scenario.\n\nA successful revision initializes a fresh workflow. The selected time and entered answers are reset, so the visitor chooses again against the new constraints. Retaining the scenario is different from preserving booking selections.\n\nThat choice avoids carrying an incompatible selection into the revised lesson, but it asks the visitor to repeat inputs.",
             annotations: [
               {
                 x: 75,
@@ -272,6 +244,54 @@ export const kairoProject = {
         ],
       },
       {
+        id: "engineering",
+        label: "Process",
+        stories: [
+          {
+            id: "grounded-composition",
+            summary:
+              "I let Claude compose a scenario from a defined capability set, while the application controls booking behavior.",
+            supportingPoints: [
+              "Product pack: constrain the features the demo may use.",
+              "Specification checks: validate the generated steps and options.",
+              "Application code: calculate availability and hold booking state.",
+            ],
+            title: "The model picks the features. The code makes them work.",
+            description:
+              "I separated scenario composition from interactive behavior. A product pack defines the capabilities and options a demo can use. Claude returns a typed scenario and steps, rather than arbitrary executable UI. Schema and capability checks run before the result is rendered.\n\nIf the specification fails, the server sends the issues back for one repair attempt. A second failed result is rejected. This provides a defined check against unsupported features; it does not prove that every generated sentence is correct.\n\nThe application calculates available times from the duration, buffer and busy intervals in the demo, and manages selections, required answers, review and confirmation. The tradeoff is flexibility: the model can compose supported modules, but it cannot invent a new interaction outside them.",
+            decision: "Let the model compose the scenario and keep the behaviour in code.",
+            visual: {
+              type: "image",
+              media: image(
+                "review-refined.png",
+                "The generated 60-minute piano lesson review with a selected time, student-level answer and reminder.",
+              ),
+              fit: "contain",
+              zoomable: true,
+            },
+          },
+        ],
+      },
+      {
+        id: "challenge",
+        label: "Challenge",
+        stories: [
+          {
+            id: "generation-recovery",
+            title: "A failed update should not erase a working demo",
+            summary:
+              "If refinement fails, the implementation keeps the current example and the visitor’s request available.",
+            supportingPoints: [
+              "Show progress and disable duplicate submissions while waiting.",
+              "Replace the demo only after a successful, validated response.",
+              "On failure, show an error and preserve the current experience.",
+            ],
+            description:
+              "The generation controls show a busy state while a request is running. For refinement, the current demo is only replaced after a successful response passes schema parsing.\n\nIf the request fails, the error says “We couldn’t revise this demo. Your current experience is still available.” The existing demo and entered refinement remain in place. The visitor can keep using the example or try the request again.",
+          },
+        ],
+      },
+      {
         id: "outcome",
         label: "Outcome",
         stories: [
@@ -291,6 +311,43 @@ export const kairoProject = {
             outcome: "Live and working, designed and engineered end to end.",
             constraint: "So far, I am the only person who has tested the prototype.",
             next: "Compare the same scheduling task in Kairo and a standard tour with prospective users. Check whether they can explain the capabilities, complete the task and distinguish a simulated booking from a real one. Report misunderstandings and recovery behavior as well as successful tasks.",
+          },
+        ],
+      },
+      {
+        id: "takeaways",
+        label: "My Takeaways",
+        layout: "faq",
+        stories: [
+          {
+            id: "ai-where-it-helps",
+            title: "I keep AI in the part it’s good at.",
+            description:
+              "Claude composes the scenario from a fixed set of capabilities; application code calculates availability and holds the booking state. The model can’t invent an interaction that doesn’t exist, which costs some flexibility but keeps the demo honest about what the product does.",
+          },
+          {
+            id: "design-the-failure",
+            title: "I design the failure, not only the happy path.",
+            description:
+              "If a refinement fails, the working demo and the visitor’s request stay on screen with a plain message. A new demo replaces the old one only after it passes validation.",
+          },
+          {
+            id: "context-vs-selections",
+            title: "I separate what someone asked for from what they picked.",
+            description:
+              "A revision keeps the scenario, like the piano lesson, the student question and the reminder, but resets the chosen time and answers. That stops an old selection from carrying into a lesson it no longer fits.",
+          },
+          {
+            id: "label-the-simulation",
+            title: "I make a simulation look like a simulation.",
+            description:
+              "The confirmation says plainly that no real booking or email was created, so a demo can’t be mistaken for the product doing something real.",
+          },
+          {
+            id: "differently",
+            title: "What I’d do differently",
+            description:
+              "I’d put Kairo in front of other people much earlier. So far I’m the only one who has tested it, so I can show that it works, not that it helps visitors understand a product better than a standard tour.",
           },
         ],
       },

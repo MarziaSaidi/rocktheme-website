@@ -158,7 +158,7 @@ export const quillAndPigeonProject = {
       },
       {
         id: "problem",
-        label: "Problem",
+        label: "The Problem",
         stories: [
           {
             id: "recipient-setup",
@@ -180,7 +180,7 @@ export const quillAndPigeonProject = {
       },
       {
         id: "import-states",
-        label: "Upload",
+        label: "Key Solutions",
         stories: [
           {
             id: "select",
@@ -196,38 +196,9 @@ export const quillAndPigeonProject = {
               "The upload window shows the accepted file types. It also includes a template so people can check how to organize their spreadsheet before uploading it.\n\nAfter choosing a file, people can see its name and remove it if they picked the wrong one. Nothing is saved at this point.",
             visual: { type: "group", images: [media.select, media.selected], fit: "contain" },
           },
-        ],
-      },
-      {
-        id: "workflow",
-        label: "Review",
-        stories: [
-          {
-            id: "review-before-import",
-            summary:
-              "I kept the full list together rather than importing only the rows without errors.",
-            supportingPoints: [
-              "Partial imports could leave people unsure what was skipped.",
-              "An editable table lets them fix names and dates in place.",
-              "Tradeoff: even a clean file gets a review step.",
-            ],
-            title: "Keep the list together, even when some rows need work",
-            description:
-              "After uploading, people see their contacts in an editable table. They can correct a name or date directly in the app instead of returning to the spreadsheet and starting over.\n\nThe final button shows how many contacts they’re about to import.",
-            considered:
-              "I considered importing only the rows without errors. But that could leave people unsure about which contacts were skipped. I kept the full list together so they could review and correct it before saving.",
-            tradeoff:
-              "This adds a step for people whose files have no errors, but gives everyone a chance to check what will be saved.",
-            visual: { type: "image", media: media.review, fit: "contain", zoomable: true },
-          },
-        ],
-      },
-      {
-        id: "validation",
-        label: "Errors",
-        stories: [
           {
             id: "inline-errors",
+            anchorAliases: ["validation"],
             summary:
               "I paired an issue summary with field-level guidance so people could see both what was wrong and where to fix it.",
             supportingPoints: [
@@ -273,14 +244,9 @@ export const quillAndPigeonProject = {
               ],
             },
           },
-        ],
-      },
-      {
-        id: "merge",
-        label: "Existing contacts",
-        stories: [
           {
             id: "merge-result",
+            anchorAliases: ["merge"],
             summary:
               "I kept saved addresses and birthdays by default, with an explicit choice to replace an address from the sheet.",
             supportingPoints: [
@@ -292,6 +258,49 @@ export const quillAndPigeonProject = {
             description:
               "When a spreadsheet includes someone already in the account, the import keeps their saved address and birthday. If the spreadsheet has different details, it shows the difference.\n\nPeople can choose “Use the sheet’s address” for an individual contact. This opens an address form where they can check the street, city, state, and ZIP before saving. The form also explains that shipping is available only within the United States.\n\nThis avoids replacing existing details without the person knowing.",
             visual: { type: "image", media: media.result, fit: "contain", zoomable: true },
+          },
+        ],
+      },
+      {
+        id: "process",
+        label: "Process",
+        stories: [
+          {
+            id: "research-to-production",
+            summary: "I owned the import from research through design, development and launch.",
+            supportingPoints: [
+              "Design: upload, review, errors, existing contacts, confirmation.",
+              "Build: TypeScript and Node.js, with parsing in the browser and on the server.",
+              "Launch: beta with 100 users, then production in 2025.",
+            ],
+            title: "From research to a shipped feature",
+            description:
+              "I started with research, then designed the upload, review, error and confirmation screens.\n\nI built the feature in TypeScript and Node.js. Spreadsheets are read in the browser for quick feedback and checked again on the server before anything is saved.\n\nThe feature went to a beta with 100 users and shipped to production in 2025.",
+          },
+        ],
+      },
+      {
+        id: "challenge",
+        label: "Challenge",
+        stories: [
+          {
+            id: "review-before-import",
+            anchorAliases: ["workflow"],
+            summary:
+              "I kept the full list together rather than importing only the rows without errors.",
+            supportingPoints: [
+              "Partial imports could leave people unsure what was skipped.",
+              "An editable table lets them fix names and dates in place.",
+              "Tradeoff: even a clean file gets a review step.",
+            ],
+            title: "Keep the list together, even when some rows need work",
+            description:
+              "After uploading, people see their contacts in an editable table. They can correct a name or date directly in the app instead of returning to the spreadsheet and starting over.\n\nThe final button shows how many contacts they’re about to import.",
+            considered:
+              "I considered importing only the rows without errors. But that could leave people unsure about which contacts were skipped. I kept the full list together so they could review and correct it before saving.",
+            tradeoff:
+              "This adds a step for people whose files have no errors, but gives everyone a chance to check what will be saved.",
+            visual: { type: "image", media: media.review, fit: "contain", zoomable: true },
           },
         ],
       },
@@ -313,6 +322,43 @@ export const quillAndPigeonProject = {
             outcome:
               "The feature was beta tested with 100 users and shipped to production in 2025. Beta users imported their lists without asking for help, so the flow shipped unchanged.",
             next: "I’d track how many people complete an import after starting one, and how often they leave the review screen to fix their spreadsheet. That would help me understand where the flow still needs work.",
+          },
+        ],
+      },
+      {
+        id: "takeaways",
+        label: "My Takeaways",
+        layout: "faq",
+        stories: [
+          {
+            id: "messy-file",
+            title: "I design for the file people actually have, not the clean one.",
+            description:
+              "Real spreadsheets arrive with missing details, unreadable dates, repeated nicknames and people who are already saved. I designed the review step around those cases, so mistakes get fixed in the app instead of being saved or sent back to the spreadsheet.",
+          },
+          {
+            id: "no-silent-changes",
+            title: "I don’t let software change people’s data behind their back.",
+            description:
+              "When an import matches a saved contact, it keeps their address and birthday and shows what is different. Replacing an address is a choice someone makes, one contact at a time.",
+          },
+          {
+            id: "end-to-end",
+            title: "I can own a feature from research to production.",
+            description:
+              "I designed and built the upload, review, validation, merge and confirmation screens, wrote the parsing in the browser and on the server, and shipped it in 2025.",
+          },
+          {
+            id: "beta-not-proof",
+            title: "A quiet beta is a start, not proof.",
+            description:
+              "100 beta users imported their lists without asking for help, so the flow shipped unchanged. That shows people could finish, not where they hesitated. The next step is measuring how many complete an import and how often they leave the review screen.",
+          },
+          {
+            id: "differently",
+            title: "What I’d do differently",
+            description:
+              "I’d add tracking before the beta, so 100 users would have given me completion rates and drop-off points, not only the absence of help requests.",
           },
         ],
       },
