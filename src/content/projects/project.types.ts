@@ -363,8 +363,11 @@ export type CaseStudyReel = Readonly<{
 export type CaseStudyStage = Readonly<{
   id: string;
   label: string;
-  /** `pair`: exactly two stories, shown side by side as two states of one step. */
-  layout?: "pair";
+  /**
+   * `pair`: exactly two stories, shown side by side as two states of one step.
+   * `faq`: the stories become one list of questions; one opens at a time.
+   */
+  layout?: "pair" | "faq";
   stories: readonly CaseStudyStory[];
 }>;
 

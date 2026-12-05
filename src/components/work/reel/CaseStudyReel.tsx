@@ -7,7 +7,15 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { CaseStudyColors } from "@/content/projects";
 
 import { createReelEngine, type ReelEngine } from "./reelEngine";
-import type { ReelAbout, ReelCard, ReelFrame, ReelIntro, ReelItem, ReelNext } from "./reelItems";
+import type {
+  ReelAbout,
+  ReelCard,
+  ReelFaq,
+  ReelFrame,
+  ReelIntro,
+  ReelItem,
+  ReelNext,
+} from "./reelItems";
 
 import styles from "./CaseStudyReel.module.css";
 import { StudyExplorer } from "./StudyExplorer";
@@ -52,6 +60,55 @@ const frameAction = (frame: ReelFrame) => {
   return frame.spec.shots.length > 1 ? "View screens" : "View full screen";
 };
 
+/** A chapter as one list: a title opens its text below; one entry is open at a time. */
+function Faq({ faq }: Readonly<{ faq: ReelFaq }>) {
+  const [open, setOpen] = useState(0);
+  return (
+    <section
+      id={faq.id}
+      className={`${styles.card} ${styles.faq}`}
+      data-reel-item=""
+      data-reel-card=""
+      data-stage={faq.stage}
+      data-anchor-aliases={faq.anchorAliases?.join(" ")}
+    >
+      <p className={styles.cardLabel}>
+        <span>{faq.number}</span>
+        <span>{faq.label}</span>
+      </p>
+      <div className={styles.faqList}>
+        {faq.entries.map((entry, i) => {
+          const isOpen = i === open;
+          const panel = `${faq.key}-${entry.id}`;
+          return (
+            <div key={entry.id} className={styles.faqEntry} data-open={isOpen ? "" : undefined}>
+              <h2 className={styles.faqHeading}>
+                <button
+                  type="button"
+                  className={styles.faqButton}
+                  aria-expanded={isOpen}
+                  aria-controls={panel}
+                  onClick={() => setOpen(i)}
+                >
+                  <span>{entry.title}</span>
+                  <span className={styles.faqIcon} aria-hidden="true" />
+                </button>
+              </h2>
+              <div id={panel} className={styles.faqPanel} inert={!isOpen}>
+                <div>
+                  {entry.body.map((p) => (
+                    <p key={p}>{p}</p>
+                  ))}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 function Card({
   card,
   frame,
@@ -68,14 +125,27 @@ function Card({
       id={card.id}
       className={styles.card}
       data-size={card.size}
+      data-text-only={card.textOnly ? "" : undefined}
       data-reel-item=""
       data-reel-card=""
       data-stage={card.stage}
       data-anchor-aliases={card.anchorAliases?.join(" ")}
     >
       <p className={styles.cardLabel}>
-        <span>{card.number}</span>
-        <span>{card.label}</span>
+        {card.part && card.part > 1 ? (
+          <>
+            {/* Later stories in a chapter: the chapter is named once, on its first card. */}
+            <span>
+              {card.number}.{card.part}
+            </span>
+            <span className={styles.srOnly}>{card.label}</span>
+          </>
+        ) : (
+          <>
+            <span>{card.number}</span>
+            <span>{card.label}</span>
+          </>
+        )}
       </p>
       <h2 className={styles.cardTitle} tabIndex={-1}>
         {card.title}
@@ -377,6 +447,8 @@ export function CaseStudyReel({
               />
             ) : item.type === "about" ? (
               <ProjectAbout key={item.key} about={item} />
+            ) : item.type === "faq" ? (
+              <Faq key={item.key} faq={item} />
             ) : (
               <Frame
                 key={item.key}

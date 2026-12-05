@@ -241,8 +241,8 @@ function validateBlock(block: CaseStudyBlock, project: Project, index: number): 
 }
 
 function validateStages(stages: readonly CaseStudyStage[], location: string): void {
-  if (stages.length < 3 || stages.length > 7) {
-    addError(`${location}.stages`, "must contain between 3 and 7 stages");
+  if (stages.length < 3 || stages.length > 8) {
+    addError(`${location}.stages`, "must contain between 3 and 8 stages");
   }
   const stageIds = new Set<string>();
   stages.forEach((stage, stageIndex) => {
@@ -251,7 +251,7 @@ function validateStages(stages: readonly CaseStudyStage[], location: string): vo
     validateRequiredString(stage.label, `${stageLocation}.label`);
     if (stageIds.has(stage.id)) addError(`${stageLocation}.id`, `duplicate stage id: ${stage.id}`);
     stageIds.add(stage.id);
-    if (stage.layout !== undefined && stage.layout !== "pair") {
+    if (stage.layout !== undefined && stage.layout !== "pair" && stage.layout !== "faq") {
       addError(`${stageLocation}.layout`, `unknown stage layout: ${String(stage.layout)}`);
     }
     if (stage.layout === "pair" && stage.stories?.length !== 2) {

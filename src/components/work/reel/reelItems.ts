@@ -70,6 +70,10 @@ export type ReelCard = Readonly<{
   metric?: Readonly<{ value: string; label: string }>;
   /** Wider for longer stories, so a card never runs past the screen. */
   size: "s" | "m" | "l";
+  /** No screen sits beside it, so it takes a wider measure and fewer lines. */
+  textOnly?: boolean;
+  /** Position within a chapter of several stories (1-based); later ones show 04.2, 04.3. */
+  part?: number;
 }>;
 
 export type ReelAbout = Readonly<{
@@ -80,7 +84,19 @@ export type ReelAbout = Readonly<{
   facts: readonly Readonly<{ label: string; value: string }>[];
 }>;
 
-export type ReelItem = ReelFrame | ReelCard | ReelAbout;
+/** A chapter shown as one list: each story's title opens its text below it. */
+export type ReelFaq = Readonly<{
+  type: "faq";
+  key: string;
+  id: string;
+  anchorAliases?: readonly string[];
+  stage: string;
+  number: string;
+  label: string;
+  entries: readonly Readonly<{ id: string; title: string; body: readonly string[] }>[];
+}>;
+
+export type ReelItem = ReelFrame | ReelCard | ReelAbout | ReelFaq;
 
 export type ReelIntro = Readonly<{
   meta: string;
@@ -258,7 +274,26 @@ export function buildReel(
 
   stages.forEach((stage, stageIndex) => {
     const number = String(stageIndex + 1).padStart(2, "0");
-    stage.stories.forEach((story) => {
+    const [head, ...rest] = stage.stories;
+    if (stage.layout === "faq" && head) {
+      items.push({
+        type: "faq",
+        key: `faq-${stage.id}`,
+        id: head.id,
+        anchorAliases: rest.flatMap((s) => [s.id, ...(s.anchorAliases ?? [])]),
+        stage: stage.id,
+        number,
+        label: stage.label,
+        entries: stage.stories.map((s) => ({
+          id: s.id,
+          title: s.title,
+          body: paragraphs(s.description),
+        })),
+      });
+      return;
+    }
+    stage.stories.forEach((story, storyIndex) => {
+      const part = stage.stories.length > 1 ? storyIndex + 1 : undefined;
       const isFirst = story === first;
       const full = reel?.fullStory === story.id;
       const baseFrame = story.visual ? frameFor(story.visual, `frame-${story.id}`, full) : null;
@@ -313,7 +348,10 @@ export function buildReel(
         if (extra) items.push(extra);
         return;
       }
-      items.push(cardFor(story, stage.id, number, stage.label, paragraphs(story.description)));
+      const card = cardFor(story, stage.id, number, stage.label, paragraphs(story.description));
+      // A text-only card has no screen beside it, so give it a wider measure:
+      // fewer lines keeps a long card from growing up into the header.
+      items.push({ ...card, part, ...(frame ? {} : { textOnly: true }) });
       if (frame) items.push(frame);
       if (extra) items.push(extra);
     });
