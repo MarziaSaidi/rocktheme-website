@@ -5,7 +5,7 @@ import {
   useCurrentFrame,
 } from "remotion";
 import { Glow } from "../boards/parts";
-import { Arch, BG, CLASSES, DAYS, INK, SOFT, TEAL, card } from "../boards/Forma";
+import { Arch, BG, CLASSES, DAYS, GEIST, GEIST_MONO, INK, LINE, ON_ACCENT, ON_FIELD, SOFT, TEAL, card } from "../boards/Forma";
 import { CAM, IN, Roll, Stage, Vignette, mix, prog } from "../kit";
 
 /**
@@ -35,8 +35,9 @@ const T = {
 } as const;
 
 const LOGO_W = 1040;
-const LOGO_H = (LOGO_W * 185) / 900;
-const MARK = { x: 0.07, y: 0.55 };
+const LOGO_H = (LOGO_W * 212) / 900;
+/** Centre of the lime tile in logo.png. */
+const MARK = { x: 0.118, y: 0.5 };
 const SHEET_W = 1000;
 const SHEET_H = 960;
 
@@ -87,7 +88,8 @@ export const Forma = () => {
 
   return (
     <Stage bg={BG}>
-      <Glow color={TEAL} r={1000} o={0.42} />
+      <AbsoluteFill style={{ fontFamily: GEIST }}>
+      <Glow color={TEAL} r={1000} o={0.12} />
 
       {/* The arch, macro */}
       {archIn > 0 && archOut < 1 && (
@@ -152,8 +154,8 @@ export const Forma = () => {
                       }}
                     />
                   )}
-                  <span style={{ position: "relative", fontSize: 34, opacity: 0.75, color: i === 0 && pick > 0.5 ? "#fff" : INK }}>{d}</span>
-                  <span style={{ position: "relative", fontSize: 96, lineHeight: 1, color: i === 0 && pick > 0.5 ? "#fff" : INK }}>{n}</span>
+                  <span style={{ position: "relative", fontSize: 34, opacity: 0.75, color: i === 0 && pick > 0.5 ? ON_ACCENT : INK }}>{d}</span>
+                  <span style={{ position: "relative", fontSize: 96, lineHeight: 1, color: i === 0 && pick > 0.5 ? ON_ACCENT : INK }}>{n}</span>
                 </div>
               );
             })}
@@ -164,7 +166,7 @@ export const Forma = () => {
               left: 130,
               top: mix(690, 320, weekOut),
               fontSize: 52,
-              color: "#d9ece4",
+              color: ON_FIELD,
               opacity: prog(f, T.date[0], T.date[1]) * (1 - weekOut),
               transform: `translateY(${mix(20, 0, prog(f, T.date[0], T.date[1]))}px)`,
             }}
@@ -199,8 +201,8 @@ export const Forma = () => {
                 >
                   <div style={{ position: "absolute", left: 34, top: 36, bottom: 36, width: 8, borderRadius: 4, background: c.bar }} />
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ fontSize: 60 }}>{c.name}</span>
-                    <span style={{ fontSize: 32, color: SOFT, border: "2px solid #d6e2dc", borderRadius: 14, padding: "8px 18px", height: "fit-content" }}>{c.cost}</span>
+                    <span style={{ fontSize: 60, fontWeight: 500 }}>{c.name}</span>
+                    <span style={{ fontSize: 34, color: SOFT, fontFamily: GEIST_MONO, height: "fit-content" }}>{c.cost}</span>
                   </div>
                   <div style={{ fontSize: 36, color: SOFT, marginTop: 14 }}>{c.time}</div>
                   <div style={{ fontSize: 36, color: c.stateColor, marginTop: 12 }}>● {c.state}</div>
@@ -227,11 +229,11 @@ export const Forma = () => {
             opacity: 1 - prog(f, T.devices[0], T.devices[0] + 16),
           }}
         >
-          <div style={{ fontSize: 60, marginBottom: 30, opacity: prog(f, T.sheet[0] + 6, T.sheet[0] + 18) }}>Confirm booking</div>
+          <div style={{ fontSize: 60, fontWeight: 500, marginBottom: 30, opacity: prog(f, T.sheet[0] + 6, T.sheet[0] + 18) }}>Confirm booking</div>
           {[
             ["Class", "Yoga Flow"],
-            ["Class cost", "40"],
-            ["Your balance", "200"],
+            ["Current balance", "200"],
+            ["Class cost", "−40"],
           ].map(([k, v], i) => {
             const p = prog(f, T.rows[0] + i * 5, T.rows[1] + i * 5);
             return (
@@ -242,7 +244,7 @@ export const Forma = () => {
                   justifyContent: "space-between",
                   alignItems: "baseline",
                   padding: "26px 0",
-                  borderBottom: "2px solid #d6e2dc",
+                  borderBottom: `2px solid ${LINE}`,
                   opacity: p,
                   transform: `translateY(${mix(20, 0, p)}px)`,
                 }}
@@ -261,7 +263,7 @@ export const Forma = () => {
               opacity: prog(f, T.rows[0] + 15, T.rows[1] + 15),
             }}
           >
-            <span style={{ fontSize: 44 }}>Left after booking</span>
+            <span style={{ fontSize: 44 }}>Balance after booking</span>
             <span style={{ fontSize: 150, lineHeight: 1, letterSpacing: "-0.03em", color: INK }}>
               <Roll from="200" to="160" p={prog(f, T.roll[0], T.roll[1], (t) => t)} stagger={0.3} />
             </span>
@@ -272,12 +274,12 @@ export const Forma = () => {
               height: 120,
               borderRadius: 26,
               background: TEAL,
-              color: "#fff",
+              color: ON_ACCENT,
               fontSize: 44,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontWeight: 600,
+              fontWeight: 500,
               opacity: prog(f, T.rows[0] + 20, T.rows[1] + 20),
               transform: `scale(${1 - 0.05 * Math.sin(press * Math.PI)})`,
             }}
@@ -315,6 +317,7 @@ export const Forma = () => {
       )}
 
       <Logo f={f} />
+      </AbsoluteFill>
       <Vignette />
     </Stage>
   );
