@@ -18,7 +18,7 @@ export const WORDMARKS: Readonly<Record<string, Wordmark>> = {
   },
   forma: {
     src: "/images/projects/forma/logo.png",
-    aspect: 900 / 185,
+    aspect: 900 / 212,
     share: { wide: 0.16, narrow: 0.36 },
   },
   "quill-and-pigeon": {

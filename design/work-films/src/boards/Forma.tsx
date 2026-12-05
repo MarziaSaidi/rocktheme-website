@@ -5,25 +5,35 @@ import { Board, Glow, Label, Pic } from "./parts";
  * Forma storyboard. Find a class, see the cost, book it: the balance maths is
  * the hero moment.
  */
-export const BG = "#07110e";
-export const TEAL = "#166d63";
-export const MINT = "#eef4f1";
-export const INK = "#173b34";
-export const SOFT = "#6f857e";
+export const BG = "#0c0c0b";
+/** Forma's one accent: lime, always behind its own dark ink. */
+export const TEAL = "#cdf06a";
+export const ON_ACCENT = "#161614";
+/** App cards use Forma's light theme; the field around them stays dark. */
+export const MINT = "#ffffff";
+export const INK = "#161614";
+export const SOFT = "#5a5a54";
+export const LINE = "rgba(20,20,18,0.08)";
+/** Text that sits on the dark field, not on a card. */
+export const ON_FIELD = "#f0f0ea";
+export const GEIST = "Geist, system-ui, sans-serif";
+export const GEIST_MONO = "Geist Mono, ui-monospace, monospace";
 
+/** The app's mark: an ink arch on a lime tile (app.html TALLY_MARK). */
 export const Arch = ({ size, stroke }: { size: number; stroke: number }) => (
-  <svg width={size} height={size} viewBox="0 0 100 100" fill="none">
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 30 30"
+    fill="none"
+    style={{ background: TEAL, borderRadius: size * 0.286, padding: size * 0.163, boxSizing: "border-box" }}
+  >
     <path
-      d="M14 92V48a36 36 0 0 1 72 0v44"
-      stroke="#d9ece4"
-      strokeWidth={stroke}
+      d="M7 24V14a8 8 0 0 1 16 0v10M7 17h16M12 24V14a3 3 0 0 1 6 0"
+      stroke={ON_ACCENT}
+      strokeWidth={(stroke / 7) * 2.4}
       strokeLinecap="round"
-    />
-    <path
-      d="M34 92V52a16 16 0 0 1 32 0v40"
-      stroke="#d9ece4"
-      strokeWidth={stroke}
-      strokeLinecap="round"
+      strokeLinejoin="round"
     />
   </svg>
 );
@@ -32,6 +42,7 @@ export const card = {
   position: "absolute" as const,
   background: MINT,
   color: INK,
+  border: `2px solid ${LINE}`,
   borderRadius: 36,
   boxShadow: "0 50px 120px rgba(0,0,0,0.5)",
 };
@@ -49,27 +60,27 @@ export const DAYS = [
 export const CLASSES = [
   {
     name: "Yoga Flow",
-    time: "3:00 PM - 3:45 PM · Ines Marchetti",
+    time: "3:00 PM · Ines Marchetti · Studio A",
     cost: "40 credits",
     state: "Available · 7 spots left",
-    bar: TEAL,
-    stateColor: TEAL,
+    bar: "#9cc28e",
+    stateColor: INK,
   },
   {
     name: "Power Sculpt",
-    time: "3:00 PM - 3:30 PM · Tomás Reyes",
+    time: "3:00 PM · Tomás Reyes · Studio B",
     cost: "30 credits",
     state: "Waitlist · 3 in line",
-    bar: "#d8a21c",
-    stateColor: "#9a6f0a",
+    bar: "#b6a4d8",
+    stateColor: "#b4540f",
   },
   {
     name: "Engine Intervals",
-    time: "6:30 PM - 7:15 PM · Kofi Mensah",
+    time: "6:30 PM · Kofi Mensah · Turf",
     cost: "45 credits",
     state: "Booked · your spot is held",
-    bar: TEAL,
-    stateColor: TEAL,
+    bar: "#ee8f78",
+    stateColor: "#466000",
   },
 ];
 
@@ -80,7 +91,7 @@ export const Row = ({ k, v, big }: { k: string; v: string; big?: boolean }) => (
       justifyContent: "space-between",
       alignItems: "baseline",
       padding: big ? "34px 0 0" : "26px 0",
-      borderBottom: big ? undefined : "2px solid #d6e2dc",
+      borderBottom: big ? undefined : `2px solid ${LINE}`,
     }}
   >
     <span style={{ fontSize: big ? 44 : 38, color: big ? INK : SOFT }}>{k}</span>
@@ -113,7 +124,7 @@ const beats = [
               height: 250,
               borderRadius: 26,
               background: i === 0 ? TEAL : "transparent",
-              color: i === 0 ? "#fff" : INK,
+              color: i === 0 ? ON_ACCENT : INK,
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
@@ -126,7 +137,7 @@ const beats = [
           </div>
         ))}
       </div>
-      <Label style={{ left: 130, top: 690, fontSize: 52, color: "#d9ece4" }}>
+      <Label style={{ left: 130, top: 690, fontSize: 52, color: ON_FIELD }}>
         Monday, November 9
       </Label>
     </>
@@ -156,7 +167,7 @@ const beats = [
               <div style={{ position: "absolute", left: 34, top: 36, bottom: 36, width: 8, borderRadius: 4, background: c.bar }} />
               <div style={{ display: "flex", justifyContent: "space-between" }}>
                 <span style={{ fontSize: 60 }}>{c.name}</span>
-                <span style={{ fontSize: 32, color: SOFT, border: "2px solid #d6e2dc", borderRadius: 14, padding: "8px 18px", height: "fit-content" }}>{c.cost}</span>
+                <span style={{ fontSize: 32, color: SOFT, border: `2px solid ${LINE}`, borderRadius: 14, padding: "8px 18px", height: "fit-content" }}>{c.cost}</span>
               </div>
               <div style={{ fontSize: 36, color: SOFT, marginTop: 14 }}>{c.time}</div>
               <div style={{ fontSize: 36, color: c.stateColor, marginTop: 12 }}>● {c.state}</div>
@@ -173,16 +184,16 @@ const beats = [
       <div style={{ ...card, left: 460, top: 60, width: 1000, height: 960, padding: "70px 80px", boxSizing: "border-box" }}>
         <div style={{ fontSize: 60, marginBottom: 30 }}>Confirm booking</div>
         <Row k="Class" v="Yoga Flow" />
-        <Row k="Class cost" v="40" />
-        <Row k="Your balance" v="200" />
-        <Row k="Left after booking" v="160" big />
+        <Row k="Current balance" v="200" />
+        <Row k="Class cost" v="−40" />
+        <Row k="Balance after booking" v="160" big />
         <div
           style={{
             marginTop: 70,
             height: 120,
             borderRadius: 26,
             background: TEAL,
-            color: "#fff",
+            color: ON_ACCENT,
             fontSize: 44,
             display: "flex",
             alignItems: "center",
@@ -211,7 +222,7 @@ const beats = [
   () => (
     <>
       <Glow color={TEAL} r={900} o={0.45} />
-      <Pic src="forma/logo.png" style={{ left: 960 - 520, top: 540 - 107, width: 1040 }} />
+      <Pic src="forma/logo.png" style={{ left: 960 - 520, top: 540 - 122, width: 1040 }} />
     </>
   ),
 ];
@@ -220,7 +231,7 @@ export const FORMA_BEATS = beats.length;
 export const FormaBoard = () => <Board beats={beats} bg={BG} />;
 export const formaNotes = [
   ["0–1.5s", "The arch", "The logo’s arch draws itself as one line."],
-  ["1.5–4s", "Pick a day", "The arch opens into the week; Monday 9 fills with teal."],
+  ["1.5–4s", "Pick a day", "The arch opens into the week; Monday 9 fills with lime."],
   ["4–6.5s", "Pick a class", "Class cards slide up from the day; Yoga Flow lifts toward the camera."],
   ["6.5–9.5s", "Know the cost", "Yoga Flow unfolds into the confirm sheet; 200 rolls down to 160."],
   ["9.5–12s", "Booked, on every screen", "The button press pulls back to the real phone and tablet designs."],

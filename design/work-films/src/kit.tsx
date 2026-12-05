@@ -26,6 +26,9 @@ const FONTS: [string, string, string][] = [
   ["Frama", "fonts/PPFrama-Regular.woff2", "400"],
   ["Frama", "fonts/PPFrama-Semibold.woff2", "600"],
   ["Ivar", "fonts/IvarHeadline-Regular.woff2", "400"],
+  // Forma's own faces (variable), copied from next's dev-overlay fonts.
+  ["Geist", "fonts/geist-latin.woff2", "100 900"],
+  ["Geist Mono", "fonts/geist-mono-latin.woff2", "100 900"],
 ];
 
 /** Blocks rendering until the site's own faces are loaded. */
