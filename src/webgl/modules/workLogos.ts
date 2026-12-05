@@ -89,6 +89,10 @@ const SETTLE_AT = { wide: 0.39, narrow: 0.28, compact: 0.2 } as const;
  * The demo beside it gathers over the same rise (demoDust.ts GATHER_SECONDS).
  */
 export const RISE_SECONDS = 1.6;
+/* After the entry the visitor has already waited through the journey: the
+ * first logo rises quicker, and its words arrive while it is still rising. */
+const ENTRY_RISE_SECONDS = 1.0;
+const ENTRY_WORDS_AFTER = 0.45;
 const SINK_SECONDS = 0.9;
 const NEXT_RISES_AFTER = 0.5;
 /** How strongly the logos keep their own colours under the moonlight. */
@@ -232,6 +236,8 @@ export function createWorkLogos(
   let entryStack = 0;
   /** When the entry's logo began to rise: once the demo has settled into its place, never before. */
   let entryRiseAt: number | null = null;
+  /** Once the entry hands over mid-rise, its words stay up from this time on. */
+  let handedWordsAt: number | null = null;
   const entryForward = new Vector3();
   const entryRight = new Vector3();
   const entryUp = new Vector3();
@@ -515,6 +521,7 @@ export function createWorkLogos(
 
     show: (index) => {
       if (index === shown) return;
+      handedWordsAt = null;
       const sinking = logos.some(
         (logo, i) => logo && i !== index && logo.root.visible && logo.to !== logo.sunk,
       );
@@ -550,7 +557,8 @@ export function createWorkLogos(
           logo.from = entryRiseAt === null ? logo.y : logo.sunk;
           logo.to = logo.rest;
           logo.startAt = entryRiseAt ?? clock;
-          logo.duration = RISE_SECONDS;
+          logo.duration = ENTRY_RISE_SECONDS;
+          handedWordsAt = (entryRiseAt ?? clock) + ENTRY_WORDS_AFTER;
           logo.root.visible = true;
         }
         entryRiseAt = null;
@@ -585,9 +593,11 @@ export function createWorkLogos(
 
     settled: () => {
       if (entryProgress !== null) {
-        return entryRiseAt !== null && clock >= entryRiseAt + RISE_SECONDS ? shown : null;
+        return entryRiseAt !== null && clock >= entryRiseAt + ENTRY_WORDS_AFTER ? shown : null;
       }
       const logo = shown === null ? null : logos[shown];
+      if (logo && logo.to === logo.rest && handedWordsAt !== null && clock >= handedWordsAt)
+        return shown;
       return logo && logo.to === logo.rest && clock >= logo.startAt + logo.duration ? shown : null;
     },
 
@@ -622,7 +632,7 @@ export function createWorkLogos(
         const previous = logo.y;
         // Through the arch only the demo shows (it carries the logo already).
         const entryRise =
-          entryRiseAt === null ? 0 : Math.min(1, (clock - entryRiseAt) / RISE_SECONDS);
+          entryRiseAt === null ? 0 : Math.min(1, (clock - entryRiseAt) / ENTRY_RISE_SECONDS);
         logo.y = directed
           ? logo.sunk + (logo.rest - logo.sunk) * easeOut(entryRise)
           : logo.from + (logo.to - logo.from) * (rising ? easeOut(k) : easeInOut(k));
