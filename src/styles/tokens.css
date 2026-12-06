@@ -141,9 +141,8 @@
   /* The frame's small mono capitals; the case-study labels already use 12px. */
   --text-frame: 0.75rem;
   /*
-   * About type, measured from rogierdeboeve.com/about: his root size is
-   * min(4.267vw, 16px), then clamp(14px, 0.926vw, 18px) from 1000px, and his
-   * About sets everything in multiples of it. Headline 2.25, section
+   * About type: one root size, min(4.267vw, 16px), and everything on the
+   * About page set in multiples of it. Headline 2.25, section
    * heading 1.5, copy 1.25 (line height 1.4); all tracked -0.03em.
    */
   --about-root: min(4.267vw, 1rem);
