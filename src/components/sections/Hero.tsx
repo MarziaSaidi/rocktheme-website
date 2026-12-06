@@ -23,6 +23,10 @@ export function Hero() {
 
         <div className={styles.inner}>
           <div className={styles.statement}>
+            {/* What I am, set above the headline as its label. */}
+            <p className={styles.role}>
+              <DecodeText text={siteContent.role} />
+            </p>
             {/* The headline arrives on a ripple once the visitor is through the doorway. */}
             <RippleHeading targetId="hero-title" trigger="entry" />
             {/* Afterwards, the letters answer the pointer while the camera is here. */}
@@ -36,9 +40,6 @@ export function Hero() {
               lines={hero.displayLines}
               accessibleText={hero.accessibleHeading}
             />
-            <p className={styles.role}>
-              <DecodeText text={siteContent.role} />
-            </p>
             <p className={styles.lead} data-scene-obstacle="">
               {hero.lead}
             </p>
