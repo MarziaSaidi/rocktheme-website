@@ -5,6 +5,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import { emitSoundEvent } from "@/sound/soundEvents";
+import { bioRestScroll, subscribeRiftRect } from "@/webgl/riftChannel";
 
 import { createBioHandoff, type HandoffWord, type TitleSignature } from "./bioHandoff";
 import { BEATS, storyProgress } from "./bioPacing";
@@ -15,6 +16,26 @@ const TURNS = BEATS.slice(1, -1);
 const INVITE = BEATS.length - 2;
 /** Slack, as a share of the viewport, in deciding that the sticky stage is pinned. */
 const PINNED = 0.02;
+/**
+ * A jump (a chapter-rail glide, a link, a fling) moves the page faster than
+ * the camera's spring follows it, in viewports per second. A title shown at
+ * once would print over another part of the world (the river, say) before
+ * the camera got back, so the old title leaves at once and the new one waits
+ * until the scroll has settled and the camera is at rest at the mountain:
+ * the scene publishes the rift's rect only then (riftChannel).
+ */
+const JUMP_SPEED = 2.5;
+/** How long the scroll must be still before a deferred title may arrive. */
+const SETTLE_MS = 400;
+/**
+ * A safety net only: the camera's way back from the river can take several
+ * seconds, and the title waits for it, but never forever.
+ */
+const CAMERA_BACKSTOP_MS = 12000;
+/** The rift counts as still once it has moved less than this per frame… */
+const STEADY_PX = 1.5;
+/** …for this long. */
+const STEADY_MS = 250;
 
 type Passage = {
   element: HTMLElement;
@@ -200,7 +221,47 @@ export function BioStory() {
           } else enterLatest();
         };
 
-        const sync = (direction: 1 | -1) => {
+        let speed = 0;
+        let lastY = window.scrollY;
+        let lastAt = performance.now();
+        let settleTimer = 0;
+        let jumpingUntil = 0;
+        let backstopTimer = 0;
+        let waiting = false;
+        // At rest means the rift has stopped sliding across the screen, too:
+        // the camera's spring still drifts the last stretch after it arrives.
+        let riftX = Number.NaN;
+        let steadySince = 0;
+        let steadyTimer = 0;
+        let lastDirection: 1 | -1 = 1;
+        const arriveIfReady = () => {
+          if (!waiting || performance.now() < jumpingUntil) return;
+          const sceneLive = document.documentElement.hasAttribute("data-scene-active");
+          // Before the camera's rest (the name's first moments) the rift is never
+          // published, so there the settled scroll is enough.
+          const about = story.closest("section") ?? story;
+          const riftExpected = window.scrollY >= bioRestScroll(about, window.innerHeight) - 2;
+          // The rect is published only when it changes, so stillness is read from the clock.
+          const still = !Number.isNaN(riftX) && performance.now() - steadySince >= STEADY_MS;
+          if (sceneLive && riftExpected && !still) return;
+          waiting = false;
+          window.clearTimeout(backstopTimer);
+          sync(lastDirection, true);
+        };
+        const unsubscribeRift = subscribeRiftRect((rect) => {
+          const now = performance.now();
+          if (!rect) {
+            riftX = Number.NaN;
+            return;
+          }
+          if (!(Math.abs(rect.x - riftX) < STEADY_PX)) steadySince = now;
+          riftX = rect.x;
+          if (waiting) {
+            window.clearTimeout(steadyTimer);
+            steadyTimer = window.setTimeout(arriveIfReady, STEADY_MS + 20);
+          }
+        });
+        const sync = (direction: 1 | -1, settled = false) => {
           const box = story.getBoundingClientRect();
           const viewport = window.innerHeight;
           const progress = storyProgress(story);
@@ -212,6 +273,27 @@ export function BioStory() {
           const index = !inScene ? -1 : turn === -1 ? TURNS.length : turn;
           if (index >= 0) story.dataset.beat = String(index);
           else delete story.dataset.beat;
+          window.clearTimeout(settleTimer);
+          const now = performance.now();
+          // A glide's slow tail still belongs to the jump: keep waiting until it settles.
+          if (speed > JUMP_SPEED * viewport) jumpingUntil = now + SETTLE_MS;
+          if (!settled && index >= 0 && (waiting || (index !== active && now < jumpingUntil))) {
+            document.documentElement.removeAttribute("data-rift-invite");
+            show(-1, direction);
+            lastDirection = direction;
+            if (!waiting) {
+              waiting = true;
+              window.clearTimeout(backstopTimer);
+              backstopTimer = window.setTimeout(() => {
+                waiting = false;
+                sync(lastDirection, true);
+              }, CAMERA_BACKSTOP_MS);
+            }
+            settleTimer = window.setTimeout(arriveIfReady, SETTLE_MS);
+            return;
+          }
+          waiting = false;
+          window.clearTimeout(backstopTimer);
           document.documentElement.toggleAttribute("data-rift-invite", index === INVITE);
           show(index, direction);
         };
@@ -220,7 +302,13 @@ export function BioStory() {
           start: "top bottom",
           end: "bottom top",
           onUpdate: (self) => {
-            scrolledAt = performance.now();
+            const now = performance.now();
+            // Pixels per second over this step, eased so one long frame is not a jump.
+            const step = Math.abs(window.scrollY - lastY) / Math.max(1, now - lastAt);
+            speed = speed * 0.5 + step * 1000 * 0.5;
+            lastY = window.scrollY;
+            lastAt = now;
+            scrolledAt = now;
             sync(self.direction < 0 ? -1 : 1);
           },
           onRefresh: () => sync(1),
@@ -228,6 +316,10 @@ export function BioStory() {
         sync(1);
 
         return () => {
+          window.clearTimeout(settleTimer);
+          window.clearTimeout(backstopTimer);
+          window.clearTimeout(steadyTimer);
+          unsubscribeRift();
           trigger?.kill();
           gsap.ticker.remove(tick);
           handoff.destroy();

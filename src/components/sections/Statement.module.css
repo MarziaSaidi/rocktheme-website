@@ -95,17 +95,45 @@
 }
 /*
  * The steps label stays put while the step titles hand over to each other:
- * the three are drawn in the same place, and the one for the current beat
- * shows even while its title is still forming.
+ * the three are drawn in the same place. It shows only with its title, so it
+ * never stands alone over the rock while the name is still crumbling away.
  */
 .story[data-motion] .steps {
   visibility: hidden;
 }
-.story[data-beat="1"] .passage[data-moment="draw"] .steps,
-.story[data-beat="2"] .passage[data-moment="build"] .steps,
-.story[data-beat="3"] .passage[data-moment="light"] .steps {
+.story[data-beat="1"] .passage[data-moment="draw"][data-on] .steps,
+.story[data-beat="2"] .passage[data-moment="build"][data-on] .steps,
+.story[data-beat="3"] .passage[data-moment="light"][data-on] .steps {
   visibility: visible;
 }
+/*
+ * The last beat breaks the column: "Now it's real. Step inside." stands
+ * against the rock, right-aligned to the opening's edge, its baseline at the
+ * doorway, so the line leads the eye in (RiftControl publishes the opening).
+ * Landscape desktops only; elsewhere it keeps the column.
+ */
+@media (min-width: 64rem) and (min-aspect-ratio: 6 / 5) {
+  :global(html[data-rift-placed]) .story[data-motion] .passage[data-moment="inside"] {
+    position: fixed;
+    right: calc(100vw - var(--rift-left) + 1.5rem);
+    bottom: calc(100svh - var(--rift-door));
+    width: max-content;
+    max-width: none;
+    text-align: right;
+  }
+}
+/* PROTOTYPE upriver: the camera frames the opening itself, so the last beat keeps the column. */
+@media (min-width: 64rem) and (min-aspect-ratio: 6 / 5) {
+  :global(html[data-rift-placed] [data-upriver])
+    .story[data-motion]
+    .passage[data-moment="inside"] {
+    position: static;
+    width: auto;
+    max-width: min(43vw, 40rem);
+    text-align: left;
+  }
+}
+
 /* Original glyph masks: words become visible as their mountain grains land. */
 .word {
   --dust: 1;

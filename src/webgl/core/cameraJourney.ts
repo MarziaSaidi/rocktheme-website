@@ -1,3 +1,4 @@
+import type { UpriverAnchors } from "./upriver";
 import {
   riverProgressAt,
   sampleAboutRiverJourney,
@@ -66,6 +67,8 @@ export type JourneyStops = Readonly<{
   riverEnd?: number;
   /** Where "In short" is pinned; the camera's push by the willows fills it. */
   riverHold?: readonly [number, number];
+  /** PROTOTYPE upriver: the About page's one-valley route, pinned to these offsets. */
+  upriver?: UpriverAnchors;
 }>;
 
 /** The river route's stops, when the page has one. */

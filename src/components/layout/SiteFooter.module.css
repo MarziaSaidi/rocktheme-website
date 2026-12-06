@@ -174,12 +174,12 @@
 
 @media (hover: hover) and (pointer: fine) {
   .plane:hover .waveform polyline {
-    stroke: var(--color-accent);
+    stroke: var(--color-text-moonlit);
   }
 }
 
 .plane:focus-visible .waveform polyline {
-  stroke: var(--color-accent);
+  stroke: var(--color-text-moonlit);
 }
 
 /*
@@ -647,5 +647,57 @@
   }
   .socialList {
     gap: clamp(0.5rem, 2.5vw, 1.25rem);
+  }
+}
+
+/*
+ * One block: the headline, then its lead with the plane beside it, so the
+ * way to write sits right under the question instead of across the screen,
+ * and the block stays low, clear of the moon. Contact is the page's quietest
+ * display size, a step below the bio titles.
+ */
+.invitation .headline {
+  letter-spacing: -0.025em;
+}
+@media (min-width: 48rem) {
+  .invitation .headline {
+    font-size: clamp(2.5rem, 3.6vw, 3.5rem);
+    line-height: 1;
+  }
+  .planeLabel {
+    font-size: 0.8125rem;
+  }
+}
+@media (min-width: 64rem) {
+  .inner {
+    grid-template-columns: minmax(0, 30ch) minmax(0, 24rem);
+    justify-content: start;
+    align-items: end;
+    gap: clamp(1.25rem, 3vh, 2rem) clamp(2rem, 4vw, 4rem);
+  }
+  .invitation {
+    display: contents;
+  }
+  .invitation .headline {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .invitation .lead {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 0;
+    max-width: none;
+  }
+  .conversation {
+    grid-column: 2;
+    grid-row: 2;
+    max-width: none;
+  }
+  .plane {
+    padding: 1.25rem 1.5rem;
+    gap: 1rem;
+  }
+  .waveform {
+    height: 2.25rem;
   }
 }

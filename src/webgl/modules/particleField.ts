@@ -84,6 +84,10 @@ const VERTEX_SHADER = /* glsl */ `
   }
 `;
 
+/** The field's two tints (the uniforms keep their first names for the shared shader). */
+const SPECK_TINT = sceneColors.moonlit;
+const GLINT_TINT = sceneColors.porcelain;
+
 /** Shared with the Selected Work display dust, so both are the same specks. */
 export const POINT_FRAGMENT_SHADER = /* glsl */ `
   precision mediump float;
@@ -213,8 +217,10 @@ export function createParticleField(options: ParticleFieldOptions): ParticleFiel
     depthTest: false,
     blending: AdditiveBlending,
     uniforms: {
-      uBotanical: { value: new Color(sceneColors.botanical) },
-      uGold: { value: new Color(sceneColors.gold) },
+      // Moonlight with porcelain glints: the page's own palette. The specks
+      // were botanical green and gold, two hues the rest of the night never uses.
+      uBotanical: { value: new Color(SPECK_TINT) },
+      uGold: { value: new Color(GLINT_TINT) },
     },
   });
 
@@ -262,8 +268,8 @@ export function createParticleField(options: ParticleFieldOptions): ParticleFiel
   let spriteCache: ReturnType<typeof makeSprite> | null = null;
   let goldSpriteCache: ReturnType<typeof makeSprite> | null = null;
   const spriteFor = (gold: boolean) => {
-    if (gold) return (goldSpriteCache ??= makeSprite(sceneColors.gold));
-    return (spriteCache ??= makeSprite(sceneColors.botanical));
+    if (gold) return (goldSpriteCache ??= makeSprite(GLINT_TINT));
+    return (spriteCache ??= makeSprite(SPECK_TINT));
   };
 
   const points = new Points(geometry, material);

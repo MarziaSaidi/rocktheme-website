@@ -40,14 +40,41 @@ const noiseGLSL = `
   float fbm(vec2 p) { return noise(p)*0.55 + noise(p*2.1)*0.27 + noise(p*4.3)*0.12 + noise(p*8.2)*0.06; }
 `;
 
+export type RiverPlacement = Readonly<{
+  origin: readonly [number, number, number];
+  yaw: number;
+  moon?: readonly [number, number, number];
+  moonScale?: number;
+  /** The moon on a portrait screen, if it should stand somewhere else there. */
+  moonNarrow?: readonly [number, number, number];
+  /** A pool cut into the bank down to the water, where something stands in it. */
+  clearing?: Readonly<{ x: number; z: number; radius: number }>;
+  /** Per valley mountain (by its index), an [x, z] nudge in the river's frame. */
+  mountainShift?: Readonly<Record<number, readonly [number, number]>>;
+  /** Where the two willows stand instead, in the river's frame. */
+  trees?: Readonly<{ right: TreePlacement; left: TreePlacement }>;
+  /** The willows on a portrait screen, if they should stand somewhere else there. */
+  treesNarrow?: Readonly<{ right: TreePlacement; left: TreePlacement }>;
+}>;
+
+type TreePlacement = Readonly<{
+  position: readonly [number, number, number];
+  scale: readonly [number, number, number];
+  yaw: number;
+}>;
+
 /** The About valley is placed ahead of the previous section in the shared world. */
 export function createWillowRiver(scene: Scene, onLoaded: () => void) {
   const root = new Group();
   root.name = "about-willow-river";
   // Relocate the approved composition as one rigid group beyond the cracked
   // mountain on its right. Objects stay here for the entire journey.
-  root.position.set(100, 0, 160);
-  root.rotation.y = -Math.PI * 0.75;
+  const HOME = { origin: [100, 0, 160] as const, yaw: -Math.PI * 0.75 };
+  root.position.set(...HOME.origin);
+  root.rotation.y = HOME.yaw;
+  // PROTOTYPE upriver: the valley can be moved as one piece, its moon with it.
+  let placement: RiverPlacement | null = null;
+  const mirrorHidden: Object3D[] = [];
   root.visible = true;
   scene.add(root);
   const loader = new GLTFLoader();
@@ -127,6 +154,14 @@ export function createWillowRiver(scene: Scene, onLoaded: () => void) {
   root.add(moon.group);
   const moonWorld = new Vector3();
   moon.group.getWorldPosition(moonWorld);
+  const placeMoon = () => {
+    const placed = narrow ? (placement?.moonNarrow ?? placement?.moon) : placement?.moon;
+    const [x, y, z] = placed ?? [narrow ? -9 : -15, narrow ? 28 : 38, -100];
+    moon.group.position.set(x, y, z);
+    moon.group.scale.setScalar(placement?.moonScale ?? (narrow ? 104 : 133));
+    root.updateMatrixWorld(true);
+    moon.group.getWorldPosition(moonWorld);
+  };
 
   // The planar mirror contains the trees and banks. Its shader breaks the
   // moonlight path into the same world-space waves that distort that mirror.
@@ -316,6 +351,18 @@ export function createWillowRiver(scene: Scene, onLoaded: () => void) {
   );
 
   function placeTrees() {
+    const trees = (narrow ? placement?.treesNarrow : undefined) ?? placement?.trees;
+    if (trees) {
+      for (const [tree, at] of [
+        [rightTree, trees.right],
+        [leftTree, trees.left],
+      ] as const) {
+        tree.position.set(...at.position);
+        tree.scale.set(...at.scale);
+        tree.rotation.y = at.yaw;
+      }
+      return;
+    }
     rightTree.position.set(narrow ? 7 : 24.5, narrow ? 1.0 : 3.0, narrow ? -27 : -35);
     rightTree.scale.set(narrow ? 13 : 24, narrow ? 24 : 28, narrow ? 8 : 17);
     rightTree.rotation.y = -0.22;
@@ -331,6 +378,26 @@ export function createWillowRiver(scene: Scene, onLoaded: () => void) {
     return 2.7 + Math.max(0, z + 105) * 0.045;
   }
   const riverCentre = (z: number) => -15 * Math.min(1, Math.max(0, (25 - z) / 125));
+  const bankEdge = (z: number) => bankWidth(z) + Math.sin(z * 0.28) * 1.7 + Math.sin(z * 0.67) * 0.65;
+  /** The shelf's surface at a point on either bank (the mesh below samples it). */
+  function bankHeight(x: number, z: number) {
+    const across = Math.max(0, Math.abs(x - riverCentre(z)) - bankEdge(z)) / 65;
+    const y =
+      -0.1 +
+      Math.min(1, across * 12) * (0.9 + Math.sin(x * 0.5 + z * 0.3) * 0.25) +
+      Math.sin(x * 1.3 + z * 0.83) * Math.cos(z * 1.8) * 0.15;
+    const mound =
+      3.2 * Math.exp(-((x - 25) ** 2 / 190 + (z + 35) ** 2 / 430)) +
+      3.1 * Math.exp(-((x + 46) ** 2 / 130 + (z + 60) ** 2 / 190));
+    const ground = y + mound;
+    const clearing = placement?.clearing;
+    if (!clearing) return ground;
+    // Falls smoothly to just under the water inside the pool.
+    const d = Math.hypot(x - clearing.x, z - clearing.z) / clearing.radius;
+    const t = Math.max(0, Math.min(1, (d - 0.55) / 0.45));
+    const k = t * t * (3 - 2 * t);
+    return -0.45 + (ground + 0.45) * k;
+  }
   const bankMaterial = ownMaterial(
     new MeshStandardMaterial({
       color: 0x100d15,
@@ -353,6 +420,7 @@ export function createWillowRiver(scene: Scene, onLoaded: () => void) {
   };
   const banks = new Group();
   root.add(banks);
+  const bankGeometries: PlaneGeometry[] = [];
   for (const side of [-1, 1]) {
     const geometry = ownGeometry(new PlaneGeometry(1, 1, 48, 100));
     const positions = geometry.attributes.position!;
@@ -361,21 +429,26 @@ export function createWillowRiver(scene: Scene, onLoaded: () => void) {
       const along = positions.getY(i) + 0.5,
         across = positions.getX(i) + 0.5;
       const z = 30 - along * 160;
-      const edge = bankWidth(z) + Math.sin(z * 0.28) * 1.7 + Math.sin(z * 0.67) * 0.65;
-      const x = riverCentre(z) + side * (edge + across * 65);
-      const y =
-        -0.1 +
-        Math.min(1, across * 12) * (0.9 + Math.sin(x * 0.5 + z * 0.3) * 0.25) +
-        Math.sin(x * 1.3 + z * 0.83) * Math.cos(z * 1.8) * 0.15;
-      const mound =
-        3.2 * Math.exp(-((x - 25) ** 2 / 190 + (z + 35) ** 2 / 430)) +
-        3.1 * Math.exp(-((x + 46) ** 2 / 130 + (z + 60) ** 2 / 190));
-      positions.setXYZ(i, x, y + mound, z);
+      const x = riverCentre(z) + side * (bankEdge(z) + across * 65);
+      positions.setXYZ(i, x, 0, z);
       bankUv.setXY(i, x * 0.09, z * 0.09);
     }
-    geometry.computeVertexNormals();
+    bankGeometries.push(geometry);
     banks.add(new Mesh(geometry, bankMaterial));
   }
+  /** Lays both shelves on the surface (again when a placement cuts a pool). */
+  function shapeBanks() {
+    for (const geometry of bankGeometries) {
+      const positions = geometry.attributes.position!;
+      for (let i = 0; i < positions.count; i++) {
+        positions.setY(i, bankHeight(positions.getX(i), positions.getZ(i)));
+      }
+      positions.needsUpdate = true;
+      geometry.computeVertexNormals();
+      geometry.computeBoundingSphere();
+    }
+  }
+  shapeBanks();
 
   loader.load(
     "/assets/willow/river-rock.glb",
@@ -446,6 +519,15 @@ export function createWillowRiver(scene: Scene, onLoaded: () => void) {
   const mountainGroup = new Group();
   mountainGroup.position.x = -15;
   root.add(mountainGroup);
+  const mountains: Group[] = [];
+  /** Nudges single valley mountains by a placement's offsets; home everywhere else. */
+  function placeMountains() {
+    mountains.forEach((group, i) => {
+      const home = group.userData.home as Vector3;
+      const shift = placement?.mountainShift?.[i];
+      group.position.set(home.x + (shift?.[0] ?? 0), home.y, home.z + (shift?.[1] ?? 0));
+    });
+  }
   loader.load(
     "/assets/hero/mountains.glb",
     (gltf) => {
@@ -490,8 +572,11 @@ export function createWillowRiver(scene: Scene, onLoaded: () => void) {
           for (const map of [material.map, material.normalMap]) if (map) textures.add(map);
           object.material = material;
         });
+        group.userData.home = group.position.clone();
+        mountains[i] = group;
         mountainGroup.add(group);
       });
+      placeMountains();
       ready();
     },
     undefined,
@@ -511,24 +596,37 @@ export function createWillowRiver(scene: Scene, onLoaded: () => void) {
   );
   const flowers = new InstancedMesh(petalGeometry, flowerMaterial, 1400);
   const flowerDummy = new Object3D();
+  const flowerSpots: { x: number; z: number; radius: number }[] = [];
   for (let f = 0; f < 280; f++) {
     const side = f % 2 === 0 ? -1 : 1,
       z = 25 - random() * 115,
-      x = riverCentre(z) + side * (bankWidth(z) + 0.5 + random() * 15);
-    const radius = 0.1 + random() * 0.15;
-    for (let petal = 0; petal < 5; petal++) {
-      const angle = (petal * Math.PI * 2) / 5;
-      flowerDummy.position.set(
-        x + Math.cos(angle) * radius * 0.8,
-        1.1 + radius * 0.5,
-        z + Math.sin(angle) * radius * 0.8,
-      );
-      flowerDummy.rotation.set(0, -angle, 0.35);
-      flowerDummy.scale.set(radius * 1.3, radius * 0.23, radius * 0.58);
-      flowerDummy.updateMatrix();
-      flowers.setMatrixAt(f * 5 + petal, flowerDummy.matrix);
-    }
+      // On the shelf, past its wet lip, never over open water.
+      x = riverCentre(z) + side * (bankEdge(z) + 1.2 + random() * 14);
+    flowerSpots.push({ x, z, radius: 0.1 + random() * 0.15 });
   }
+  /** Sets every flower on the ground; none inside a cut pool. */
+  function placeFlowers() {
+    const clearing = placement?.clearing;
+    flowerSpots.forEach(({ x, z, radius }, f) => {
+      const wet = clearing ? Math.hypot(x - clearing.x, z - clearing.z) < clearing.radius : false;
+      const ground = bankHeight(x, z);
+      for (let petal = 0; petal < 5; petal++) {
+        const angle = (petal * Math.PI * 2) / 5;
+        flowerDummy.position.set(
+          x + Math.cos(angle) * radius * 0.8,
+          ground + 0.03 + radius * 0.25,
+          z + Math.sin(angle) * radius * 0.8,
+        );
+        flowerDummy.rotation.set(0, -angle, 0.35);
+        const size = wet ? 0 : radius;
+        flowerDummy.scale.set(size * 1.3, size * 0.23, size * 0.58);
+        flowerDummy.updateMatrix();
+        flowers.setMatrixAt(f * 5 + petal, flowerDummy.matrix);
+      }
+    });
+    flowers.instanceMatrix.needsUpdate = true;
+  }
+  placeFlowers();
   root.add(flowers);
 
   const fireflyGeometry = ownGeometry(new BufferGeometry());
@@ -604,6 +702,18 @@ export function createWillowRiver(scene: Scene, onLoaded: () => void) {
     root.add(mist);
   }
 
+  {
+    const render = water.onBeforeRender.bind(water);
+    water.onBeforeRender = (...args: Parameters<typeof render>) => {
+      const shown = mirrorHidden.map((object) => object.visible);
+      mirrorHidden.forEach((object) => (object.visible = false));
+      try {
+        render(...args);
+      } finally {
+        mirrorHidden.forEach((object, i) => (object.visible = shown[i]!));
+      }
+    };
+  }
   const flightFrame = {
     origin: root.position.toArray() as [number, number, number],
     yaw: root.rotation.y,
@@ -617,13 +727,27 @@ export function createWillowRiver(scene: Scene, onLoaded: () => void) {
       aspect = width / height;
       placeTrees();
       // Portrait: low enough over the willows to leave a row of "In short" room above it.
-      moon.group.position.set(narrow ? -9 : -15, narrow ? 28 : 38, -100);
-      moon.group.scale.setScalar(narrow ? 104 : 133);
-      moon.group.getWorldPosition(moonWorld);
+      placeMoon();
       (water.material as ShaderMaterial).uniforms.uResolution!.value.set(
         width * pixelRatio,
         height * pixelRatio,
       );
+    },
+    setPlacement(next: RiverPlacement | null) {
+      placement = next;
+      root.position.set(...(next?.origin ?? HOME.origin));
+      root.rotation.y = next?.yaw ?? HOME.yaw;
+      placeTrees();
+      placeMountains();
+      shapeBanks();
+      placeFlowers();
+      root.updateMatrixWorld(true);
+      placeMoon();
+    },
+    /** Objects the river's own mirror leaves out (its reflection of them is wrong). */
+    setMirrorExclusions(objects: readonly Object3D[]) {
+      mirrorHidden.length = 0;
+      mirrorHidden.push(...objects);
     },
     journey(start: PosePoint, footer: PosePoint): AboutRiverJourney {
       return { frame: flightFrame, start, footer, portrait: narrow, aspect };

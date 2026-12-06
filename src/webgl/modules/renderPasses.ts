@@ -142,6 +142,11 @@ export type RenderPasses = Readonly<{
   ready: () => boolean;
   /** Draws the making over the lit world already on screen. */
   draw: (renderer: WebGLRenderer, camera: PerspectiveCamera, made: number) => void;
+  /**
+   * PROTOTYPE upriver: false draws the drafting grid's lines only, with no
+   * dark paper under them, so the river's banks, rocks and flowers stay seen.
+   */
+  setPaper: (on: boolean) => void;
   dispose: () => void;
 }>;
 
@@ -248,6 +253,7 @@ export function createRenderPasses(
   const rainBand = { value: new Vector2(0, 0) };
   /** The grid lifts off the water as the light comes back. */
   const fade = { value: 1 };
+  const paper = { value: 1 };
 
   // Depth only: the lit rock where nothing is drawn over it still hides what is behind it.
   const depth = new MeshBasicMaterial({
@@ -501,7 +507,7 @@ export function createRenderPasses(
     ground,
     /* glsl */ `
     uniform vec3 uMoon, uLavender;
-    uniform float uFade;
+    uniform float uFade, uPaper;
     float line(float v, float w) {
       float d = abs(fract(v - 0.5) - 0.5) / fwidth(v);
       return 1.0 - min(d / w, 1.0);
@@ -514,9 +520,9 @@ export function createRenderPasses(
       float major = max(line(vWorld.x / 5.0, 0.9), line(vWorld.z / 5.0, 0.9)) * 0.55 * fade;
       float ink = max(minor, major);
       vec3 c = mix(vec3(0.03, 0.022, 0.05), mix(uLavender, uMoon, major), ink);
-      gl_FragColor = vec4(c, mix(0.78, 1.0, ink) * uFade);
+      gl_FragColor = vec4(c, mix(ink, mix(0.78, 1.0, ink), uPaper) * uFade);
     }`,
-    { uMoon: { value: MOON }, uLavender: { value: LAVENDER }, uFade: fade },
+    { uMoon: { value: MOON }, uLavender: { value: LAVENDER }, uFade: fade, uPaper: paper },
   );
   grid.transparent = true;
   grid.depthWrite = false;
@@ -826,6 +832,9 @@ export function createRenderPasses(
   };
 
   return {
+    setPaper: (on) => {
+      paper.value = on ? 1 : 0;
+    },
     prepare,
     ready: () => built,
     draw,

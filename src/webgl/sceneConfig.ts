@@ -43,6 +43,8 @@ export const sceneColors = {
   lavender: 0xb793d2,
   botanical: 0xa8c947,
   gold: 0xe6b84a,
+  /** --color-text-moonlit: the light the page's accents are written in. */
+  moonlit: 0xc4aaf0,
   reflection: 0x715a92,
   waterNear: 0x1b1424,
 } as const;

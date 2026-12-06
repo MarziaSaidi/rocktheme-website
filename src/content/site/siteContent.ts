@@ -35,9 +35,10 @@ export const siteContent = {
   ] satisfies readonly NavigationItem[],
   skipLinkLabel: "Skip to main content",
   hero: {
-    displayLines: ["From the first", "sketch to the", "last commit."],
-    accessibleHeading: "From the first sketch to the last commit.",
-    lead: "I design interfaces and ship the production code behind them.",
+    // A claim the case studies back (research to production), not a slogan.
+    displayLines: ["A designer", "who ships", "the code."],
+    accessibleHeading: "A designer who ships the code.",
+    lead: "Product design and front-end engineering, from research to production.",
     scrollLabel: "Scroll to enter",
     planeGroupLabel: "Featured project previews",
   },
@@ -71,20 +72,6 @@ export const siteContent = {
         ],
       },
       {
-        label: "Selected work",
-        items: [
-          { text: "Kairo", note: "Design Engineer", year: "2026", href: "/work/kairo" },
-          {
-            text: "Quill & Pigeon",
-            note: "Design + Development Intern",
-            year: "2025",
-            href: "/work/quill-and-pigeon",
-          },
-          { text: "Survue", note: "Founding Product Designer", year: "2024", href: "/work/survue" },
-          { text: "Forma", note: "UX/UI design and front end", year: "2023", href: "/work/forma" },
-        ],
-      },
-      {
         label: "Background",
         items: [
           { text: "Computer science" },
@@ -102,7 +89,8 @@ export const siteContent = {
     passages: [
       {
         moment: "hello",
-        title: "I’m Marzia.\nI make ideas real.",
+        // The three steps that follow are how this world was made.
+        title: "I’m Marzia.\nI built this world.",
         accentLine: 1,
       },
       { moment: "draw", step: 1, title: "First, I draw it.", accent: "draw" },
@@ -117,9 +105,9 @@ export const siteContent = {
     stepsLabel: "How I made this",
   },
   contact: {
-    displayLines: ["Let’s create", "the unexpected."],
-    accessibleHeading: "Let’s create the unexpected.",
-    lead: "Have an idea worth building? I would love to hear it.",
+    displayLines: ["Hiring a", "design engineer?"],
+    accessibleHeading: "Hiring a design engineer?",
+    lead: "I’m open to roles in 2026. Email me, or find me on LinkedIn.",
     primaryLabel: "Email Marzia",
     planeLabel: "Start a conversation",
   },

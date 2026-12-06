@@ -54,6 +54,8 @@ export type HeroLandscape = Readonly<{
    * keeps the moon and lets the land go).
    */
   setPresence: (far: number, near: number, moonlight?: number, moon?: number) => void;
+  /** Grows the whole landscape about the perch's foot (1 = as composed for the hero). */
+  setNearScale: (scale: number) => void;
   /** With altitude the moon eases out to the sky's distance, behind every ridge; at the water it is where it was composed. */
   setMoonDistance: (eye: Vector3, lift: number) => void;
   resize: (width: number) => void;
@@ -338,6 +340,20 @@ export function createHeroLandscape(
         fz = lz + (mz - hz) * k;
       moonDisc.position.set(mx + (fx - mx) * lift, my + (fy - my) * lift, mz + (fz - mz) * lift);
       moonDisc.scale.setScalar(config.moon.size * (1 + (k - 1) * lift));
+    },
+    setNearScale: (scale) => {
+      const foot = new Vector3(...resolveResponsiveValue(config.placement, viewport).perch.position);
+      const home = new Vector3(...toWorld(frame, [0, 0, 0]));
+      /*
+       * Grow about the foot's point on the water's surface, not the foot
+       * itself: the rock then sinks as deep, for its size, as the hero sets
+       * it, instead of lifting its rounded underside clear of the water.
+       */
+      const pivot = new Vector3(...toWorld(frame, [foot.x, 0, foot.z]));
+      root.scale.setScalar(scale);
+      // Keep that point where it stands: root = pivot - scale * (pivot - home).
+      root.position.copy(pivot).sub(pivot.clone().sub(home).multiplyScalar(scale));
+      root.updateMatrixWorld(true);
     },
     setPresence: (far, near, moonlight = far, moon = far) => {
       const nextFar = Math.min(1, Math.max(0, far));

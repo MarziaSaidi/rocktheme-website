@@ -61,6 +61,10 @@ export type Rift = Readonly<{
   setPresence: (presence: number) => void;
   /** The bio camera's resting eye, and whether this is a phone or tablet layout. */
   setViewer: (eye: readonly [number, number, number], compact: boolean) => void;
+  /** PROTOTYPE upriver: stand somewhere else, facing a given eye; null restores the bio placement. */
+  setPlacement: (placement: RiftPlacement | null) => void;
+  /** The rift's root, for mirrors that must leave it out. */
+  root: () => Object3D;
   /** Screen size in CSS pixels and the renderer's pixel ratio. */
   setViewport: (width: number, height: number, pixelRatio: number) => void;
   update: (
@@ -94,6 +98,13 @@ export type Rift = Readonly<{
   /** Objects the water should not mirror. */
   reflectionExclusions: () => readonly Object3D[];
   destroy: () => void;
+}>;
+
+export type RiftPlacement = Readonly<{
+  position: readonly [number, number];
+  height: number;
+  sink: number;
+  face: readonly [number, number, number];
 }>;
 
 const ASSETS = "/assets/rift";
@@ -264,6 +275,7 @@ export function createRift(scene: Scene, reducedMotion: boolean): Rift {
   let presence = 0;
   let compactLayout = false;
   let height: number = PLACEMENT.wide.height;
+  let placementOverride: RiftPlacement | null = null;
   const viewport = { width: 1, height: 1, ratio: 1 };
   const mountainMaterials: MeshStandardMaterial[] = [];
   const disposables: { dispose: () => void }[] = [];
@@ -483,10 +495,13 @@ export function createRift(scene: Scene, reducedMotion: boolean): Rift {
 
   const place = () => {
     const layout = compactLayout ? PLACEMENT.compact : PLACEMENT.wide;
-    height = layout.height;
-    const [x, , z] = toWorld(chapterFrames.about, [layout.position[0], 0, layout.position[2]]);
-    origin.set(x, -layout.sink, z);
-    facing.set(eye.x - x, 0, eye.z - z).normalize();
+    height = placementOverride?.height ?? layout.height;
+    const [x, , z] = placementOverride
+      ? [placementOverride.position[0], 0, placementOverride.position[1]]
+      : toWorld(chapterFrames.about, [layout.position[0], 0, layout.position[2]]);
+    origin.set(x, -(placementOverride?.sink ?? layout.sink), z);
+    const [fx, , fz] = placementOverride?.face ?? [eye.x, eye.y, eye.z];
+    facing.set(fx - x, 0, fz - z).normalize();
     group.position.copy(origin);
     group.rotation.set(0, Math.atan2(facing.x, facing.z), 0);
     // The mountain model is 0.82 units tall.
@@ -819,6 +834,13 @@ export function createRift(scene: Scene, reducedMotion: boolean): Rift {
     },
 
     reflectionExclusions: () => [],
+
+    setPlacement: (next) => {
+      placementOverride = next;
+      place();
+    },
+
+    root: () => group,
 
     destroy: () => {
       destroyed = true;

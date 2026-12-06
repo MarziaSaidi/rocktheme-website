@@ -129,7 +129,7 @@
 
 /* -------------------------------------------------- pinned by the river */
 
-/* The pin: four rows, then all of them lit, each a fifth of two screens. */
+/* The pin: three rows, then all of them lit, each a quarter of two screens. */
 .section[data-motion] {
   padding-block: 0 76svh;
 }
@@ -215,11 +215,11 @@
   .section[data-motion] .row:not([data-state="now"]) {
     visibility: hidden;
   }
-  .section[data-beat="4"] .row:last-child {
+  .section[data-beat="3"] .row:last-child {
     visibility: visible;
   }
   .section[data-motion] .row[data-state="now"] .label,
-  .section[data-beat="4"] .row:last-child .label {
+  .section[data-beat="3"] .row:last-child .label {
     color: var(--color-text-moonlit);
   }
 }
@@ -274,4 +274,13 @@
   .steps {
     margin-block-end: 1.25rem;
   }
+  /* Clear of the chapter rail in the right margin. */
+  .section[data-motion] .rows {
+    padding-inline-end: 2.25rem;
+  }
+}
+
+/* PROTOTYPE upriver: the bio follows straight on; the camera needs under a screen to reach the rift. */
+:global([data-upriver]) .section {
+  padding-block-end: calc(var(--section-spacing) + 10svh);
 }

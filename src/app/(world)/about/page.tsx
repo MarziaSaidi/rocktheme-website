@@ -17,11 +17,12 @@ export default function About() {
   return (
     // One element: a navigation scrolls the page's fragment into view, and a
     // fragment of several would be scrolled to the rift's hint, deep in the bio.
-    <div>
+    // PROTOTYPE upriver: one valley; "In short" now comes straight after the hero.
+    <div data-upriver="">
       <main id={pageLandmarkIds.main}>
         <Hero />
-        <Statement />
         <InShort />
+        <Statement />
       </main>
       <SiteFooter />
       <RiftControl />

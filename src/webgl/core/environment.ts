@@ -1,3 +1,5 @@
+import type { PosePoint as UpriverPosePoint } from "./chapterFrame";
+import { upriverPerchScale, UPRIVER_RIFT, UPRIVER_RIVER, upriverKeys, upriverPose, type UpriverAnchors } from "./upriver";
 import { riverHoldWeight, riverProgressAt, riverScenePresence } from "./aboutRiverJourney";
 import { emitSoundEvent } from "../../sound/soundEvents";
 import {
@@ -556,6 +558,43 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
   let shots = buildShots();
   const waypoints = { departure: journeyWaypoints.departure, passage: journeyWaypoints.passage };
 
+  // PROTOTYPE upriver: the About page as one valley (see core/upriver.ts).
+  let upriverPlaced = false;
+  let upriverCache: {
+    anchors: UpriverAnchors;
+    hero: UpriverPosePoint;
+    aspect: number;
+    keys: ReturnType<typeof upriverKeys>;
+  } | null = null;
+  let upriverScale = 1;
+  const syncUpriver = (on: boolean) => {
+    const scale = on ? upriverPerchScale(width / height) : 1;
+    if (scale !== upriverScale) {
+      upriverScale = scale;
+      heroLandscape.setNearScale(scale);
+    }
+    if (on === upriverPlaced) return;
+    upriverPlaced = on;
+    willowRiver.setPlacement(on ? UPRIVER_RIVER : null);
+    rift.setPlacement(on ? UPRIVER_RIFT : null);
+    willowRiver.setMirrorExclusions(on ? [rift.root()] : []);
+    rocks.setSuppressed(on);
+    passes.setPaper(!on);
+  };
+  const upriverKeysFor = (anchors: UpriverAnchors) => {
+    const hero = arrival[0] ?? rests.about;
+    const aspect = Math.round((width / height) * 100) / 100;
+    if (
+      !upriverCache ||
+      upriverCache.anchors !== anchors ||
+      upriverCache.hero !== hero ||
+      upriverCache.aspect !== aspect
+    ) {
+      upriverCache = { anchors, hero, aspect, keys: upriverKeys(hero, anchors, aspect) };
+    }
+    return upriverCache.keys;
+  };
+
   // ------------------------------------------------ lighting that travels
   /*
    * Each chapter's rock lighting, placed in the world with its chapter. The
@@ -671,6 +710,9 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       },
       pose,
     );
+    const upriver = stops.upriver;
+    syncUpriver(upriver !== undefined);
+    if (upriver) upriverPose(stopsKnown ? shownScroll : 0, upriverKeysFor(upriver), pose);
 
     const riverRange = (stops.riverEnd ?? 0) - (stops.riverStart ?? 0);
     const riverHeld =
@@ -714,6 +756,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       },
       destination,
     );
+    if (upriver) upriverPose(stopsKnown ? targetScroll : 0, upriverKeysFor(upriver), destination);
     const leaving =
       destination.eye.distanceTo(pose.eye) + destination.target.distanceTo(pose.target) > 0.01;
     // Reduced motion cuts between rests: every drawn frame is a rest.
@@ -749,7 +792,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
 
     // The bio's story is directed: a small move for each of its beats.
     const story = readPassInput().view.shot;
-    if (story !== null && !riverHeld && !options.reducedMotion) applyBioShot(pose, story);
+    if (story !== null && !riverHeld && !upriver && !options.reducedMotion) applyBioShot(pose, story);
 
     if (entryAge >= 0 && !riverHeld) {
       // Ease-out: leaves at speed, as the doorway camera was moving, and stops.
@@ -792,7 +835,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     view.near = initialCamera.near + altitude * 0.9;
     view.far = Math.max(
       initialCamera.far + altitude * 2600,
-      stops.riverEnd !== undefined ? 650 : 0,
+      stops.riverEnd !== undefined || upriver ? 650 : 0,
     );
     aerialTerrain.setViewer(pose.eye);
     if (worldScene.fog instanceof Fog) {
@@ -879,6 +922,19 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
         state.from !== "about" &&
         state.blend >= 0.999) ||
       (state.from === "about" && state.blend <= 0.001);
+
+    if (upriver) {
+      // One valley: the robot and its perch stay, lit, all the way; the hero's
+      // range and moon give way to the river's; the rift stands at its head.
+      heroLandscape.setPresence(0, 1, 1, 0);
+      monolith.setRangePresence(0);
+      // The rift is not in the river view: it comes as "In short" gives way to the story.
+      rift.setPresence(
+        Math.max(0, Math.min(1, (shownScroll - upriver.factsEnd) / Math.max(1, upriver.story[0]! - upriver.factsEnd))),
+      );
+      willowRiver.setLighting(1);
+      riftAtRest = settled && story !== null && story >= 0.82;
+    }
   };
 
   // -------------------------------------------------------- orthographic pass

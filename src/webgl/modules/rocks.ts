@@ -57,6 +57,8 @@ export type Rocks = Readonly<{
   setWeather: (weather: WeatherState) => void;
   resize: (width: number) => void;
   reflectionExclusions: () => readonly Object3D[];
+  /** PROTOTYPE upriver: the About page draws no rocks. */
+  setSuppressed: (suppressed: boolean) => void;
   destroy: () => void;
 }>;
 
@@ -326,6 +328,9 @@ export function createRocks(
     resize: (width) => {
       viewport = sceneViewportForWidth(width);
       ROCK_INSTANCE_IDS.forEach(applyTransform);
+    },
+    setSuppressed: (suppressed) => {
+      group.visible = !suppressed;
     },
     reflectionExclusions: () =>
       ROCK_INSTANCE_IDS.filter((instanceId) => !rockInstances[instanceId].reflection).map(

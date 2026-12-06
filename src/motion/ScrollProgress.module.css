@@ -175,3 +175,8 @@
 :global(body:has([data-work-index])) .page {
   display: none;
 }
+
+/* A page with a chapter rail (About) already shows where you are: one indicator, not two. */
+:global(html:has([data-chapter-rail])) .page {
+  display: none;
+}
