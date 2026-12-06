@@ -32,10 +32,11 @@
 .title {
   margin: 0;
   font-family: var(--font-technical);
-  font-size: clamp(3.3rem, 5.2vw, 4.75rem);
+  /* Rogier de Boeve's About headline scale, as the hero (tokens.css). */
+  font-size: var(--text-about-headline);
   font-weight: 400;
-  line-height: 1.04;
-  letter-spacing: -0.045em;
+  line-height: 1;
+  letter-spacing: var(--tracking-about);
   color: var(--color-text-primary);
 }
 .titleLine {
@@ -153,10 +154,6 @@
 @media (max-width: 767px) {
   .passage {
     max-width: 100%;
-  }
-  .title {
-    font-size: clamp(2rem, 9.6vw, 2.7rem);
-    line-height: 1.12;
   }
   .steps {
     margin-block-end: 1.1rem;

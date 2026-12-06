@@ -77,16 +77,17 @@
 
 .text {
   font-family: var(--font-technical);
-  font-size: clamp(1.3rem, 1.55vw, 1.6rem);
+  /* Rogier de Boeve's About section-heading scale (tokens.css). */
+  font-size: var(--text-about-heading);
   line-height: 1.22;
-  letter-spacing: -0.025em;
+  letter-spacing: var(--tracking-about);
   color: var(--color-text-primary);
 }
 
 .note {
   grid-column: 1 / -1;
-  font: 400 var(--text-body) / 1.4 var(--font-body);
-  letter-spacing: var(--tracking-body);
+  font: 400 var(--text-about-copy) / 1.4 var(--font-body);
+  letter-spacing: var(--tracking-about);
   color: var(--color-text-muted);
 }
 
