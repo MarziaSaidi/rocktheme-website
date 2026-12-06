@@ -32,7 +32,7 @@
 .title {
   margin: 0;
   font-family: var(--font-technical);
-  /* Rogier de Boeve's About headline scale, as the hero (tokens.css). */
+  /* The About headline size, as the hero (tokens.css). */
   font-size: var(--text-about-headline);
   font-weight: 400;
   line-height: 1;

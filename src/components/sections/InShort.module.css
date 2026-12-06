@@ -77,7 +77,7 @@
 
 .text {
   font-family: var(--font-technical);
-  /* Rogier de Boeve's About section-heading scale (tokens.css). */
+  /* The About section-heading size (tokens.css). */
   font-size: var(--text-about-heading);
   line-height: 1.22;
   letter-spacing: var(--tracking-about);
