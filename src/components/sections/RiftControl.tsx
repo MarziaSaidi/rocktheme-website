@@ -38,6 +38,23 @@ const RING = 2 * Math.PI * 11;
 type Phase = "idle" | "engaged" | "crossing";
 
 /**
+ * Where the opening is, for the page's CSS: the bio's last line ("Now it's
+ * real. Step inside.") stands against the rock, ending at the opening's edge
+ * with its baseline at the doorway (Statement.module.css). Cleared only when
+ * the control unmounts.
+ */
+function placeOpening(next: RiftRect | null) {
+  const root = document.documentElement;
+  if (!next) {
+    root.removeAttribute("data-rift-placed");
+    return;
+  }
+  root.style.setProperty("--rift-left", `${next.x}px`);
+  root.style.setProperty("--rift-door", `${next.y + next.height * 0.7}px`);
+  root.setAttribute("data-rift-placed", "");
+}
+
+/**
  * The way into /my-world: the rift beside the bio.
  *
  * The mountain, its opening and the world beyond are drawn by the scene;
@@ -78,18 +95,22 @@ export function RiftControl() {
   const crossing = useRef(false);
   const warmed = useRef(false);
 
-  useEffect(
-    () =>
-      subscribeRiftRect((next) => {
-        setRect(next);
-        // The rift left the screen (the visitor scrolled on): back to rest.
-        if (next || crossing.current) return;
-        holding.current = false;
-        setPhase("idle");
-        setRiftEngaged(false);
-      }),
-    [],
-  );
+  useEffect(() => {
+    const unsubscribe = subscribeRiftRect((next) => {
+      setRect(next);
+      // Kept when the rift leaves: the last line crumbles where it stood.
+      if (next) placeOpening(next);
+      // The rift left the screen (the visitor scrolled on): back to rest.
+      if (next || crossing.current) return;
+      holding.current = false;
+      setPhase("idle");
+      setRiftEngaged(false);
+    });
+    return () => {
+      unsubscribe();
+      placeOpening(null);
+    };
+  }, []);
 
   const warm = useCallback(() => {
     if (warmed.current) return;

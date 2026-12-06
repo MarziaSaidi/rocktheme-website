@@ -1,4 +1,3 @@
-import { DotArrow } from "@/components/primitives/DotArrow";
 import { siteContent } from "@/content/site/siteContent";
 import { DecodeText } from "@/motion/DecodeText";
 import { InShortStory } from "@/motion/InShortStory";
@@ -6,9 +5,10 @@ import { InShortStory } from "@/motion/InShortStory";
 import styles from "./InShort.module.css";
 
 /**
- * The facts, in short: what I do, the work, the background, how this site is
- * made. Read by the river while the camera holds there: the column is pinned
- * and the rows arrive one at a time (see InShortStory), clear of the moon.
+ * The facts, in short: who I am, what I do, the background. The work is not
+ * repeated here; it has its own page. Read by the river while the camera
+ * holds there: the column is pinned and the rows arrive one at a time (see
+ * InShortStory), clear of the moon.
  * Without that motion it is a plain list.
  */
 export function InShort() {
@@ -45,21 +45,9 @@ export function InShort() {
                   <dd className={styles.items}>
                     {row.items.map((item, itemIndex) => (
                       <p key={itemIndex} className={styles.item}>
-                        {"text" in item && item.text ? (
-                          "href" in item && item.href ? (
-                            <a className={styles.link} href={item.href} data-cursor="action">
-                              <span className={styles.text}>{item.text}</span>
-                              <DotArrow className={styles.linkDots} />
-                            </a>
-                          ) : (
-                            <span className={styles.text}>{item.text}</span>
-                          )
-                        ) : null}
+                        <span className={styles.text}>{item.text}</span>
                         {"year" in item && item.year ? (
                           <span className={styles.year}>{item.year}</span>
-                        ) : null}
-                        {"note" in item && item.note ? (
-                          <span className={styles.note}>{item.note}</span>
                         ) : null}
                       </p>
                     ))}

@@ -24,12 +24,18 @@ type Mark = Readonly<{ label: string; paths: readonly string[] }>;
 
 /** One drawing per section, on a 24 grid, in page order. */
 const MARKS: readonly Mark[] = [
-  // The hero (first sketch to last commit), as code brackets.
-  { label: "First sketch to last commit", paths: ["M8.5 7.5L4 12l4.5 4.5", "M15.5 7.5L20 12l-4.5 4.5", "M13.2 6l-2.4 12"] },
+  // The hero (a designer who ships the code), as code brackets.
+  {
+    label: "First sketch to last commit",
+    paths: ["M8.5 7.5L4 12l4.5 4.5", "M15.5 7.5L20 12l-4.5 4.5", "M13.2 6l-2.4 12"],
+  },
   // The bio: the mountain it is told on.
   { label: "About me", paths: ["M3.5 19.5h17", "M5 19.5L10.5 8l2.8 3.8 1.9-2.3 4.3 10"] },
   // In short: the facts, a row at a time.
-  { label: "In short", paths: ["M9 7h10.5", "M9 12h10.5", "M9 17h7", "M4.8 7h.4", "M4.8 12h.4", "M4.8 17h.4"] },
+  {
+    label: "In short",
+    paths: ["M9 7h10.5", "M9 12h10.5", "M9 17h7", "M4.8 7h.4", "M4.8 12h.4", "M4.8 17h.4"],
+  },
   // Contact: the paper plane.
   { label: "Contact", paths: ["M20.5 3.5L3.5 10.5l6.5 2.5 2.5 6.5z", "M10 13l10.5-9.5"] },
 ];
@@ -124,7 +130,12 @@ export function ChapterRail() {
   };
 
   return (
-    <nav className={styles.rail} aria-label="About chapters" data-shown={chapter >= 0 ? "" : undefined}>
+    <nav
+      className={styles.rail}
+      aria-label="About chapters"
+      data-chapter-rail=""
+      data-shown={chapter >= 0 ? "" : undefined}
+    >
       {MARKS.map((mark, index) => {
         const state = index < chapter ? "passed" : index === chapter ? "current" : "ahead";
         // The line below a stop: read, being read, or still ahead.

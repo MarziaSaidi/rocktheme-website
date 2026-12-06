@@ -77,16 +77,17 @@
 
 .text {
   font-family: var(--font-technical);
-  font-size: clamp(1.3rem, 1.55vw, 1.6rem);
+  /* Rogier de Boeve's About section-heading scale (tokens.css). */
+  font-size: var(--text-about-heading);
   line-height: 1.22;
-  letter-spacing: -0.025em;
+  letter-spacing: var(--tracking-about);
   color: var(--color-text-primary);
 }
 
 .note {
   grid-column: 1 / -1;
-  font: 400 var(--text-body) / 1.4 var(--font-body);
-  letter-spacing: var(--tracking-body);
+  font: 400 var(--text-about-copy) / 1.4 var(--font-body);
+  letter-spacing: var(--tracking-about);
   color: var(--color-text-muted);
 }
 
@@ -128,7 +129,7 @@
 
 /* -------------------------------------------------- pinned by the river */
 
-/* The pin: four rows, then all of them lit, each a fifth of two screens. */
+/* The pin: three rows, then all of them lit, each a quarter of two screens. */
 .section[data-motion] {
   padding-block: 0 76svh;
 }
@@ -214,11 +215,11 @@
   .section[data-motion] .row:not([data-state="now"]) {
     visibility: hidden;
   }
-  .section[data-beat="4"] .row:last-child {
+  .section[data-beat="3"] .row:last-child {
     visibility: visible;
   }
   .section[data-motion] .row[data-state="now"] .label,
-  .section[data-beat="4"] .row:last-child .label {
+  .section[data-beat="3"] .row:last-child .label {
     color: var(--color-text-moonlit);
   }
 }
@@ -272,5 +273,9 @@
 @media (max-width: 767px) {
   .steps {
     margin-block-end: 1.25rem;
+  }
+  /* Clear of the chapter rail in the right margin. */
+  .section[data-motion] .rows {
+    padding-inline-end: 2.25rem;
   }
 }

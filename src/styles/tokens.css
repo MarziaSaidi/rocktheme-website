@@ -140,6 +140,17 @@
   --color-text-dim: color-mix(in srgb, var(--color-text-primary) 56%, transparent);
   /* The frame's small mono capitals; the case-study labels already use 12px. */
   --text-frame: 0.75rem;
+  /*
+   * About type, measured from rogierdeboeve.com/about: his root size is
+   * min(4.267vw, 16px), then clamp(14px, 0.926vw, 18px) from 1000px, and his
+   * About sets everything in multiples of it. Headline 2.25, section
+   * heading 1.5, copy 1.25 (line height 1.4); all tracked -0.03em.
+   */
+  --about-root: min(4.267vw, 1rem);
+  --text-about-headline: calc(2.25 * var(--about-root));
+  --text-about-heading: calc(1.5 * var(--about-root));
+  --text-about-copy: calc(1.25 * var(--about-root));
+  --tracking-about: -0.03em;
   --ease-frame: cubic-bezier(0.19, 1, 0.22, 1);
 
   /* --------------------------------------------------- Surfaces and depth */
@@ -173,5 +184,11 @@
     --frame-top: 2rem;
     --frame-row: 4rem;
     --frame-bottom: 2.25rem;
+  }
+}
+
+@media (min-width: 62.5rem) {
+  :root {
+    --about-root: clamp(0.875rem, 0.926vw, 1.125rem);
   }
 }

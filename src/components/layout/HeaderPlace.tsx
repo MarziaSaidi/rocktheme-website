@@ -11,7 +11,8 @@ import styles from "./SiteHeader.module.css";
 
 /**
  * The header's words that change with the page. On the Work index, the role
- * beside the name; over the index, "Index"; over the About page, "About me".
+ * beside the name; over the index, "Index". The About page needs no label:
+ * the nav already marks it, and the page says who it is about.
  * A case study has only the way back to the index at the top right, styled as
  * the entry gate's "Enter".
  */
@@ -19,7 +20,7 @@ export function HeaderPlace() {
   const pathname = usePathname();
   const onIndex = pathname === "/";
   const onStudy = pathname.startsWith("/work/");
-  const label = onIndex ? "Index" : pathname === "/about" ? "About me" : null;
+  const label = onIndex ? "Index" : null;
   const role = siteContent.role.split(" and ");
 
   return (

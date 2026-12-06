@@ -13,13 +13,13 @@ import { ENTRANCE_DECODE, playDecode, setDecodePhase } from "./decode";
  * the last one every row comes back to full light for one look, and then the
  * column lets go with the scroll as the camera leaves for Contact.
  *
- * The beat is written on the section as data-beat (-1 before the pin, 0 to 3
- * a row, 4 all of them); the CSS does the rest. The camera's push by the
+ * The beat is written on the section as data-beat (-1 before the pin, 0 to 2
+ * a row, 3 all of them); the CSS does the rest. The camera's push by the
  * willows is stretched over the same pin (riverHold in SceneCanvas).
  */
 
-/** Where in the pin each beat starts: four rows, then all of them lit. */
-const STARTS = [0, 0.2, 0.4, 0.6, 0.8] as const;
+/** Where in the pin each beat starts: three rows, then all of them lit. */
+const STARTS = [0, 0.25, 0.5, 0.75] as const;
 /** Slack, as a share of the viewport, in deciding that the stage is pinned. */
 const PINNED = 0.02;
 

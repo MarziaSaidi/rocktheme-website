@@ -53,10 +53,14 @@
   /* Shown, it is part of the button: holding the ring holds the rift. */
   pointer-events: auto;
 }
-/* "Now it's real. Step inside.": the story's last beat shows the cue unasked. */
+/*
+ * "Now it's real. Step inside.": the story's last beat shows the cue unasked,
+ * but only once the line has formed, so the mechanic never interrupts it.
+ */
 :global(html[data-rift-invite]) .rift .cue {
   opacity: 1;
   transform: translate(calc(-50% + var(--cue-shift, 0px)), 0);
+  transition-delay: 1.4s;
 }
 
 .words {
