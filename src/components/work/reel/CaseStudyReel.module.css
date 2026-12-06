@@ -80,6 +80,7 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
+  touch-action: pinch-zoom;
 }
 
 .track {
@@ -580,7 +581,21 @@
     --gap: 3.5rem;
   }
 
+  :global(html[data-reel]) .view {
+    /* Content is clipped below the fixed name/menu throughout a swipe. */
+    inset-block-start: calc(var(--frame-top) + 3.75rem);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  :global(html[data-reel][data-menu-open]) .view {
+    overflow-y: hidden;
+  }
+
   .track {
+    will-change: auto;
     flex-direction: column;
     align-items: stretch;
     width: 100%;
@@ -594,6 +609,10 @@
     grid-template-columns: 1fr;
     row-gap: 2rem;
     padding-block: 8.75rem 0;
+  }
+
+  :global(html[data-reel]) .intro {
+    padding-block-start: 2rem;
   }
 
   /* Scales with the screen so a long name never reaches the frame's edge. */
@@ -1198,6 +1217,14 @@
   .previous.previous {
     left: 0;
     top: -100dvh;
+  }
+
+  :global(html[data-reel]) .previous.previous {
+    position: relative;
+    left: auto;
+    top: auto;
+    margin-inline: calc(var(--pad) * -1);
+    height: 100svh;
   }
 }
 

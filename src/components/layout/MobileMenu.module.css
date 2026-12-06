@@ -78,6 +78,8 @@
   z-index: -1;
   flex-direction: column;
   justify-content: space-between;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding-block: calc(var(--frame-row) + var(--space-8))
     max(var(--frame-bottom), env(safe-area-inset-bottom));
   padding-inline: var(--frame-margin);
@@ -96,7 +98,7 @@
 }
 
 .nav {
-  flex: 1;
+  flex: 1 0 auto;
   display: flex;
   align-items: center;
 }
@@ -137,6 +139,7 @@
 }
 
 .footer {
+  flex-shrink: 0;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;

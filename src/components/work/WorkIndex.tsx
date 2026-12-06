@@ -177,10 +177,16 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
 
   // The page itself never scrolls: wheel, keys and swipes step through the index.
   useEffect(() => {
+    const inputBlocked = () =>
+      Boolean(document.querySelector("[data-site-entry]")) ||
+      document.documentElement.hasAttribute("data-menu-open");
     let wheelSum = 0;
     let wheelAt = 0;
     const onWheel = (event: WheelEvent) => {
-      if (document.querySelector("[data-site-entry]")) return;
+      if (inputBlocked() || event.ctrlKey) {
+        wheelSum = 0;
+        return;
+      }
       event.preventDefault();
       const now = performance.now();
       if (now - wheelAt > 400) wheelSum = 0;
@@ -200,7 +206,7 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
       PageUp: -1,
     };
     const onKey = (event: KeyboardEvent) => {
-      if (document.querySelector("[data-site-entry]")) return;
+      if (inputBlocked()) return;
       if (event.altKey || event.metaKey || event.ctrlKey) return;
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, select, [contenteditable]")) return;
@@ -211,17 +217,28 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
     };
     let touchFrom: { x: number; y: number } | null = null;
     const onTouchStart = (event: TouchEvent) => {
-      if (document.querySelector("[data-site-entry]")) return;
-      const touch = event.touches[0];
+      touchFrom = null;
+      if (inputBlocked()) return;
+      const touch = event.touches.length === 1 ? event.touches[0] : null;
       touchFrom = touch ? { x: touch.clientX, y: touch.clientY } : null;
     };
     const onTouchMove = (event: TouchEvent) => {
-      if (document.querySelector("[data-site-entry]")) return;
+      if (inputBlocked()) {
+        touchFrom = null;
+        return;
+      }
+      if (event.touches.length !== 1) {
+        touchFrom = null;
+        return;
+      }
       if (event.cancelable) event.preventDefault();
     };
     // Up or left for the next project, down or right for the last: whichever way the swipe mostly went.
     const onTouchEnd = (event: TouchEvent) => {
-      if (document.querySelector("[data-site-entry]")) return;
+      if (inputBlocked()) {
+        touchFrom = null;
+        return;
+      }
       const touch = event.changedTouches[0];
       if (!touchFrom || !touch) return;
       const across = touchFrom.x - touch.clientX;

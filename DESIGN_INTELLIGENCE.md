@@ -1081,3 +1081,101 @@ Directions considered: annotate and sequence existing real evidence; regenerate 
 Implementation: added exact Request and Generated piano workflow frames to the strategy section and uses the generated frame as the existing video's poster. The walkthrough now follows the 30-minute piano trial through the 60-minute/30-minute-buffer revision and confirmation. Annotations identify the recorded starter, active scenario and cleared input placeholder. Architecture copy explains the bounded spec/renderer tradeoff, one repair attempt and application-owned state. Added a source-backed recovery story without a fabricated error screenshot. Refined context-versus-selection language and removed the outcome's incorrect claim that all visitor choices survive revision. Updated outcome and next-test criteria while preserving the shared About section and authored IDs.
 
 Verification: inspected the strategy card and Request/Generated explorer at 1280×720, switched frames and moved through annotations. Inspected refinement and recovery cards at 390×844 and exercised the refinement explorer. First mobile critique found overlapping markers near the request and reset hint; moved the request marker to the update action and rechecked the three distinct markers. Next decision and Close controls worked; viewport reset. Content validation, TypeScript, targeted ESLint, Prettier and diff checks passed. The two frame assets are approximately 709KB and 847KB. No new user tests or API requests, no edit to the external Kairo source, no runtime failure reproduction, and no claim of measured product benefit. Build not repeated for this authored-content/asset change; the shared renderer's production build passed in the preceding introduction update. Changes remain local.
+
+## Mobile layout and scroll audit — 2026-12-06
+
+Scope: repair mobile collisions and scrolling while preserving the site's content, identity, project media, scene and navigation. Primary journey: choose a project, read its case study, inspect evidence, return to Work.
+
+### Refreshed research ledger
+
+Official sources checked 2026-12-06. Research below is text/documentation evidence; agency mobile gestures and performance were not measured. No launch date is inferred from a crawl date.
+
+| Agency / project | Source | Publication / launch | Observation and adaptation | Confidence |
+| --- | --- | --- | --- | --- |
+| Work & Co / Canada Goose | [Launch](https://work.co/news/canada-goose-new-digital-flagship/) | 2026-11-06 / exact launch day unstated | Describes continuous discovery and progressive product detail. Preserve this site's story/evidence flow while repairing interruptions. | High for published claims; not independent usability evidence |
+| Work & Co / JW Anderson | [Redesign](https://work.co/news/jw-andersons-digital-redesign/) | 2025-10-07 / September 2025 | Describes expressive discovery and seamless product panes. Keep the portfolio's character and evidence dialogs; isolate scroll ownership. | High for description |
+| Work & Co / Pfizer | [Launch](https://work.co/news/introducing-health-answers-by-pfizer/) | 2025-02-13 / exact launch day unstated | Describes understandable responses and clear next actions. Keep case-study explanation and navigation readable. | High for description |
+| Clay / Slack | [Case study](https://clay.global/work/slack) | Dates unstated | Explicit discussion of breakpoints, resizing and minimal purposeful interactions. Test portrait, landscape and tablet; retain product imagery. | High for description, gestures unverified |
+| Metalab / Midjourney and Suno | [Work index](https://www.metalab.com/work) | Dates unstated | Short project descriptions paired with evidence imagery. Preserve the existing project summaries and media, repair their small-screen delivery. | High for indexed content; motion unverified |
+
+### Direction and implementation plan (before edits)
+
+Considered: (1) keep the custom mobile drag and tune its spring; (2) browser-owned vertical scrolling with the existing visual renderer; (3) replace the reel with a redesigned mobile template. Select (2): it directly addresses touch momentum without replacing the authored presentation. Desktop retains its horizontal reel. Existing colors, typography, assets and story structure remain the design system.
+
+Plan: inspect and capture Work, About and four substantive studies at 320, 390, 430, 768 and 844px landscape, plus 1440px desktop. Repair the case-study header exclusion area in the CSS modules and the touch/scroll ownership in `reelEngine.ts`; check menu input isolation in `WorkIndex.tsx`; examine `scrollCatch.ts` touch holds. Keep original next/previous links, deep links, dialogs, chapter controls and reduced motion. Verify screenshots repeatedly as well as touch movement, orientation changes and relevant project checks. Acceptance: no horizontal phone overflow; content cannot paint over the fixed case-study name; swipe scrolling stays browser-owned on narrow screens; menus/dialogs do not move their background; desktop navigation still works.
+
+
+## Portfolio direction exploration | 2026-12-06
+
+Reviewed the supplied desktop screenshot, samples at 8s and 38s from the supplied mobile recording, current work-index source and site content. Produced three static art-direction concepts: immersive stage, typographic index, and light studio. No application code changed.
+
+The [dated study](design/portfolio-directions-2026-12-06/README.md) records the five principal work-index weaknesses and proposed fixes, six project references across Work & Co, Clay and Metalab, publication/launch-date limits, design tokens, responsive and motion specifications, preservation requirements and the implementation/verification plan. Research was refreshed from official pages on 2026-12-06; agency motion and responsive behavior were not directly tested. Generated product UI is illustrative and must be replaced by existing real media in implementation. Recommendation: direction A for continuity with the existing cinematic identity, with direction B's direct project discoverability.
+
+### Production audit — 2026-12-06 (authoritative target)
+
+The user clarified that the audit must target **https://www.marziasaidi.com/**. All findings in this section are based on that deployed site, independently of the earlier localhost checks. Local implementation work has **not** been deployed. Production differs from this checkout in at least the About section order: production places In short before the bio. Any release must reconcile the deployed version before shipping this branch.
+
+#### Case-study logo/title collision
+
+Reproduced on [production Quill & Pigeon](https://www.marziasaidi.com/work/quill-and-pigeon), 390 × 844. After 174px of wheel input, the name occupies x=24–70, y=32–56; the project title occupies x=24–366, y=40–79. Their boxes overlap. The introduction still has opacity 0.509, and the scrolling view starts at y=0. The header's translucent gradient does not prevent content painting through it. Evidence: `verification/mobile-audit-2026-12-06/production-logo-title-overlap-390.png` and `production-interactions.json`. Fix prepared locally: a solid study-color header and a vertical scrollport clipped below it. Production remains unchanged.
+
+#### Production mobile scrolling and layout
+
+Confirmed defects, in priority order:
+
+| Priority | Finding | Reproduction / evidence | Remediation |
+| --- | --- | --- | --- |
+| P1 | Swipes starting on case-study evidence can do nothing | At 390 × 844, a 400px swipe starting inside Quill's first image resulted in `translate3d(0px,0px,0px)` and scrollTop=0; touchmove events were canceled. The same gesture location fails across the portrait case-study matrix. Source explanation: the image's exploration button excludes pointer dragging while the global touchmove handler still prevents native scrolling. | Browser-owned vertical scrolling, including gestures starting on image buttons. Keep tap-to-explore. Prepared locally. |
+| P1 | Open menus do not isolate background navigation | On production Quill, swiping the open menu moved the underlying track from 0 to −649.748px. On Work, a menu swipe changed the selected project from Survue to Forma. | Gate global gesture handlers on menu state. Prepared locally. |
+| P2 | Project titles overlap the fixed name during scrolling | Exact geometry and screenshot above. Shared case-study template. | Exclude scrolling content from the header area. Prepared locally. |
+| P2 | Contact targets are clipped in short landscape menus | At 600 × 320 the menu has scrollHeight=326, overflow-y=visible, and GitHub's target ends at y=322.5. Body scrolling is locked, so the bottom of the target cannot be reached normally. | Give the sheet its own scrolling and preserve the footer's size. Prepared locally. |
+| P2 | Touch travel and reading effects make scrolling feel indirect | On a 320 × 568 case study, a 350px finger gesture moves the rendered strip roughly 590–630px. The intro also dims while still on screen (opacity 0.509 after 174px at 390px wide). | Use native momentum and keep narrow-screen copy/media steady. Prepared locally; desktop reel effects retained. |
+
+`production-interactions.json`, `production-touch.json`, and `production-results.json` contain the live observations. Screenshots beginning `production-` are production captures, not previews of the local fixes. The 320px captures were completed before the later viewport runs; duplicate checkpoints in the raw matrix are repeat observations, not additional distinct viewport cases.
+
+#### Five most important review points by major page type
+
+These distinguish reproduced defects from design tradeoffs and unverified concerns; there are not five independently reproduced defects on every page type.
+
+**Case studies:** (1) image-button swipe trap → native vertical gestures; (2) header/title collision → clipping plus opaque header; (3) menu/background gesture leakage → input isolation; (4) amplified touch travel → native momentum; (5) disappearing copy and motion-distorted evidence → steady mobile reading. All five are evidenced by production behavior or computed state and addressed in the local candidate changes. The fixes are not live.
+
+**Work index:** (1) swiping the menu changes the project → isolate input (confirmed, local fix); (2) short menu clips a contact target → scrollable sheet (confirmed, local fix); (3) the global touchmove handler consumes gestures, so multi-touch needs isolation → permit multi-touch and clear the pending swipe (source-supported risk, local fix; physical pinch not tested); (4) summaries/CTA are gated on the logo's rendering state → consider a bounded independent text reveal on slow devices (early production screenshots show hidden copy, later settled capture shows it; no change to the authored entrance); (5) the index deliberately replaces page scrolling with project stepping and an input lock → make the swipe/pill affordance easier to discover if users expect document scrolling (design tradeoff, not a reproduced failure; left intact).
+
+**About:** (1) the 3D journey stalls the automated renderer → profile on real mobile GPUs before selecting a quality change; (2) initial title effects delay a stable reading state → retain an immediately readable text layer if device testing confirms a problem; (3) the long pinned journey adds substantial scroll distance → consider shorter mobile timing while retaining every passage; (4) dynamic phone toolbars could expose a mismatch between stable scene measurements and live-height text animation → test on real Safari before changing timing (not reproduced here); (5) the shared mobile menu clips its last target in short landscape → the same scrollable-sheet repair applies. Items 1–4 are bounded performance/design review points, not claims of five confirmed About bugs.
+
+#### About scrolling limitation
+
+Production `/about` was inspected separately. Its initial section geometry at 390 × 844 was: hero 844px; In short 2696px starting at 844px; bio 5156px starting at 3540px; contact starting near 8696px. The test browser reported **SwiftShader software rendering**, while the site selected its high quality tier. Its long-task log includes a 10,318ms startup task, and later scene inspection exceeded a bounded screenshot timeout. This establishes a problem in that test environment; it does **not** establish iPhone/Android frame rates or prove that the same delay occurs on real phone GPUs. No About animation or content was changed based on this result. Production performance data: `production-about.json`.
+
+#### Verification and release status
+
+Production audit: mobile viewport captures and real dispatched touch gestures, computed overlap/overflow, menu interaction, and runtime error collection. No page runtime errors were recorded in the completed case-study/menu scenarios. No forms were submitted and production was not modified.
+
+Earlier local candidate verification is separate: TypeScript, changed-file ESLint, content validation, 16 scroll/navigation checks and the production build passed; native touch movement, modal/menu isolation, deep links, reduced motion and desktop/mobile breakpoint round trips passed. The build required access to the existing Google Font. These checks support the candidate implementation, not a claim that production is fixed. Physical phones and Safari were not tested.
+
+Production matrix complete: 28 distinct route/viewport combinations, with case studies at 320, 390, 430, 768, 844 (landscape), and 1440px; Work/About at 320 and 390px. No document-level horizontal overflow was observed. Equal 200px swipes on production Quill confirmed the input-target dependency: image button → 0px travel; text paragraph → 336px travel. Both canceled native touchmove. This comparison is recorded in `production-touch.json`.
+
+
+## Live portfolio study | 2026-12-06
+
+Followed up the earlier screenshot-based concept exercise by actually operating the deployed [portfolio](https://www.marziasaidi.com/) in Chrome at 1342×557 and 390×844. Reviewed the fresh entrance, all four Work selections, all four case-study introductions, sampled Quill/Forma reel content, Quill's design-details dialog and Escape dismissal, Survue's mobile reading sequence, mobile menu and project switching, About's opening/In Short/making-of/contact scenes and keyboard selection. Restored normal viewport and returned the original tab to Survue. No app code changed.
+
+The [live-site study](design/portfolio-directions-2026-12-06/LIVE_SITE_STUDY.md) records observed behavior, five prioritized opportunities for each major page type (entrance, Work, About and case studies), limitations and an implementation plan. Recommendation revised toward preserving the existing world and improving hierarchy, mobile discoverability and evidence scale. Earlier generated concepts are exploration sketches, not implementation targets. The supplied mobile overlap was not reproduced in the settled 390px Work state and should not be called a persistent defect without reproduction. Real touch hardware, reduced motion, audio, screen-reader behavior and measured performance remain unverified.
+
+### Five mobile fixes completed — 2026-12-06
+
+User authorized implementation of all five confirmed production defects. Changes are limited to the shared case-study reel, fixed header and mobile menu/Work gesture handlers; no project content, assets, navigation destinations or About art direction was changed. The affected component baselines match `origin/main`; this checkout's pre-existing About differences were not merged or overwritten.
+
+- Image and text swipes now use native vertical scrolling below 1000px. The touch listener is passive; CSS owns the distinction between vertical mobile panning, the wide horizontal reel and pinch zoom. The first opening still lands at the current study, and the previous study remains reachable above it.
+- An opaque header matches a scrollport clipped below the name/menu, preventing scrolling titles and media from painting through the logo. The initial server/no-JavaScript intro spacing is retained.
+- Open menus block global wheel/key/swipe project navigation. Pending input is cleared when blocked, edge carry is disabled, and the native case-study scrollport is locked while the sheet is open.
+- The menu scrolls independently in short landscape viewports, retaining full contact targets. Its navigation and footer no longer shrink out of reach.
+- Narrow-screen reading retains full opacity; velocity-based media bend/blur/parallax and amplified drag momentum are removed there. Desktop retains its original horizontal composition and effects.
+
+Verification against the **production build** (not a claim that changes are deployed): a 200px gesture now moves both the image and text by the same native 185px (browser touch slop accounts for the difference), versus production's 0px on the image and 336px on text. Native touchmove events are no longer canceled. Header exclusion, case-study/menu and modal/background isolation, deep links, reduced motion, and desktop/mobile resizing pass. Both next and previous edge navigation pass. The full 44px landscape contact target is reachable by scrolling the menu.
+
+Artifacts: `verification/mobile-fixes-2026-12-06/check-touch.cjs`, `touch-results.json`, `check-interactions.cjs`, `interaction-results.json`, and screenshots in that directory. The Work scene snapshot can still show delayed CTA visibility in the software renderer because it waits for the authored logo animation; this is the pre-existing, separately documented rendering concern, not one of the five gesture/header fixes. No real-phone performance claim is made.
+
+TypeScript, changed-file ESLint/Prettier, content validation, all 16 existing scroll/navigation checks, and the optimized build pass. The About performance investigation remains bounded by the earlier SwiftShader observation; no speculative visual downgrade was applied. These changes are not deployed.
+
+Final screenshot critique: verified the 320px introduction, the scrolled collision position (logo stays isolated), and the short-landscape menu with its last target inside the viewport. Twelve production-build layout checks pass across 320–1440px.

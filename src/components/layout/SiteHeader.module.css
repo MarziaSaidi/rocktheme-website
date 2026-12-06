@@ -303,16 +303,12 @@
 }
 
 /*
- * Below 1000px a case study's reel runs downward, under the frame. The
- * study's own colour holds behind the marks, then fades, so there is no hard
- * edge between the header and the page.
+ * Below 1000px, match the native scrollport's top edge. A solid study-colour
+ * field keeps both DOM copy and the WebGL media clear of the name and menu.
  */
 @media (max-width: 62.49rem) {
   :global(body:has([data-case-reel])) .header {
-    background: linear-gradient(
-      to bottom,
-      var(--reel-bg, #000) 62%,
-      color-mix(in srgb, var(--reel-bg, #000) 0%, transparent)
-    );
+    height: calc(var(--frame-top) + 3.75rem);
+    background: var(--reel-bg, #000);
   }
 }

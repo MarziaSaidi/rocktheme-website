@@ -7,8 +7,8 @@ import { advanceBoundary, type BoundaryProgress, type ReelDirection } from "./re
  * The case-study reel's motion.
  *
  * The page is laid out in the DOM; this moves it. The wheel drives a
- * horizontal strip (vertical below 1000px). Every frame is an empty box in the
- * DOM, and one WebGL canvas draws the work into those boxes: each frame zooms
+ * horizontal strip; below 1000px the browser owns vertical scrolling.
+ * Every frame is an empty box in the DOM, and one WebGL canvas draws the work into those boxes: each frame zooms
  * in as it arrives, drifts inside its frame, and bends and blurs with the
  * speed of the scroll. Continuing past either edge carries the visitor to
  * the adjacent study.
@@ -458,6 +458,8 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
   const html = document.documentElement;
   html.dataset.reel = "";
   let vertical = window.innerWidth < BREAK;
+  const view = o.track.parentElement!;
+  const menuOpen = () => html.hasAttribute("data-menu-open");
   let destroyed = false;
   let raf = 0;
   const cleanups: (() => void)[] = [];
@@ -512,12 +514,13 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
   };
   const add = (d: number) => {
     if (performance.now() < lockUntil) return;
-    target = clamp(target + d, min, max);
+    if (!vertical) target = clamp(target + d, min, max);
     lastPush = performance.now();
     pushDir = Math.sign(d);
   };
   const to = (v: number) => {
     target = clamp(v, min, max);
+    if (vertical) view.scrollTo({ top: target, behavior: "instant" });
   };
 
   on(
@@ -525,11 +528,13 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
     "wheel",
     (e) => {
       if (
+        menuOpen() ||
         document.querySelector("[data-reel-dialog][open]") ||
         (e.target as Element | null)?.closest?.("[data-reel-menu]")
       )
         return;
-      e.preventDefault();
+      if (e.ctrlKey) return;
+      if (!vertical) e.preventDefault();
       const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1;
       add((Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * unit);
     },
@@ -538,7 +543,13 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
 
   let drag: { p: number; t: number; v: number } | null = null;
   on(window, "pointerdown", (e) => {
+    if (!e.isPrimary) {
+      drag = null;
+      return;
+    }
     if (
+      vertical ||
+      menuOpen() ||
       document.querySelector("[data-reel-dialog][open]") ||
       e.pointerType === "mouse" ||
       ((e.target as Element).closest("a,button,[data-reel-menu]") &&
@@ -564,21 +575,42 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
   on(window, "pointercancel", () => {
     drag = null;
   });
-  // Touch scrolling is ours, not the page's.
+  // Native vertical scrolling keeps the browser's touch momentum and pinch zoom.
+  // Track deliberate movement only for the adjacent-study edge gesture.
+  let touchY: number | null = null;
+  on(
+    window,
+    "touchstart",
+    (e) => {
+      touchY = e.touches.length === 1 ? e.touches[0]!.clientY : null;
+    },
+    { passive: true },
+  );
   on(
     window,
     "touchmove",
     (e) => {
       if (
-        !document.querySelector("[data-reel-dialog][open]") &&
-        !(e.target as Element).closest("[data-reel-menu]")
-      )
-        e.preventDefault();
+        menuOpen() ||
+        document.querySelector("[data-reel-dialog][open]") ||
+        (e.target as Element).closest("[data-reel-menu]") ||
+        e.touches.length !== 1
+      ) {
+        touchY = null;
+        return;
+      }
+      if (vertical) {
+        const y = e.touches[0]!.clientY;
+        if (touchY !== null) add(touchY - y);
+        touchY = y;
+      }
     },
-    { passive: false },
+    { passive: true },
   );
   on(window, "keydown", (e) => {
     if (
+      vertical ||
+      menuOpen() ||
       document.querySelector("[data-reel-dialog][open]") ||
       (e.target as Element).closest("a,button,input,textarea,select,[data-reel-menu]")
     )
@@ -611,9 +643,9 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
     if (!o.track.contains(el)) return;
     const box = el.closest<HTMLElement>("[data-reel-item]") ?? el;
     const r = box.getBoundingClientRect();
-    const start = vertical ? r.top : r.left;
-    const end = vertical ? r.bottom : r.right;
-    const page = vertical ? innerHeight : innerWidth;
+    const start = vertical ? r.top - view.getBoundingClientRect().top : r.left;
+    const end = vertical ? r.bottom - view.getBoundingClientRect().top : r.right;
+    const page = vertical ? view.clientHeight : innerWidth;
     if (start < 0 || end > page) to(current + start - page * 0.2);
   });
 
@@ -625,13 +657,18 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       ? anchors.filter((a) => a.offset <= current + measuredPage * 0.25).at(-1)?.el
       : undefined;
     vertical = nextVertical;
+    if (changedDirection) {
+      o.track.style.transform = "";
+      view.scrollTop = 0;
+    }
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     o.canvas.width = Math.round(innerWidth * dpr);
     o.canvas.height = Math.round(innerHeight * dpr);
     glh?.gl.viewport(0, 0, o.canvas.width, o.canvas.height);
     measure();
     if (anchor) {
-      target = current = clamp(offsetOf(anchor) - (vertical ? 120 : innerWidth * 0.12), min, max);
+      target = current = clamp(offsetOf(anchor) - (vertical ? 32 : innerWidth * 0.12), min, max);
+      if (vertical) view.scrollTop = current;
     }
     measuredPage = vertical ? innerHeight : innerWidth;
     // A frame composed for the other orientation is composed again.
@@ -748,6 +785,13 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       );
   }
 
+  if (vertical) {
+    // The previous-study panel is in native flow; open at this study's intro.
+    if (!linked && hash !== "reel-end") target = current = o.intro.offsetTop;
+    view.scrollTop = current;
+    o.track.style.transform = "";
+  }
+
   /* frame loop */
   let speed = 0;
   let prev = current;
@@ -763,25 +807,28 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     const k = reduce ? 1 : 1 - Math.exp(-dt * 7.5);
-    current += (target - current) * k;
-    if (Math.abs(target - current) < 0.05) current = target;
+    if (vertical) {
+      target = current = view.scrollTop;
+    } else {
+      current += (target - current) * k;
+      if (Math.abs(target - current) < 0.05) current = target;
+    }
     const page = vertical ? innerHeight : innerWidth;
     const raw = Math.abs(current - prev) / page / Math.max(0.5, dt * 60);
     speed += (Math.min(0.15, raw) - speed) * 0.25;
     const sign = Math.sign(current - prev);
     prev = current;
 
-    o.track.style.transform = vertical
-      ? `translate3d(0,${-current}px,0)`
-      : `translate3d(${-current}px,0,0)`;
-    // The reference's text becomes quieter during a scroll, then returns
-    // as its momentum settles. Use the existing smoothed velocity so the
-    // response works in either direction and never needs another timer.
-    const textOpacity = reduce ? 1 : 1 - Math.min(vertical ? 0.3 : 0.72, speed * 24);
+    o.track.style.transform = vertical ? "" : `translate3d(${-current}px,0,0)`;
+    // Desktop retains the reel's velocity fade. Native mobile reading keeps
+    // text and evidence steady, without an extra fade or image distortion.
+    const textOpacity = reduce || vertical ? 1 : 1 - Math.min(0.72, speed * 24);
     o.root.style.setProperty("--reel-text-opacity", String(textOpacity));
     const introFocused = o.intro.contains(document.activeElement);
     o.intro.style.opacity = String(
-      reduce || introFocused ? 1 : (1 - fit(Math.abs(current), 0, page * 0.42, 0, 1)) * textOpacity,
+      reduce || vertical || introFocused
+        ? 1
+        : (1 - fit(Math.abs(current), 0, page * 0.42, 0, 1)) * textOpacity,
     );
     if (o.hint) o.hint.style.opacity = Math.abs(current) > 30 ? "0" : "";
     const activeStage =
@@ -805,7 +852,12 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
     boundaryProgress = advanceBoundary(boundaryProgress, {
       atPrevious: Boolean(o.previous) && target <= min + 1 && current <= min + page * 0.12,
       atNext: Boolean(o.next) && target >= max - 1 && current >= max - page * 0.12,
-      push: performance.now() - lastPush < 140 ? pushDir : 0,
+      push:
+        !menuOpen() &&
+        !document.querySelector("[data-reel-dialog][open]") &&
+        performance.now() - lastPush < 140
+          ? pushDir
+          : 0,
       dt,
     });
     if (o.nextBar)
@@ -836,9 +888,9 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(glh.u.u_res!, innerWidth, innerHeight);
       gl.uniform1f(glh.u.u_vertical!, vertical ? 1 : 0);
-      gl.uniform1f(glh.u.u_speed!, reduce ? 0 : speed);
-      gl.uniform1f(glh.u.u_bend!, reduce ? 0 : 2 * speed * speed * page * sign * 0.9);
-      gl.uniform1f(glh.u.u_pad!, speed * page * 0.6 + 2);
+      gl.uniform1f(glh.u.u_speed!, reduce || vertical ? 0 : speed);
+      gl.uniform1f(glh.u.u_bend!, reduce || vertical ? 0 : 2 * speed * speed * page * sign * 0.9);
+      gl.uniform1f(glh.u.u_pad!, (vertical ? 0 : speed * page * 0.6) + 2);
       gl.uniform1f(glh.u.u_pr!, PR);
       gl.uniform3f(glh.u.u_hl!, hl[0], hl[1], hl[2]);
     }
@@ -872,7 +924,7 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       const par = vertical
         ? fit(r.top, -r.height, innerHeight, -0.5, 0.5)
         : fit(r.left, -r.width, innerWidth, -0.5, 0.5);
-      gl.uniform1f(glh.u.u_parallax!, reduce ? 0 : par);
+      gl.uniform1f(glh.u.u_parallax!, reduce || vertical ? 0 : par);
       gl.uniform1f(glh.u.u_radius!, f.full ? 0 : vertical ? 14 : 20);
       gl.uniform1f(glh.u.u_ready!, f.ready);
       gl.drawArrays(gl.TRIANGLES, 0, glh.count);
