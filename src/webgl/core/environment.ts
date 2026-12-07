@@ -412,9 +412,14 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
   monolith.resize(width);
 
   // One permanent Work pavilion, sharing the existing lake and mirror.
-  const workPavilion = createWorkPavilion(worldScene, options.reducedMotion, () => {
-    if (options.reducedMotion && !contextLost) renderOnce(0);
-  });
+  const workPavilion = createWorkPavilion(
+    worldScene,
+    options.reducedMotion,
+    () => {
+      if (options.reducedMotion && !contextLost) renderOnce(0);
+    },
+    renderer,
+  );
   /** 0 with the land, 1 with only the lake, the sky and the moon; eased between. */
   let lake = 0;
   let lakeTarget = 0;

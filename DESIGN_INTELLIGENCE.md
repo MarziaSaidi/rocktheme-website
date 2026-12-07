@@ -1260,3 +1260,7 @@ Reduced desktop/tablet display size to reveal the architecture; kept phone film 
 ## Gold pavilion hardware — 2026-12-07
 
 User superseded the dark-metal finish with gold. Updated the shared frame/suspension materials to warm gold with a darker bronze backing, preserving geometry and sizing.
+
+## Pavilion physical appearance — 2026-12-07
+
+Corrected suspension load paths, fixed-size interlocking links, eye stems and bolted lintel brackets. Made the frame vertical, added local gold reflections and selectively updated soft shadows. [Five weaknesses/fixes and responsive browser critique](design/pavilion-2026-12-07/INTEGRATION.md).

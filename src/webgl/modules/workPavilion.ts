@@ -4,6 +4,15 @@ import {
   BufferGeometry,
   CanvasTexture,
   CatmullRomCurve3,
+  CylinderGeometry,
+  DataTexture,
+  EquirectangularReflectionMapping,
+  FloatType,
+  PCFSoftShadowMap,
+  PMREMGenerator,
+  RGBAFormat,
+  SpotLight,
+  WebGLRenderer,
   Group,
   ExtrudeGeometry,
   Path,
@@ -34,7 +43,12 @@ type Placement = { pose: CameraPose; aspect: number; narrow: boolean };
 
 /** The approved Blender pavilion, uniformly fitted to the viewport. The separate
  * hanging screen always keeps the original film's aspect ratio. */
-export function createWorkPavilion(scene: Scene, reducedMotion: boolean, invalidate: () => void) {
+export function createWorkPavilion(
+  scene: Scene,
+  reducedMotion: boolean,
+  invalidate: () => void,
+  renderer: WebGLRenderer,
+) {
   const root = new Group();
   root.name = "work-pavilion";
   root.visible = false;
@@ -103,16 +117,55 @@ export function createWorkPavilion(scene: Scene, reducedMotion: boolean, invalid
   const panel = new Group();
   panel.add(screen);
   root.add(panel);
+  // Reflection lighting is local to the metal: dark lake below, night sky and
+  // a broad moon highlight above. Stone keeps its existing albedo and lighting.
+  const skyWidth = 128,
+    skyHeight = 64;
+  const skyPixels = new Float32Array(skyWidth * skyHeight * 4);
+  for (let y = 0; y < skyHeight; y++)
+    for (let x = 0; x < skyWidth; x++) {
+      const latitude = (0.5 - y / skyHeight) * Math.PI;
+      const longitude = (x / skyWidth - 0.5) * Math.PI * 2;
+      const up = Math.sin(latitude);
+      const horizon = Math.exp(-Math.pow(up / 0.16, 2));
+      const moon = Math.exp(
+        -Math.pow((longitude - 1.0) / 0.16, 2) - Math.pow((latitude - 0.55) / 0.12, 2),
+      );
+      const sky = Math.max(0, up) * 0.09;
+      const index = (y * skyWidth + x) * 4;
+      skyPixels.set(
+        [
+          0.012 + sky * 0.85 + horizon * 0.09 + moon * 4,
+          0.01 + sky * 0.8 + horizon * 0.075 + moon * 3.8,
+          0.019 + sky + horizon * 0.12 + moon * 4.2,
+          1,
+        ],
+        index,
+      );
+    }
+  const skyTexture = new DataTexture(skyPixels, skyWidth, skyHeight, RGBAFormat, FloatType);
+  skyTexture.mapping = EquirectangularReflectionMapping;
+  skyTexture.needsUpdate = true;
+  const pmrem = new PMREMGenerator(renderer);
+  const metalReflection = pmrem.fromEquirectangular(skyTexture);
+  pmrem.dispose();
+  skyTexture.dispose();
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFSoftShadowMap;
   const frameMaterial = new MeshStandardMaterial({
     color: 0x725126,
     roughness: 0.48,
-    metalness: 0.7,
+    metalness: 0.95,
+    envMap: metalReflection.texture,
+    envMapIntensity: 0.8,
     fog: false,
   });
   const edgeMaterial = new MeshStandardMaterial({
     color: 0xc9a35b,
     roughness: 0.3,
-    metalness: 0.8,
+    metalness: 0.98,
+    envMap: metalReflection.texture,
+    envMapIntensity: 0.8,
     fog: false,
   });
   const frameGeometry = new BoxGeometry(1, 1, 1);
@@ -153,9 +206,14 @@ export function createWorkPavilion(scene: Scene, reducedMotion: boolean, invalid
     7,
     false,
   );
+  const stemGeometry = new CylinderGeometry(0.022, 0.022, 1, 10);
+  const boltGeometry = new CylinderGeometry(0.036, 0.036, 0.025, 6);
   const suspensions = [-1, 1].map(() => {
     const eye = new Mesh(eyeGeometry, edgeMaterial);
+    eye.rotation.y = Math.PI / 2;
     panel.add(eye);
+    const eyeStem = new Mesh(stemGeometry, edgeMaterial);
+    panel.add(eyeStem);
     const hanger = new Group();
     root.add(hanger);
     const hook = new Mesh(hookGeometry, edgeMaterial);
@@ -163,7 +221,7 @@ export function createWorkPavilion(scene: Scene, reducedMotion: boolean, invalid
     hanger.add(hook);
     const links = Array.from({ length: 64 }, (_, i) => {
       const link = new Mesh(linkGeometry, edgeMaterial);
-      link.rotation.y = i % 2 ? Math.PI / 2 : 0;
+      link.rotation.y = i % 2 ? 0 : Math.PI / 2;
       hanger.add(link);
       return link;
     });
@@ -171,9 +229,22 @@ export function createWorkPavilion(scene: Scene, reducedMotion: boolean, invalid
     hanger.add(mount);
     const anchor = new Mesh(eyeGeometry, edgeMaterial);
     hanger.add(anchor);
-    return { eye, hanger, links, mount, anchor };
+    const stud = new Mesh(stemGeometry, edgeMaterial);
+    hanger.add(stud);
+    const bolts = [-1, 1].map(() => {
+      const bolt = new Mesh(boltGeometry, edgeMaterial);
+      hanger.add(bolt);
+      return bolt;
+    });
+    return { eye, eyeStem, hanger, links, mount, anchor, stud, bolts };
   });
-  const wash = new PointLight(0xe6e1f2, 0, 32, 2);
+  const wash = new SpotLight(0xe6e1f2, 0, 32, Math.PI / 3, 0.75, 2);
+  wash.target.position.set(0, 4, 0);
+  root.add(wash.target);
+  wash.castShadow = true;
+  wash.shadow.mapSize.set(1024, 1024);
+  wash.shadow.bias = -0.00015;
+  wash.shadow.autoUpdate = false;
   wash.position.set(-3, 10, 9);
   root.add(wash);
   const fill = new PointLight(0xd8d0ee, 0, 22, 2);
@@ -235,6 +306,8 @@ export function createWorkPavilion(scene: Scene, reducedMotion: boolean, invalid
         requestedVariant = null;
         model.traverse((object) => {
           if (!(object instanceof Mesh)) return;
+          object.castShadow = true;
+          object.receiveShadow = true;
           for (const material of Array.isArray(object.material)
             ? object.material
             : [object.material]) {
@@ -315,31 +388,48 @@ export function createWorkPavilion(scene: Scene, reducedMotion: boolean, invalid
     }
     uniforms.uScreenAspect.value = activeAspect;
     panel.position.set(0, 4.85, modelVariant === "mobile" ? 2.17 : 2.97);
-    if (placement) {
-      const forward = new Vector3().subVectors(placement.pose.target, placement.pose.eye);
-      // A screen parallel to the image plane keeps its projected aspect exact.
-      panel.rotation.x = Math.atan2(forward.y, Math.hypot(forward.x, forward.z));
-    }
-    suspensions.forEach(({ eye, hanger, links, mount, anchor }, i) => {
-      eye.position.set((i === 0 ? -1 : 1) * width * 0.4, height / 2 + 0.17, 0.015);
-      const foot = eye.position.clone().applyEuler(panel.rotation).add(panel.position);
-      const top = new Vector3(foot.x, 8.68, panel.position.z - 0.2);
-      const direction = top.clone().sub(foot),
-        length = direction.length();
+    // Gravity keeps the frame vertical; native film dimensions are unchanged.
+    // Its centre of mass and suspension eyes share the same depth.
+    panel.rotation.x = 0;
+    suspensions.forEach(({ eye, eyeStem, hanger, links, mount, anchor, stud, bolts }, i) => {
+      eye.position.set((i === 0 ? -1 : 1) * width * 0.4, height / 2 + 0.14, -0.055);
+      eyeStem.position.set(eye.position.x, height / 2 + 0.045, eye.position.z);
+      eyeStem.scale.y = 0.07;
+      const foot = eye.position.clone().add(panel.position);
+      const length = 8.735 - foot.y;
       hanger.position.copy(foot);
-      hanger.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), direction.normalize());
-      const chainStart = 0.37,
-        chainEnd = length - 0.18;
-      const count = Math.max(2, Math.ceil((chainEnd - chainStart) / 0.18) + 1);
+      hanger.quaternion.identity();
+      // Unchanging link dimensions and pitch. A threaded upper stud takes up
+      // the remaining length rather than stretching the chain to the roof.
+      const pitch = 0.214,
+        chainStart = 0.43;
+      const count = Math.max(2, Math.floor((length - 0.36 - chainStart) / pitch) + 1);
       links.forEach((link, j) => {
         link.visible = j < count;
-        if (link.visible)
-          link.position.y = chainStart + (j * (chainEnd - chainStart)) / (count - 1);
+        if (link.visible) link.position.y = chainStart + j * pitch;
       });
-      anchor.position.set(0, length - 0.075, 0);
-      mount.position.set(0, length + 0.015, 0);
-      mount.scale.set(0.25, 0.065, 0.23);
+      const lastLink = chainStart + (count - 1) * pitch;
+      anchor.position.set(0, lastLink + 0.18, 0);
+      anchor.rotation.y = count % 2 ? 0 : Math.PI / 2;
+      const studBottom = anchor.position.y + 0.065,
+        studTop = length - 0.025;
+      stud.position.set(0, (studBottom + studTop) / 2, 0);
+      stud.scale.y = Math.max(0.04, studTop - studBottom);
+      // The plate reaches back beneath the real front lintel, with two bolts
+      // inside the stone footprint and the vertical load at its forward end.
+      const beamDepth = modelVariant === "mobile" ? 1.53 : 2.33;
+      const reach = foot.z - beamDepth;
+      mount.position.set(0, length - 0.035, -reach / 2);
+      mount.scale.set(0.28, 0.07, Math.abs(reach) + 0.28);
+      bolts.forEach((bolt, j) => bolt.position.set((j ? 1 : -1) * 0.085, length - 0.083, -reach));
     });
+    root.traverse((object) => {
+      if (object instanceof Mesh && object !== screen) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
+    });
+    wash.shadow.needsUpdate = true;
   }
 
   function layout() {
@@ -392,6 +482,16 @@ export function createWorkPavilion(scene: Scene, reducedMotion: boolean, invalid
     lightScale = scale * scale;
     wash.intensity = 130 * lightScale;
     wash.distance = 32 * scale;
+    wash.shadow.camera.near = Math.max(0.005, 0.08 * scale);
+    wash.shadow.camera.far = 32 * scale;
+    wash.shadow.normalBias = 0.018 * scale;
+    const shadowSize = phone ? 512 : 1024;
+    if (wash.shadow.mapSize.x !== shadowSize) {
+      wash.shadow.map?.dispose();
+      wash.shadow.map = null;
+      wash.shadow.mapSize.set(shadowSize, shadowSize);
+    }
+    wash.shadow.needsUpdate = true;
     fill.intensity = 28 * lightScale;
     fill.distance = 22 * scale;
     sweep.distance = 16 * scale;
@@ -555,6 +655,10 @@ export function createWorkPavilion(scene: Scene, reducedMotion: boolean, invalid
       linkGeometry.dispose();
       eyeGeometry.dispose();
       hookGeometry.dispose();
+      stemGeometry.dispose();
+      boltGeometry.dispose();
+      metalReflection.dispose();
+      wash.shadow.dispose();
       edgeMaterial.dispose();
       display.dispose();
       frameMaterial.dispose();
