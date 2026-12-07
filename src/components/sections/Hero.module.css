@@ -66,7 +66,11 @@
  * clear tiers: the headline in white at the bio titles' size, the role in dim mono
  * capitals, and the lead in muted grey at half the headline's size.
  */
-.headline {
+/*
+ * Scoped under .statement so it outranks the heading primitive's own display
+ * size: a production build can order the two stylesheets either way.
+ */
+.statement .headline {
   font-family: var(--font-technical);
   font-weight: 400;
   font-size: var(--text-about-headline);
