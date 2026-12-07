@@ -1,0 +1,462 @@
+import {
+  Box3,
+  BoxGeometry,
+  BufferGeometry,
+  CanvasTexture,
+  Group,
+  Material,
+  Mesh,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  PlaneGeometry,
+  PointLight,
+  Scene,
+  ShaderMaterial,
+  SRGBColorSpace,
+  Texture,
+  TextureLoader,
+  Vector3,
+  VideoTexture,
+} from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import type { CameraPose } from "../core/cameraJourney";
+import { readPavilionExhibit, type PavilionExhibit } from "../pavilionChannel";
+
+type Variant = "desktop" | "mobile";
+type Placement = { pose: CameraPose; aspect: number; narrow: boolean };
+
+/** The approved Blender pavilion, uniformly fitted to the viewport. The separate
+ * hanging screen always keeps the original film's aspect ratio. */
+export function createWorkPavilion(scene: Scene, reducedMotion: boolean, invalidate: () => void) {
+  const root = new Group();
+  root.name = "work-pavilion";
+  root.visible = false;
+  scene.add(root);
+  const html = document.documentElement;
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  let destroyed = false;
+  let station: number | null = null;
+  let placement: Placement | null = null;
+  let model: Group | null = null;
+  let modelVariant: Variant | null = null;
+  let requestedVariant: Variant | null = null;
+  let modelRequest = 0;
+  let modelBounds = new Box3();
+  let shownSlug: string | null = null;
+  let mediaRequest = 0;
+  let age = 1;
+  let activeTexture: Texture | null = null;
+  let oldTexture: Texture | null = null;
+  let activeVideo: HTMLVideoElement | null = null;
+  let activeAspect = 16 / 9;
+  let screenReady = false;
+  let lightScale = 1;
+
+  const empty = new Texture();
+  const uniforms = {
+    uOld: { value: empty },
+    uNext: { value: empty },
+    uOldVideo: { value: false },
+    uNextVideo: { value: false },
+    uOldAspect: { value: 16 / 9 },
+    uNextAspect: { value: 16 / 9 },
+    uScreenAspect: { value: 16 / 9 },
+    uProgress: { value: 1 },
+  };
+  const display = new ShaderMaterial({
+    uniforms,
+    toneMapped: false,
+    vertexShader: `varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `
+      uniform sampler2D uOld; uniform sampler2D uNext;
+      uniform bool uOldVideo; uniform bool uNextVideo;
+      uniform float uOldAspect; uniform float uNextAspect;
+      uniform float uScreenAspect; uniform float uProgress;
+      varying vec2 vUv;
+      vec4 contained(sampler2D film, float aspect, bool video) {
+        vec2 ratio = uScreenAspect > aspect ? vec2(uScreenAspect/aspect,1.) : vec2(1.,aspect/uScreenAspect);
+        vec2 uv=(vUv-.5)*ratio+.5;
+        if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.)))) return vec4(.012,.009,.018,1.);
+        vec4 colour=texture2D(film,uv);
+        if(video) colour=sRGBTransferEOTF(colour);
+        return colour;
+      }
+      void main(){
+        float edge=uProgress*1.16-.08;
+        float reveal=1.-smoothstep(edge-.025,edge+.025,vUv.x);
+        vec3 a=contained(uOld,uOldAspect,uOldVideo).rgb;
+        vec3 b=contained(uNext,uNextAspect,uNextVideo).rgb;
+        float signal=exp(-abs(vUv.x-edge)*190.)*sin(uProgress*3.14159265);
+        gl_FragColor=vec4(mix(a,b,reveal)+vec3(.82,.77,1.)*signal*1.3,1.);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const screenGeometry = new PlaneGeometry(1, 1);
+  const screen = new Mesh(screenGeometry, display);
+  const panel = new Group();
+  panel.add(screen);
+  root.add(panel);
+  const frameMaterial = new MeshStandardMaterial({
+    color: 0x595460,
+    roughness: 0.72,
+    metalness: 0.25,
+    fog: false,
+  });
+  const frameGeometry = new BoxGeometry(1, 1, 0.045);
+  const frame = new Mesh(frameGeometry, frameMaterial);
+  frame.position.z = -0.035;
+  panel.add(frame);
+  const wiresGeometry = new BoxGeometry(0.012, 1, 0.012);
+  const wires = [-1, 1].map(() => {
+    const mesh = new Mesh(wiresGeometry, frameMaterial);
+    root.add(mesh);
+    return mesh;
+  });
+  const wash = new PointLight(0xe6e1f2, 0, 32, 2);
+  wash.position.set(-3, 10, 9);
+  root.add(wash);
+  const fill = new PointLight(0xd8d0ee, 0, 22, 2);
+  fill.position.set(4, 6, 7);
+  root.add(fill);
+  const sweep = new PointLight(0xded6ff, 0, 16, 2);
+  root.add(sweep);
+
+  function disposeModel(group: Group) {
+    const geometries = new Set<BufferGeometry>(),
+      materials = new Set<Material>(),
+      textures = new Set<Texture>();
+    group.traverse((object) => {
+      if (!(object instanceof Mesh)) return;
+      geometries.add(object.geometry);
+      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+        materials.add(material);
+        for (const value of Object.values(material))
+          if (value instanceof Texture) textures.add(value);
+      }
+    });
+    geometries.forEach((g) => g.dispose());
+    materials.forEach((m) => m.dispose());
+    textures.forEach((t) => t.dispose());
+  }
+  function ready() {
+    if (station !== null && model && screenReady) html.dataset.pavilionReady = "";
+    else delete html.dataset.pavilionReady;
+  }
+  const portrait = () => placement !== null && placement.aspect < 1;
+  function wantedVariant(): Variant {
+    return portrait() ? "mobile" : "desktop";
+  }
+  function ensureModel() {
+    if (!placement || station === null) return;
+    const wanted = wantedVariant();
+    if (modelVariant === wanted) {
+      // A quick portrait→landscape→portrait turn can outlive a download.
+      // Retain the correct model and invalidate the now-unwanted response.
+      if (requestedVariant && requestedVariant !== wanted) {
+        modelRequest++;
+        requestedVariant = null;
+      }
+      return;
+    }
+    if (requestedVariant === wanted) return;
+    requestedVariant = wanted;
+    const request = ++modelRequest;
+    loader.load(
+      `/assets/pavilions/pavilion-${wanted}.glb`,
+      (gltf) => {
+        if (destroyed || request !== modelRequest) {
+          disposeModel(gltf.scene);
+          return;
+        }
+        const previous = model;
+        model = gltf.scene;
+        modelVariant = wanted;
+        requestedVariant = null;
+        model.traverse((object) => {
+          if (!(object instanceof Mesh)) return;
+          for (const material of Array.isArray(object.material)
+            ? object.material
+            : [object.material]) {
+            if (material instanceof MeshStandardMaterial) material.fog = false;
+          }
+        });
+        root.add(model);
+        model.updateMatrixWorld(true);
+        // Bounds belong to the model's local space, before the pavilion is fitted.
+        const oldScale = root.scale.clone(),
+          oldPosition = root.position.clone(),
+          oldRotation = root.rotation.clone();
+        root.scale.setScalar(1);
+        root.position.set(0, 0, 0);
+        root.rotation.set(0, 0, 0);
+        root.updateMatrixWorld(true);
+        modelBounds = new Box3().setFromObject(model);
+        root.scale.copy(oldScale);
+        root.position.copy(oldPosition);
+        root.rotation.copy(oldRotation);
+        if (previous) {
+          root.remove(previous);
+          disposeModel(previous);
+        }
+        delete html.dataset.pavilionLoadFailed;
+        html.dataset.pavilionVariant = wanted;
+        layout();
+        ready();
+        invalidate();
+      },
+      undefined,
+      () => {
+        if (request !== modelRequest || destroyed) return;
+        requestedVariant = null;
+        html.dataset.pavilionLoadFailed = wanted;
+        ready();
+        invalidate();
+      },
+    );
+  }
+  function layoutPanel() {
+    const maxWidth = modelVariant === "mobile" ? 5.02 : 11.2;
+    const height = Math.min(maxWidth / activeAspect, 6.8),
+      width = height * activeAspect;
+    screen.scale.set(width, height, 1);
+    frame.scale.set(width + 0.1, height + 0.1, 1);
+    uniforms.uScreenAspect.value = activeAspect;
+    panel.position.set(0, 4.85, modelVariant === "mobile" ? 2.17 : 2.97);
+    if (placement) {
+      const forward = new Vector3().subVectors(placement.pose.target, placement.pose.eye);
+      // A screen parallel to the image plane keeps its projected aspect exact.
+      panel.rotation.x = Math.atan2(forward.y, Math.hypot(forward.x, forward.z));
+    }
+    wires.forEach((wire, i) => {
+      const head = 4.85 + height / 2,
+        length = Math.max(0.1, 8.68 - head);
+      wire.position.set(
+        (i === 0 ? -1 : 1) * width * 0.4,
+        head + length / 2,
+        panel.position.z - 0.03,
+      );
+      wire.scale.y = length;
+    });
+  }
+  function layout() {
+    if (!placement || !model) return;
+    const { pose, aspect, narrow } = placement;
+    const isPortrait = portrait(),
+      landscape = narrow && !isPortrait && window.innerHeight <= 450;
+    const stacked = isPortrait || (narrow && !landscape);
+    const camera = new PerspectiveCamera(pose.fov, aspect, 0.1, 420);
+    camera.position.copy(pose.eye);
+    camera.lookAt(pose.target);
+    camera.updateMatrixWorld();
+    const baseY = stacked ? 0.605 : landscape ? 0.82 : 0.79;
+    const x = landscape ? -0.48 : stacked ? 0 : -0.04;
+    const ray = new Vector3(x, 1 - baseY * 2, 0.5).unproject(camera).sub(pose.eye).normalize();
+    const distance = Math.max(8, -pose.eye.y / Math.min(-0.015, ray.y));
+    root.position.copy(pose.eye).addScaledVector(ray, distance);
+    root.position.y = 0.01;
+    const forward = new Vector3().subVectors(pose.target, pose.eye);
+    root.rotation.y = Math.atan2(-forward.x, -forward.z);
+    const depth = new Vector3()
+      .subVectors(root.position, pose.eye)
+      .dot(camera.getWorldDirection(new Vector3()));
+    const fieldHeight = 2 * depth * Math.tan((pose.fov * Math.PI) / 360);
+    const size = modelBounds.getSize(new Vector3());
+    const maxWidth = landscape ? aspect * 0.45 : isPortrait ? aspect * 0.86 : aspect * 0.52;
+    const maxHeight = landscape ? 0.64 : stacked ? 0.5 : 0.69;
+    let scale = fieldHeight * Math.min(maxWidth / size.x, maxHeight / size.y);
+    root.scale.setScalar(scale);
+    root.updateMatrixWorld(true);
+    // Account for near piers/ivy in perspective, rather than letting the roof
+    // or steps exceed the viewport on a short phone or tablet.
+    const corners = [];
+    for (const bx of [modelBounds.min.x, modelBounds.max.x])
+      for (const by of [modelBounds.min.y, modelBounds.max.y])
+        for (const bz of [modelBounds.min.z, modelBounds.max.z])
+          corners.push(new Vector3(bx, by, bz).applyMatrix4(root.matrixWorld).project(camera));
+    const projectedWidth =
+      (Math.max(...corners.map((p) => p.x)) - Math.min(...corners.map((p) => p.x))) / 2;
+    const projectedHeight =
+      (Math.max(...corners.map((p) => p.y)) - Math.min(...corners.map((p) => p.y))) / 2;
+    scale *= Math.min(1, maxWidth / aspect / projectedWidth, maxHeight / projectedHeight);
+    root.scale.setScalar(scale);
+    root.updateMatrixWorld(true);
+    lightScale = scale * scale;
+    wash.intensity = 170 * lightScale;
+    wash.distance = 32 * scale;
+    fill.intensity = 45 * lightScale;
+    fill.distance = 22 * scale;
+    sweep.distance = 16 * scale;
+    layoutPanel();
+    root.updateMatrixWorld(true);
+    const a = new Vector3(-0.5, 0.5, 0).applyMatrix4(screen.matrixWorld).project(camera);
+    const b = new Vector3(0.5, -0.5, 0).applyMatrix4(screen.matrixWorld).project(camera);
+    const width = (b.x - a.x) / 2,
+      height = (a.y - b.y) / 2;
+    html.style.setProperty("--pavilion-screen-left", `${(a.x + 1) * 50}vw`);
+    html.style.setProperty("--pavilion-screen-top", `${(1 - a.y) * 50}svh`);
+    html.style.setProperty("--pavilion-screen-width", `${width * 100}vw`);
+    html.style.setProperty("--pavilion-screen-height", `${height * 100}svh`);
+    html.dataset.pavilionPreviewAspect = ((width * aspect) / height).toFixed(6);
+    html.dataset.pavilionModelScale = root.scale
+      .toArray()
+      .map((n) => n.toFixed(6))
+      .join(",");
+  }
+  function releaseVideo() {
+    activeVideo?.pause();
+    if (activeVideo) {
+      activeVideo.removeAttribute("src");
+      activeVideo.load();
+    }
+    activeVideo = null;
+  }
+  function loadExhibit(exhibit: PavilionExhibit) {
+    shownSlug = exhibit.slug;
+    const request = ++mediaRequest;
+    new TextureLoader().load(
+      exhibit.poster,
+      (texture) => {
+        if (destroyed || request !== mediaRequest) {
+          texture.dispose();
+          return;
+        }
+        texture.colorSpace = SRGBColorSpace;
+        oldTexture?.dispose();
+        oldTexture = activeTexture;
+        const outgoingAspect = activeAspect;
+        if (activeVideo && activeVideo.readyState >= 2) {
+          const still = document.createElement("canvas");
+          still.width = 640;
+          still.height = Math.round(640 / outgoingAspect);
+          const draw = still.getContext("2d");
+          if (draw) {
+            draw.drawImage(activeVideo, 0, 0, still.width, still.height);
+            oldTexture = new CanvasTexture(still);
+            oldTexture.colorSpace = SRGBColorSpace;
+            activeTexture?.dispose();
+          }
+        }
+        releaseVideo();
+        activeTexture = texture;
+        activeAspect = exhibit.aspect || texture.image.width / texture.image.height || 16 / 9;
+        uniforms.uOld.value = oldTexture ?? texture;
+        uniforms.uNext.value = texture;
+        uniforms.uOldAspect.value = oldTexture ? outgoingAspect : activeAspect;
+        uniforms.uNextAspect.value = activeAspect;
+        uniforms.uOldVideo.value = oldTexture instanceof VideoTexture;
+        uniforms.uNextVideo.value = false;
+        age = oldTexture && !reducedMotion ? 0 : 1;
+        uniforms.uProgress.value = age;
+        screenReady = true;
+        screen.visible = true;
+        layout();
+        ready();
+        invalidate();
+        if (reducedMotion) return;
+        const video = document.createElement("video");
+        video.muted = true;
+        video.loop = true;
+        video.playsInline = true;
+        video.preload = "auto";
+        video.src = exhibit.src;
+        activeVideo = video;
+        video.addEventListener(
+          "loadeddata",
+          () => {
+            if (destroyed || request !== mediaRequest) return;
+            const film = new VideoTexture(video);
+            film.colorSpace = SRGBColorSpace;
+            activeTexture = film;
+            uniforms.uNext.value = film;
+            uniforms.uNextVideo.value = true;
+            activeAspect = video.videoWidth / video.videoHeight;
+            uniforms.uNextAspect.value = activeAspect;
+            if (!oldTexture) {
+              uniforms.uOld.value = film;
+              uniforms.uOldVideo.value = true;
+              uniforms.uOldAspect.value = activeAspect;
+            }
+            texture.dispose();
+            layout();
+            if (station !== null && !document.hidden) video.play().catch(() => undefined);
+          },
+          { once: true },
+        );
+        video.load();
+      },
+      undefined,
+      () => {
+        if (request !== mediaRequest || destroyed) return;
+        screenReady = false;
+        screen.visible = false;
+        ready();
+        invalidate();
+      },
+    );
+  }
+  const onVisibility = () => {
+    if (!activeVideo) return;
+    if (document.hidden || station === null) activeVideo.pause();
+    else activeVideo.play().catch(() => undefined);
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+  return {
+    place(pose: CameraPose, aspect: number, narrow: boolean) {
+      placement = {
+        pose: { eye: pose.eye.clone(), target: pose.target.clone(), fov: pose.fov },
+        aspect,
+        narrow,
+      };
+      ensureModel();
+      layout();
+    },
+    show(next: number | null) {
+      station = next;
+      ensureModel();
+      ready();
+    },
+    update(dt: number) {
+      root.visible = station !== null && model !== null;
+      if (station === null) {
+        activeVideo?.pause();
+        return;
+      }
+      const exhibit = readPavilionExhibit();
+      if (exhibit && exhibit.slug !== shownSlug) loadExhibit(exhibit);
+      age = Math.min(1, age + dt / 0.85);
+      uniforms.uProgress.value = reducedMotion ? 1 : age;
+      sweep.position.set((age - 0.5) * screen.scale.x, 4.85, panel.position.z + 1);
+      sweep.intensity = reducedMotion ? 0 : Math.sin(age * Math.PI) * 65 * lightScale;
+      if (!document.hidden && activeVideo?.paused && activeVideo.readyState >= 2)
+        activeVideo.play().catch(() => undefined);
+    },
+    destroy() {
+      destroyed = true;
+      modelRequest++;
+      mediaRequest++;
+      document.removeEventListener("visibilitychange", onVisibility);
+      releaseVideo();
+      if (model) disposeModel(model);
+      activeTexture?.dispose();
+      oldTexture?.dispose();
+      empty.dispose();
+      screenGeometry.dispose();
+      frameGeometry.dispose();
+      wiresGeometry.dispose();
+      display.dispose();
+      frameMaterial.dispose();
+      for (const name of [
+        "pavilionReady",
+        "pavilionVariant",
+        "pavilionLoadFailed",
+        "pavilionPreviewAspect",
+        "pavilionModelScale",
+      ])
+        delete html.dataset[name];
+      for (const name of ["left", "top", "width", "height"])
+        html.style.removeProperty(`--pavilion-screen-${name}`);
+      scene.remove(root);
+    },
+  };
+}

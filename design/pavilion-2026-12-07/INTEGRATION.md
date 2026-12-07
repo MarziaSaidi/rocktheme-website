@@ -1,0 +1,40 @@
+# Approved pavilion models integrated into Work — 2026-12-07
+
+## Scope and authority
+User requested replacement of the project-page pavilion on desktop, tablet and phone using the newly approved Blender models, explicitly preserving the original project previews without stretching or squeezing. This replaces the old procedural/hip-roof pavilion. Existing site content, project media, navigation, case studies, footer and intro arch remain.
+
+## Sources
+- Approved desktop master: `assets-src/ivy-pavilion/ivy-stone-pavilion.glb`; full Blender source and import-validation report beside it.
+- Approved portrait master: `assets-src/ivy-pavilion-mobile/ivy-stone-pavilion-mobile.glb`; narrower architectural spans and natural pillar/ivy thickness.
+- User's desktop/mobile pavilion images and the accepted darker stone factor of 0.36. Observed and implemented 2026-12-07; user-supplied visual evidence, high confidence.
+- Original Brice/navigation and agency content-hierarchy research remains in [the reference ledger](../pavilion-2026-12-06/DIRECTION.md). It informs retained navigation/hierarchy; no new claims about external-site motion or recency are made for this integration.
+- Bundled Next.js client-boundary documentation and installed glTF-Transform Meshopt/simplification source were read for implementation.
+
+## Five Work weaknesses and fixes
+1. The page still constructed an earlier approximation rather than the approved asset. Load the actual flat-roof, ivy-clad GLBs, with PBR materials and complete stone pillars.
+2. Existing viewport fitting applied unequal x/y scales. Use a single scalar for all axes, with perspective-aware bounds fitting. No asset geometry is squeezed for a different viewport.
+3. A wide film could inherit a portrait exhibit's proportions. Keep the display separate from the building, size it from native media aspect, and use a contain shader for incoming/outgoing media. Orient the display parallel to the viewing plane to preserve the projected rectangle's aspect too.
+4. Orientation changes could select a mismatched building. Portrait phones/tablets use the tall asset, landscape tablets/desktops use the wide asset. Short phone landscape has a separate composition. Stale asynchronous responses are invalidated.
+5. Full asset masters were heavy downloads. Generate separate compressed web copies, preserving the embedded original PBR textures, colours and masters. Keep only the active model's resources after a variant swap.
+
+## Files and behavior
+`scripts/prepare-pavilions.mjs` creates runtime copies in `public/assets/pavilions/`. Desktop is about 5.8 MB (436k triangles); portrait about 4.6 MB (285k triangles). The source masters remain unchanged at about 33.6/22.8 MB. [Runtime preparation manifest](../../public/assets/pavilions/manifest.json).
+
+`workPavilion.ts` now loads those assets. Its screen plays the same authored `work-motion.mp4` clips selected by the original Work page, with native width/height passed through the exhibit channel. It freezes outgoing video at its own aspect, contains media of differing proportions, retains the neutral white-violet wipe and pauses/reclaims media resources. DOM metadata and links remain immediate; fallback posters retain native image proportions. No new package or renderer.
+
+The original Work camera remains fixed across selections. Narrow and portrait tablet Work compositions are level, preserving room below the pavilion for the existing caption/CTA. This camera adjustment is scoped to Work; About keeps its own path. Portrait tablet caption CSS stacks as phone captions do; the empty desktop Index label is hidden when its project list is hidden.
+
+## Browser critique and evidence
+Local Chrome inspection included desktop 1308×613, phone 390×844 and 320×568, tablet portrait 768×1024 and 1024×1366, and tablet landscape 1024×768. The actual flat roof, ivy, steps and stone asset appeared after each requested variant loaded. The existing Forma and Survue films and original case-study destinations were retained.
+
+Live DOM measurements from the rendered screen projection reported `1.777778` (16:9) at every sampled size. The three model-scale components were identical at each sample (e.g. desktop `0.366097,0.366097,0.366097`, phone `1.210828,1.210828,1.210828`, large portrait tablet `1.400390,1.400390,1.400390`). These verify aspect and uniform fitting, rather than treating a successful build as design proof.
+
+Initial critique identified the need to separate short phone landscape from landscape tablet composition and to hide the orphaned Index label on a portrait tablet. Both were corrected. A stale-load guard was added for quick orientation reversals. Final interaction checks and build results are recorded below when complete.
+
+## Limits
+The supplied project films are landscape media and stay landscape within the portrait building; they are not stretched into a tall poster. Real touch hardware, mobile GPU performance, screen-reader behavior and forced WebGL failure are not claimed from these browser checks. Changes are local, not deployed.
+
+## Final verification
+Changed-file ESLint, TypeScript and optimized production build pass. Final browser checks also covered 600×320 short landscape, all four project selections (Survue, Forma, Kairo, Quill), mobile progress controls, and a rapid landscape→portrait reversal. The portrait model remained selected after reversal. The short landscape view used the wide model and kept the caption/action clear of the model.
+
+The Quill case-study link opened the existing case study; To index returned to selected Quill with the new desktop asset and original film. Browser error logs were empty during the settled final scene. The temporary viewport override was reset and the local preview tab retained. Measurements continued to report 1.777778 for the screen aspect, with uniform x/y/z scale, after the final orientation and project changes.

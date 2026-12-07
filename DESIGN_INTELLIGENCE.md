@@ -1179,3 +1179,68 @@ Artifacts: `verification/mobile-fixes-2026-12-06/check-touch.cjs`, `touch-result
 TypeScript, changed-file ESLint/Prettier, content validation, all 16 existing scroll/navigation checks, and the optimized build pass. The About performance investigation remains bounded by the earlier SwiftShader observation; no speculative visual downgrade was applied. These changes are not deployed.
 
 Final screenshot critique: verified the 320px introduction, the scrolled collision position (logo stays isolated), and the short-landscape menu with its last target inside the viewport. Twelve production-build layout checks pass across 320–1440px.
+
+
+### Faithful Work-page visual concept | 2026-12-06
+
+Following the live study, generated one screenshot-based [refined Work concept](design/portfolio-directions-2026-12-06/04-refined-work.png) using the original screenshot as the edit reference. Keeps the original plum-black environment, water/reflection, flat Survue diagram and brand hierarchy. Enlarges product evidence, groups the four named selectors beneath the demo and moves the case-study action clear of the horizon. Inspected output for content, composition and reference fidelity; this is a static image, not an implemented or browser-verified change. Built-in image generation; [exact prompt](design/portfolio-directions-2026-12-06/REFINED_WORK_PROMPT.txt). No application changes.
+
+
+## Ambitious spatial portfolio direction | 2026-12-06
+
+User requested a bolder creative direction using WebGL/Three.js while remaining modern, neat and usable. Proposed The Living Gallery: real project evidence on shallow-arc exhibit surfaces in the existing lake, product-driven light/reflection, stable DOM text/navigation, direct case-study links and a simplified single-exhibit phone presentation. This is a visual proposal, not source implementation.
+
+Refreshed official Lusion, 14islands and Dogstudio sources and visually inspected their desktop homepages in Chrome. The [direction specification](design/portfolio-directions-2026-12-06/LIVING_GALLERY.md) records eight sources including five project cases, publication/launch limits, observation confidence, original adaptations, three considered directions, five Work-page priorities, tokens, motion, responsive/fallback behavior and an implementation/verification plan. Active Theory returned a JavaScript-only page; no visual claims are made for it. Desktop concept generated with the built-in image tool, using the original site screenshot and actual project brand posters as references.
+
+
+## Completely different dark direction | 2026-12-06
+
+User requested another design and explicitly rejected a bright treatment. Created [Dark Signal](design/portfolio-directions-2026-12-06/06-dark-signal.png), a matte-black kinetic editorial concept: oversized owner masthead, open roadway/alert graphic, named project controls and clear case-study link. Omits the lake/exhibit-gallery metaphor in this proposal. Inspected generated composition for dark theme, hierarchy, readable copy and project controls. The roadway is an illustrative presentation, not verified live product UI. Built-in image generation; [exact prompt](design/portfolio-directions-2026-12-06/DARK_SIGNAL_PROMPT.txt) and [direction specification](design/portfolio-directions-2026-12-06/DARK_SIGNAL.md). Reused same-day research and refreshed Metalab/14islands official pages. No app code changed.
+
+
+## Mesh3D reference study and The Fold | 2026-12-06
+
+User introduced [Mesh3D Gallery](https://mesh3d.gallery/), then requested trying a direction. Read selected entries for Bricelab, Daiki Fujita, Igloo Inc. and Rogier de Boevé; a fifth Shader Studio entry failed to load. Operated the gallery and Rogier's live entrance/project selection, then Bricelab's hold-Space entry and architectural wireframe reveal. The subsequent browser attachment failed, so the fully settled Bricelab project gallery was not inspected. Gallery addition dates are not launch dates.
+
+Created [The Fold concept](design/portfolio-directions-2026-12-06/07-the-fold.png): a dark continuous pleated surface presenting existing Survue evidence, with stable ordinary caption/navigation. Does not copy Rogier's smoke/tile composition or Bricelab's architecture. Inspected the generated output: dark preference, original brand/copy, caption separation and four named controls are present. During implementation, scale the actual evidence to remain readable rather than let the sculpture dominate it. Static image only; no source changes or motion/performance validation. Built-in image generation; [exact prompt](design/portfolio-directions-2026-12-06/THE_FOLD_PROMPT.txt). [Source ledger, confidence boundaries and interaction plan](design/portfolio-directions-2026-12-06/MESH3D_FOLD_STUDY.md).
+
+
+## Project Atlas and wider Mesh3D catalog | 2026-12-06
+
+Created another requested dark [Project Atlas image](design/portfolio-directions-2026-12-06/08-project-atlas.png) with the built-in image tool, using original site and real Forma/Quill/Kairo asset references. [Exact prompt](design/portfolio-directions-2026-12-06/PROJECT_ATLAS_PROMPT.txt); [specification](design/portfolio-directions-2026-12-06/PROJECT_ATLAS.md). The image was already generating when the user pointed to the full Mesh3D catalog, so it is not attributed to the follow-up research.
+
+Then directly checked the 536-entry catalog, filtered to 105 personal portfolios and 30 black-and-white portfolios, screened loaded names for 24 entries and inspected sampled preview rows. Opened Josh Puckett, Carter Ogunsola and uxblonde live: followed Josh's plain content into the screenshot tunnel, tested Carter's keyboard project transition, observed uxblonde's startup into its spatial content field. No claim to have reviewed all 536 sites. The [wider catalog ledger](design/portfolio-directions-2026-12-06/MESH3D_WIDER_CATALOG.md) distinguishes preview screening, detailed listing descriptions and actual live interactions, with dates and limitations. No website code changed.
+
+## Cinema, games and animation research | 2026-12-06
+
+Following the user's request to broaden inspiration, sampled official COCOON and INSIDE trailers, Sony Pictures Animation's Spider-Verse style breakdown, the official Scavengers Reign trailer, and Ordinary Folk's Equilibrium footage. Read Ordinary Folk's Distance process page separately. These are excerpt observations, not full films watched or games played. The [cross-media study](design/portfolio-directions-2026-12-06/CINEMA_GAME_MOTION_STUDY.md) records dates, sources, confidence boundaries, five Work priorities, and three original directions: The Cutaway, Scale Shift and Time Echo.
+
+Preferred hypothesis: The Cutaway connects the user's existing process storytelling to a continuous reveal from human experience into the underlying product decisions. Survue provides a specific first example: an unseen approach becomes a visible warning relationship, then a spatial cutaway presents existing evidence at reading scale. Dark palette, stable named project navigation, immediate case-study access and settled reading states are requirements. No new mockup or application changes; motion quality and usability are unverified until a later authorized prototype.
+
+### The Cutaway visual preview | 2026-12-06
+
+On the user's subsequent request for an image, generated [a desktop Cutaway concept](design/portfolio-directions-2026-12-06/09-the-cutaway.png) with built-in image generation. [Exact prompt](design/portfolio-directions-2026-12-06/THE_CUTAWAY_PROMPT.txt). Visually inspected: dark cinematic roadway, cyclist/vehicle relationship, opened diagram layer, separate warning detail, readable owner/project/navigation and all four named projects. Warning diagram is illustrative concept art, not an exact product screenshot. Image introduces a serif secondary text treatment for exploration. This static preview does not validate motion, performance or responsive behavior. No application code changes.
+
+## Fixed pavilion Work redesign — 2026-12-06
+
+User authorized implementation of one fixed 3D pavilion with scroll-selected projects and warm light feedback. Latest clarification supersedes the earlier no-match option: match the pavilion to the intro arch's weathered stone and lit joints while preserving the supplied pavilion's roof/opening/display arrangement. [Source ledger, five Work weaknesses and fixes, considered directions, implementation and acceptance plan](design/pavilion-2026-12-06/DIRECTION.md).
+
+Initial browser critique at 1200×613: films and caption work, but roof silhouette, overly bright stone and overlapping index require refinement. Initial 390×844 critique: narrow camera's upward aim pushes the building out of frame; adjust only the Work camera composition on narrow screens and retain About's authored camera. These are observed issues being fixed, not final verification claims.
+
+Pavilion implementation completed and browser-critically revised: actual extruded geometry, four masonry piers, hip roof, lantern/ceiling pattern, original arch stone texture, original project films, fixed-camera switching and an 850ms warm sweep. Ordinary title/index/CTA remain immediately usable. Inspected desktop, laptop, phone, small phone and landscape, including a mid-wipe screenshot, menu isolation and case-study return to selected Quill. Corrected initial roof/material issues, mobile camera/fog framing, arrow/platform contact and large-desktop index spacing. Full details and source-asset provenance are in the linked direction document.
+
+Build, TypeScript, changed-file ESLint, content and 16 scroll/navigation checks pass. Broad scene validation has five failures in unchanged legacy quality/monolith/station checks; not an all-green suite. Reduced-motion/WebGL fallback branches were source reviewed, not separately browser exercised. No deployment or real-device performance claim.
+
+### Pavilion proportions, navigation and actual arch masonry — 2026-12-06
+
+Latest user feedback supersedes the initial gold/lantern treatment. Rebuilt the building taller and wider with a rectangular stone lintel, deeper recessed ceiling and overlapping hip-roof tiles. Removed yellow accents, lamp, numbering/counter, duplicate scroll arrows and top mobile project list. Restored the original site's footer/profile/email tokens, progress pills and CTA with DotArrow; the selected project now has a neutral left marker.
+
+The first texture-only stone approximation was explicitly rejected. The runtime now uses masonry sections extracted from the actual unchanged `intro-arch.glb`, with original UVs and full base-colour/normal/roughness maps. Reproducible preparation script and about 2.1 MB derived asset accompany the change. [Current direction, asset provenance, five weaknesses/fixes and critique](design/pavilion-2026-12-06/DIRECTION.md). Inspected desktop/mobile and a neutral mid-wipe frame; TypeScript, changed-file lint and build pass. Local only; no real-device performance claim.
+
+## Approved desktop and mobile GLBs integrated — 2026-12-07
+
+Replaced the earlier procedural Work pavilion with the approved darker, flat-roof ivy pavilion assets. Desktop/landscape tablet use the wide model; portrait phones/tablets use the tall model. A uniformly scaled building and independently fitted, camera-parallel display retain native project-film proportions, with contain handling for transitions and poster fallback. Original media, project routes, footer and neutral transition styling are preserved.
+
+[Integration evidence, five Work weaknesses/fixes, source provenance, resource handling and browser critique](design/pavilion-2026-12-07/INTEGRATION.md). Generated runtime GLBs at about 5.8 MB / 4.6 MB while leaving the Blender masters unchanged. Browser samples at desktop, phone and both tablet orientations report projected media aspect 1.777778 and identical x/y/z model scales. No deployment or real-device performance claim.
+
+Final integration verification: changed-file ESLint, TypeScript and optimized build pass. Browser checked all four project choices, short landscape phone, rapid orientation reversal, and Quill case-study/To index round trip. Original 16:9 media aspect remains 1.777778 in the projected screen; models use uniform scale. No browser errors in the final scene. Viewport reset; local preview left open.

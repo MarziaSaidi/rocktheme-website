@@ -5,9 +5,6 @@ import { emitSoundEvent } from "../../sound/soundEvents";
 import {
   publishEntryDestination,
   readEntryProgress,
-  readEntryScale,
-  readEntryStack,
-  readEntryOffset,
   subscribeExperienceEntry,
 } from "../entryChannel";
 import {
@@ -38,7 +35,7 @@ import {
 import { createReflectiveFloor, type ReflectiveFloor } from "../modules/reflectiveFloor";
 import { createWillowRiver } from "../modules/willowRiver";
 import { createHeroLandscape, type HeroLandscape } from "../modules/heroLandscape";
-import { createWorkLogos, type WorkLogos } from "../modules/workLogos";
+import { createWorkPavilion } from "../modules/workPavilion";
 import type { Wordmark } from "@/content/projects/wordmarks";
 import { createRift, type Rift } from "../modules/rift";
 import { createRenderPasses } from "../modules/renderPasses";
@@ -414,8 +411,10 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
   );
   monolith.resize(width);
 
-  // The Work page's projects, rising out of the hero lake.
-  const workLogos: WorkLogos = createWorkLogos(worldScene, renderer, options.reducedMotion);
+  // One permanent Work pavilion, sharing the existing lake and mirror.
+  const workPavilion = createWorkPavilion(worldScene, options.reducedMotion, () => {
+    if (options.reducedMotion && !contextLost) renderOnce(0);
+  });
   /** 0 with the land, 1 with only the lake, the sky and the moon; eased between. */
   let lake = 0;
   let lakeTarget = 0;
@@ -480,9 +479,9 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
   let shownSettled: boolean | undefined;
   /** Where the scroll is taking the camera: if that is elsewhere, it is not at rest. */
   const destination: CameraPose = { eye: new Vector3(), target: new Vector3(), fov: 0 };
-  /** The hero's rest pose: the Work page's logos are placed for it. */
+  /** The hero rest pose fixes the pavilion composition. */
   const heroPose: CameraPose = { eye: new Vector3(), target: new Vector3(), fov: 0 };
-  const placeWorkLogos = () => {
+  const placeWorkPavilion = () => {
     if (!stopsKnown) return;
     evaluateJourney(
       {
@@ -503,12 +502,17 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       },
       heroPose,
     );
+    // A level phone view leaves room below the exhibit for its readable caption.
+    if (viewport !== "desktop" || width < height) {
+      heroPose.eye.y = 3.2;
+      heroPose.target.y = 3.2;
+    }
     // Column three of the frame, as tokens.css has it (--frame-margin, --frame-pitch).
     const margin = width * 0.04375;
     const pitch = (width - 2 * margin + width * 0.016667) / 12;
     const gutter = (margin + 2 * pitch) / width;
-    // A tablet stacks the Work page as a phone does: the logo centred, high.
-    workLogos.place(heroPose, width / height, viewport !== "desktop", gutter);
+    // Tablets use the phone exhibit with its caption below.
+    workPavilion.place(heroPose, width / height, viewport !== "desktop");
     const mark = lakeStation === null ? null : entryMarks[lakeStation];
     publishEntryDestination(
       mark
@@ -714,6 +718,10 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     syncUpriver(upriver !== undefined);
     if (upriver) upriverPose(stopsKnown ? shownScroll : 0, upriverKeysFor(upriver), pose);
 
+    if (lakeStation !== null && (viewport !== "desktop" || width < height)) {
+      pose.eye.y = 3.2;
+      pose.target.y = 3.2;
+    }
     const riverRange = (stops.riverEnd ?? 0) - (stops.riverStart ?? 0);
     const riverHeld =
       riverRange > 0 && (options.reducedMotion ? targetScroll : shownScroll) >= stops.riverStart!;
@@ -757,6 +765,10 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       destination,
     );
     if (upriver) upriverPose(stopsKnown ? targetScroll : 0, upriverKeysFor(upriver), destination);
+    if (lakeStation !== null && (viewport !== "desktop" || width < height)) {
+      destination.eye.y = 3.2;
+      destination.target.y = 3.2;
+    }
     const leaving =
       destination.eye.distanceTo(pose.eye) + destination.target.distanceTo(pose.target) > 0.01;
     // Reduced motion cuts between rests: every drawn frame is a rest.
@@ -773,7 +785,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
      * periods of a minute or so, like a held camera breathing. It is gone by
      * the first 160 px of scroll, so it never touches the journey itself.
      */
-    if (!riverHeld && !options.reducedMotion && state.arrival !== null) {
+    if (!riverHeld && lakeStation === null && !options.reducedMotion && state.arrival !== null) {
       const idle = Math.max(0, 1 - shownScroll / 160) * IDLE_DRIFT;
       pose.eye.x += Math.sin(elapsed * 0.11) * idle;
       pose.eye.y += Math.sin(elapsed * 0.083 + 1.3) * idle * 0.6;
@@ -883,7 +895,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
      * keep their own light.
      */
     const along = state.arrival;
-    // On the Work page only the lake and the sky remain: the moon goes with the land.
+    // Work keeps a quiet far mountain silhouette; the perch and moon leave.
     const land = 1 - smootherstep(lake);
     // On the About shot the perch and the robot stay whole and moonlit until
     // the camera has carried them out of frame (by 0.69 of it on a desktop,
@@ -891,7 +903,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     const shot = state.approach !== undefined;
     const goneAt = shot ? PERCH_OUT_OF_FRAME : 0.74;
     heroLandscape.setPresence(
-      land,
+      Math.max(land, lake * 0.32),
       (along === null ? 0 : 1 - smootherstep((along - goneAt) / 0.2)) * land,
       along === null
         ? 0
@@ -1124,22 +1136,19 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       active: Boolean(pointer?.active && pointer.inside) && !options.reducedMotion,
     });
 
-    // The Work page's logos, before the mirror is drawn, so the lake reflects them.
+    // Update the exhibit before drawing the lake mirror.
     lake = options.reducedMotion
       ? lakeTarget
       : lake + (lakeTarget - lake) * (1 - Math.exp(-deltaSeconds * 2.4));
-    workLogos.setEntryProgress(readEntryProgress());
-    workLogos.setEntryScale(readEntryScale(), ...readEntryOffset(), readEntryStack());
-    workLogos.update(deltaSeconds);
-    const markSettled = workLogos.settled();
+    workPavilion.update(deltaSeconds);
+    const markSettled = lakeStation;
     if (markSettled !== shownMarkSettled) {
       shownMarkSettled = markSettled;
       options.onWorkMarkSettled?.(markSettled);
     }
-    const markRising = workLogos.rising();
-    if (markRising !== shownMarkRising) {
-      shownMarkRising = markRising;
-      options.onWorkMarkRising?.(markRising);
+    if (lakeStation !== shownMarkRising) {
+      shownMarkRising = lakeStation;
+      options.onWorkMarkRising?.(lakeStation);
     }
 
     // The floor must not sample itself, and the reflection is only for the
@@ -1167,7 +1176,6 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       lights.group,
       ...rocks.reflectionExclusions(),
       ...heroLandscape.reflectionExclusions(),
-      ...workLogos.reflectionExclusions(),
       // The range beyond stays out of the mirror: it would double its cost.
       ...aerialTerrain.reflectionExclusions(),
     ]);
@@ -1432,7 +1440,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       rocks.resize(width);
       heroLandscape.resize(width);
       monolith.resize(width);
-      placeWorkLogos();
+      placeWorkPavilion();
       // Density is per megapixel, so a resize changes the count too.
       particles.setCount(particleCountFor(settings, width * height));
 
@@ -1517,17 +1525,16 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
 
     setWorkMarks: (marks) => {
       entryMarks = marks;
-      workLogos.setMarks(marks);
-      placeWorkLogos();
-      if (lakeStation !== null) workLogos.show(lakeStation);
+      placeWorkPavilion();
+      workPavilion.show(lakeStation);
       if (options.reducedMotion && !contextLost) renderOnce(0);
     },
 
     setLake: (station) => {
       lakeTarget = station === null ? 0 : 1;
       lakeStation = station;
-      workLogos.show(station);
-      placeWorkLogos();
+      workPavilion.show(station);
+      placeWorkPavilion();
       if (options.reducedMotion && !contextLost) renderOnce(0);
     },
 
@@ -1549,7 +1556,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       }
       if (!stopsKnown) shownScroll = targetScroll;
       stopsKnown = true;
-      placeWorkLogos();
+      placeWorkPavilion();
       if (options.reducedMotion && !contextLost) renderOnce(0);
     },
 
@@ -1588,7 +1595,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       publishRiftRect(null);
       publishRiftAnchor(null);
       monolith.destroy();
-      workLogos.destroy();
+      workPavilion.destroy();
       lights.destroy();
       stormSky.destroy();
       disposeAtmosphereTextures();

@@ -312,3 +312,23 @@
     background: var(--reel-bg, #000);
   }
 }
+
+/* The pavilion keeps the work navigation together in the upper left. */
+@media (min-width: 64rem) {
+  :global(body:has([data-work-index])) .label {
+    inset-inline-start: calc(var(--frame-margin) + var(--frame-pitch));
+  }
+  :global(body:has([data-work-index])) .role {
+    inset-inline-start: calc(var(--frame-margin) + 2 * var(--frame-pitch));
+  }
+  :global(body:has([data-work-index])) .nav {
+    inset-block-start: calc(var(--frame-top) + 3rem);
+    translate: none;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 85.375rem) {
+  :global(body:has([data-work-index])) .label {
+    display: none;
+  }
+}

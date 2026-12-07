@@ -1,268 +1,93 @@
-/*
- * The Work index. One screen that never scrolls, inside the frame
- * (SiteHeader): the index in column eight under its label; the shown
- * project's logo risen out of the lake from column three, its role and the
- * way into the case study under it; the work itself running to its right;
- * at the foot, the place in the index, LinkedIn and GitHub, and the email.
- * A phone stacks them.
- */
 .stage {
   position: relative;
   z-index: var(--layer-content);
   height: 100svh;
   overflow: hidden;
+  color: var(--color-text-primary);
 }
-
-/* Keep the no-WebGL lake behind the project within this stacking context. */
 .stage > :global([data-scene-section]) {
   z-index: -1;
 }
-
-/*
- * The logo's place: the scene raises it out of the lake until its middle sits
- * at 39% of the height, its left edge on column three; on a phone at 28%,
- * centred (workLogos.ts, SETTLE_AT). It spans its share of the width.
- */
-.stage {
-  --mark-middle: 39svh;
-}
-
-/* Each logo's share and shape are set on the elements that sit by it (WorkIndex.tsx). */
-.fallbackMark,
-.detail {
-  --mark-share: var(--mark-share-wide);
-  --mark-height: calc(100vw * var(--mark-share) / var(--mark-aspect));
-}
-
-/* Without the scene, the logo is the image itself, in the same place. */
-.fallbackMark {
-  display: none;
-  position: absolute;
-  top: var(--mark-middle);
-  left: calc(var(--frame-margin) + 2 * var(--frame-pitch));
-  width: calc(100vw * var(--mark-share));
-  height: auto;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-:global(html[data-scene-fallback]) .fallbackMark {
-  display: block;
-}
-
-.fallbackTitle {
-  position: absolute;
-  top: var(--mark-middle);
-  left: 0;
-  right: 0;
-  margin: 0;
-  padding-inline: calc(var(--frame-margin) + 2 * var(--frame-pitch)) var(--frame-margin);
-  transform: translateY(-50%);
-  font-family: var(--font-display);
-  font-size: var(--text-display-s);
-  color: var(--color-text-primary);
-}
-
-/* ------------------------------------------------------------- the index */
-/* Under the frame's "Index" label, in column eight: the current one lit. */
 .index {
   position: absolute;
-  top: calc(var(--frame-row) - 0.3125rem);
-  left: calc(var(--frame-margin) + 7 * var(--frame-pitch));
+  top: calc(var(--frame-top) + 3rem);
+  left: calc(var(--frame-margin) + var(--frame-pitch));
 }
-
 .list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-
 .item {
   position: relative;
   display: block;
+  min-height: 2rem;
   padding: 0;
   border: 0;
   background: none;
   color: var(--color-text-dim);
-  font-family: var(--font-technical);
-  font-size: 1.3125rem;
-  line-height: 1.48125rem;
-  letter-spacing: -0.03em;
-  text-align: start;
   cursor: pointer;
-  transition: color 0.3s linear;
+  text-align: left;
+  font: 0.85rem/1.4 var(--font-mono);
+  transition: color var(--duration-interface) var(--ease-interface);
 }
-
 .item:hover,
 .item[aria-current] {
   color: var(--color-text-primary);
 }
-
-/* The side navigation's three dots before the shown project, hung in the margin. */
-.itemDots {
+.activeDot {
   position: absolute;
-  inset-inline-end: calc(100% + 0.6875rem);
+  right: calc(100% + 0.75rem);
   top: 50%;
-  width: 0.375rem;
-  height: 0.375rem;
   translate: 0 -50%;
-  color: var(--color-text-primary);
+  width: 4px;
+  height: 4px;
+  background: currentColor;
   opacity: 0;
-  transition: opacity 0.3s linear;
 }
-
-.item[aria-current] .itemDots {
+.item[aria-current] .activeDot {
   opacity: 1;
 }
-
-@media (pointer: coarse) {
-  .item {
-    padding-block: 0.5rem;
-  }
-}
-
-/* Keyboard focus: a quiet underline in the text's own colour, not a gold box. */
 .item:focus-visible {
-  outline: none;
-  color: var(--color-text-primary);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.3em;
+  outline: 1px solid var(--color-focus);
+  outline-offset: 4px;
 }
-
-/* ------------------------------------------------- the shown project */
-/*
- * Once its logo has risen; at once without the scene. They arrive in turn:
- * what the work was, the way in, then the work itself, resolving out of a
- * soft blur as if surfacing too. They leave together.
- */
 .detail {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
+  left: 78%;
+  right: var(--frame-margin);
+  top: 47%;
+  transform: translateY(-15%);
+  animation: words-in 600ms var(--ease-interface) both;
 }
-
-/* Under the logo, on its left edge. */
-.words {
-  position: absolute;
-  top: calc(var(--mark-middle) + var(--mark-height, 4rem) / 2 + 1.5rem);
-  left: calc(var(--frame-margin) + 2 * var(--frame-pitch));
-  width: calc(4.5 * var(--frame-pitch) - 2rem);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-  text-wrap: balance;
-  pointer-events: auto;
-}
-
-/*
- * To the right, starting on column eight under the index, so every project's
- * demo stands on the water horizon (74% with the desktop scene), the screen
- * itself meeting the waterline.
- */
-.detail > figure {
-  position: absolute;
-  bottom: calc(26svh + 20px);
-  left: calc(var(--frame-margin) + 7 * var(--frame-pitch));
-}
-
-/* Phone recordings share the browser preview's centre rather than its left edge. */
-@media (min-width: 64rem) {
-  .detail > figure[data-device="phone"] {
-    left: calc(
-      var(--frame-margin) + 7 * var(--frame-pitch) +
-        min(calc(5 * var(--frame-pitch) - var(--frame-gap)), 64svh) / 2
-    );
-    transform: translateX(-50%);
-  }
-}
-
-:global(html[data-scene-fallback]) .detail > figure {
-  bottom: calc(24svh + 20px);
-}
-
-.words > * {
-  opacity: 0;
-  transform: translateY(0.5rem);
-  transition:
-    opacity 0.35s var(--ease-interface),
-    transform 0.35s var(--ease-interface);
-}
-
-.detail[data-settled] .words > * {
-  opacity: 1;
-  transform: none;
-  transition-duration: 0.45s;
-  transition-timing-function: var(--ease-interface);
-}
-
-.detail[data-settled] .words > :nth-child(2) {
-  transition-delay: 0.07s;
-}
-
-.detail[data-settled] .words > :nth-child(3) {
-  transition-delay: 0.14s;
-}
-
-/*
- * The demo is there only once shown: gathered out of the dust, which hands
- * over to it in a single frame, or faded in where there is no dust.
- */
-.detail > figure:not([data-shown]) {
-  opacity: 0;
-}
-
-.detail > figure[data-shown="fade"] {
-  animation: demo-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@keyframes demo-in {
-  from {
-    opacity: 0;
-  }
-}
-
-/* Over everything on the stage, and never in the way of a click. */
-.dust {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-}
-
-/*
- * Read in this order: the logo, what the project is (one bright sentence),
- * then my role and the kind of work as a frame label, then the way in.
- */
-.summary {
-  max-width: 26ch;
-  margin: 0;
-  color: var(--color-text-primary);
-  font-family: var(--font-body);
-  font-size: 1.125rem;
-  line-height: 1.4;
-  text-wrap: pretty;
-}
-
-.role {
-  margin: 0.875rem 0 0;
-  font-family: var(--font-mono);
-  /* The frame's label size: the role is read, not decoration. */
-  font-size: var(--text-frame);
-  font-weight: 700;
-  line-height: 1.6;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+.role,
+.credit {
+  font: var(--text-frame)/1.6 var(--font-mono);
   color: var(--color-text-dim);
 }
-
-.rolePart {
+.role {
+  margin: 0 0 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.role span {
   white-space: nowrap;
 }
-
+.projectTitle {
+  margin: 0;
+  font: 400 clamp(2rem, 3.4vw, 4rem)/1.04 var(--font-display);
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.summary {
+  max-width: 28ch;
+  margin: 1.25rem 0 0;
+  font: 0.875rem/1.55 var(--font-body);
+  color: var(--color-text-primary);
+}
+.credit {
+  margin: 0.75rem 0 0;
+}
 .cta {
   display: inline-flex;
   align-items: center;
@@ -281,23 +106,42 @@
     border-color 0.18s var(--ease-interface),
     color 0.18s var(--ease-interface);
 }
-
 .cta:hover {
   border-color: var(--color-text-primary);
 }
-
 .cta:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 4px;
 }
-
 .ctaArrow {
   width: 0.5rem;
   height: 0.5rem;
 }
-
-/* -------------------------------------------------------------- the foot */
-/* The place in the index: one pill per project, the shown one lit. */
+.fallbackDisplay {
+  position: absolute;
+  width: var(--pavilion-screen-width, min(43vw, 56svh));
+  left: var(--pavilion-screen-left, 50%);
+  top: var(--pavilion-screen-top, 51%);
+  translate: 0 0;
+  border: 1px solid rgb(238 234 244 / 0.28);
+  background: var(--brand-aubergine);
+}
+.fallbackDisplay img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+:global(html[data-pavilion-ready]:not([data-scene-fallback])) .fallbackDisplay {
+  visibility: hidden;
+}
+@keyframes words-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 .pills {
   position: absolute;
   left: var(--frame-margin);
@@ -412,197 +256,116 @@
   white-space: nowrap;
 }
 
-/* ------------------------------------------------------- tablets and phones */
-/*
- * One column, top to bottom: the logo, centred, what it was, the work running
- * under it, and the way in. Swipe either way to change project. A tablet
- * keeps the frame's index, pills and contacts around it; a phone moves those
- * into its menu (below).
- */
-@media (max-width: 63.99rem) {
-  .stage {
-    --mark-middle: 28svh;
+@media (max-width: 63.99rem), (orientation: portrait) and (max-width: 85.375rem) {
+  .index {
+    display: none;
   }
-
-  .fallbackMark,
   .detail {
-    --mark-share: var(--mark-share-narrow);
-  }
-
-  .fallbackMark {
-    left: 50%;
-    transform: translate(-50%, -50%);
-  }
-
-  .fallbackTitle {
-    padding-inline: var(--frame-margin);
-    text-align: center;
-  }
-
-  /* The words come apart: what it was under the logo, the way in at the foot. */
-  .detail {
+    left: var(--frame-margin);
+    right: var(--frame-margin);
+    top: 69%;
+    bottom: calc(var(--frame-bottom) + 2.25rem);
+    transform: none;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: clamp(1rem, 2.6svh, 1.5rem);
-    padding: calc(var(--mark-middle) + var(--mark-height, 4rem) / 2 + clamp(1rem, 2.6svh, 1.5rem))
-      var(--frame-margin) calc(var(--frame-bottom) + 4.5rem);
+    align-items: flex-start;
   }
-
-  .words {
-    display: contents;
-  }
-
-  .summary {
-    order: 1;
-    max-width: 30ch;
-    font-size: 1rem;
-    text-align: center;
-  }
-
-  /* Tucked under the sentence rather than a step of its own. */
   .role {
-    order: 1;
-    max-width: 18rem;
-    margin-top: calc(0.5rem - clamp(1rem, 2.6svh, 1.5rem));
-    text-align: center;
+    margin-bottom: 0.4rem;
+    font-size: 0.6rem;
   }
-
-  .detail > figure,
-  :global(html[data-scene-fallback]) .detail > figure {
-    order: 2;
-    position: relative;
-    top: auto;
-    bottom: auto;
-    left: auto;
-    translate: none;
+  .projectTitle {
+    font-size: clamp(2rem, 6vw, 3rem);
   }
-
+  .summary {
+    max-width: 44ch;
+    margin-top: 0.6rem;
+    font-size: 0.8rem;
+  }
+  .credit {
+    display: none;
+  }
   .cta {
-    order: 3;
     margin-block-start: auto;
+    width: 100%;
     flex-shrink: 0;
-    pointer-events: auto;
   }
-
-  .detail[data-settled] .words > :nth-child(2) {
-    transition-delay: 0.15s;
-  }
-
-  .detail[data-settled] .words > :nth-child(3) {
-    transition-delay: 0.3s;
-  }
-
-  /* Keep profiles and email on the same footer line, clear of the sound button. */
-  .links {
-    left: calc(var(--frame-margin) + 2 * var(--frame-pitch));
-  }
-
-  .email {
-    left: calc(var(--frame-margin) + 7 * var(--frame-pitch));
-  }
-}
-
-/* ----------------------------------------------------------------- phones */
-/*
- * The way in runs the full width over the dark water, with a pill for each
- * project beneath it. The index and the ways to reach me are in the menu.
- */
-@media (max-width: 47.99rem) {
-  .index,
   .links,
   .email {
     display: none;
   }
-
-  .detail {
-    padding-block-end: calc(var(--frame-bottom) + 1.75rem);
-  }
-
-  .cta {
-    width: 100%;
-  }
-
-  /* Short and centred: a place marker, not a second divider under the way in. */
   .pills {
     left: 50%;
     translate: -50% 0;
     bottom: var(--frame-bottom);
-    gap: 4px;
     width: 8rem;
+    gap: 4px;
   }
-
   .pill {
     height: 4px;
     border-radius: 2px;
   }
-
-  /* A finger's reach around a 4px pill. */
   .pill::after {
     inset: -1.25rem 0;
   }
-}
-
-/* Short phones need the project above the fold, including its way into the study. */
-@media (max-width: 47.99rem) and (max-height: 40rem) {
-  .stage {
-    --mark-middle: 20svh;
+  .fallbackDisplay {
+    width: var(--pavilion-screen-width, 70vw);
+    left: var(--pavilion-screen-left, 15vw);
+    top: var(--pavilion-screen-top, 35svh);
   }
-
+}
+@media (max-height: 650px) and (max-width: 63.99rem) {
   .detail {
-    gap: 0.75rem;
+    top: 69%;
+    bottom: calc(var(--frame-bottom) + 1.5rem);
   }
-
   .summary {
-    font-size: 0.9375rem;
+    margin-top: 0.3rem;
+    font-size: 0.75rem;
+    line-height: 1.35;
   }
-
   .role {
-    margin-top: -0.25rem;
+    font-size: 0.55rem;
+  }
+  .projectTitle {
+    font-size: 1.8rem;
+  }
+  .cta {
+    margin-block-start: auto;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .words > *,
-  .cta {
-    transition: none;
+@media (max-height: 450px) and (min-aspect-ratio: 1/1) and (max-width: 63.99rem) {
+  .pills {
+    left: 76%;
   }
-
-  .detail > figure[data-shown="fade"] {
+  .detail {
+    left: 56%;
+    top: 28%;
+    bottom: calc(var(--frame-bottom) + 1.5rem);
+  }
+  .projectTitle {
+    font-size: 1.6rem;
+  }
+  .summary {
+    font-size: 0.7rem;
+  }
+  .fallbackDisplay {
+    width: var(--pavilion-screen-width, 33vw);
+    left: var(--pavilion-screen-left, 9.5vw);
+    top: var(--pavilion-screen-top, 43svh);
+  }
+}
+@media (pointer: coarse) {
+  .item {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .detail {
     animation: none;
   }
-}
-
-/* The same project is composed vertically while seen through the arch.
- * The framing weight returns to zero as the camera arrives at the Work view. */
-@media (min-width: 64rem) {
-  :global(body:has([data-site-entry][data-portal-active]:not([data-revealing]))) .words {
-    top: calc(
-      (1 - var(--entry-stack, 0)) * (var(--mark-middle) + var(--mark-height, 4rem) / 2 + 1.5rem) +
-        var(--entry-stack, 0) * 23svh
-    );
-    left: calc(
-      (1 - var(--entry-stack, 0)) * (var(--frame-margin) + 2 * var(--frame-pitch)) +
-        var(--entry-stack, 0) * 28vw
-    );
-    width: calc(
-      (1 - var(--entry-stack, 0)) * calc(4.5 * var(--frame-pitch) - 2rem) + var(--entry-stack, 0) *
-        44vw
-    );
-  }
-  :global(body:has([data-site-entry][data-portal-active]:not([data-revealing])))
-    .detail
-    > figure[data-device="browser"] {
-    left: calc(
-      (1 - var(--entry-stack, 0)) * (var(--frame-margin) + 7 * var(--frame-pitch)) +
-        var(--entry-stack, 0) * 28vw
-    );
-    bottom: calc(
-      (1 - var(--entry-stack, 0)) * (26svh - 0.75rem - 1px + 20px) + var(--entry-stack, 0) * 18svh
-    );
-    width: calc(
-      (1 - var(--entry-stack, 0)) * min(calc(5 * var(--frame-pitch) - var(--frame-gap)), 64svh) +
-        var(--entry-stack, 0) * 44vw
-    );
+  .item,
+  .pill {
+    transition: none;
   }
 }

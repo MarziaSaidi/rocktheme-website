@@ -1,0 +1,32 @@
+[
+  {
+    "variant": "desktop",
+    "source": "assets-src/ivy-pavilion/ivy-stone-pavilion.glb",
+    "destination": "public/assets/pavilions/pavilion-desktop.glb",
+    "sourceBytes": 33641664,
+    "webBytes": 5790320,
+    "originalTriangles": 895992,
+    "webTriangles": 436287,
+    "stoneFactor": [
+      0.36000001430511475,
+      0.36000001430511475,
+      0.36000001430511475,
+      1
+    ]
+  },
+  {
+    "variant": "mobile",
+    "source": "assets-src/ivy-pavilion-mobile/ivy-stone-pavilion-mobile.glb",
+    "destination": "public/assets/pavilions/pavilion-mobile.glb",
+    "sourceBytes": 22803596,
+    "webBytes": 4608356,
+    "originalTriangles": 580860,
+    "webTriangles": 285216,
+    "stoneFactor": [
+      0.36000001430511475,
+      0.36000001430511475,
+      0.36000001430511475,
+      1
+    ]
+  }
+]
