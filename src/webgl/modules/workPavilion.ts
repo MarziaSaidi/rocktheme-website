@@ -250,6 +250,9 @@ export function createWorkPavilion(
   const fill = new PointLight(0xd8d0ee, 0, 22, 2);
   fill.position.set(4, 6, 7);
   root.add(fill);
+  // A confined reflected highlight balances the darker right roof attachment.
+  const attachmentLight = new PointLight(0xe6e1f2, 0, 1.5, 2);
+  root.add(attachmentLight);
   const sweep = new PointLight(0xded6ff, 0, 16, 2);
   root.add(sweep);
 
@@ -402,6 +405,7 @@ export function createWorkPavilion(
       eyeStem.scale.y = 0.07;
       const foot = eye.position.clone().add(panel.position);
       const length = 8.735 - foot.y;
+      if (i === 1) attachmentLight.position.set(foot.x + 0.2, 8.58, foot.z + 0.8);
       hanger.position.copy(foot);
       hanger.quaternion.identity();
       // Unchanging link dimensions and pitch. A threaded upper stud takes up
@@ -453,8 +457,10 @@ export function createWorkPavilion(
     const distance = Math.max(8, -pose.eye.y / Math.min(-0.015, ray.y));
     root.position.copy(pose.eye).addScaledVector(ray, distance);
     root.position.y = 0.01;
-    const forward = new Vector3().subVectors(pose.target, pose.eye);
-    root.rotation.y = Math.atan2(-forward.x, -forward.z);
+    // Face the actual eye from the off-centre exhibit position, so one side's
+    // rear pier is not hidden behind its front pier by an unintended yaw.
+    const toEye = new Vector3().subVectors(pose.eye, root.position);
+    root.rotation.y = Math.atan2(toEye.x, toEye.z);
     const depth = new Vector3()
       .subVectors(root.position, pose.eye)
       .dot(camera.getWorldDirection(new Vector3()));
@@ -498,6 +504,8 @@ export function createWorkPavilion(
     }
     wash.shadow.needsUpdate = true;
     fill.intensity = 28 * lightScale;
+    attachmentLight.intensity = 4 * lightScale;
+    attachmentLight.distance = 1.5 * scale;
     fill.distance = 22 * scale;
     sweep.distance = 16 * scale;
     layoutPanel();

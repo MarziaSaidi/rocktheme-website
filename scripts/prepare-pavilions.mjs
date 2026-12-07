@@ -121,7 +121,7 @@ function refineMaterials(doc) {
  * follow the separately authorized rear-edge alignment. */
 function extendBaseBackward(doc, variant) {
   let changedVertices = 0;
-  const depthFactor = 1.5;
+  const depthFactor = 2;
   const rearPierX = variant === "mobile" ? 3.18 : 6.28;
   const rearPierZ = variant === "mobile" ? -1.52 : -2.32;
   const pierShift = (-(variant === "mobile" ? 4.22 : 5.82) / 2) * (depthFactor - 1);
