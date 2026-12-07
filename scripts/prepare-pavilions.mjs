@@ -117,14 +117,22 @@ function refineMaterials(doc) {
   }
 }
 /** Extend only the rear half of the foundation/paving. Front edge, width,
- * height, pillars and all architecture above the floor remain unchanged. */
-function extendBaseBackward(doc) {
+ * height and front architecture remain unchanged. Rear supports and roof
+ * follow the separately authorized rear-edge alignment. */
+function extendBaseBackward(doc, variant) {
   let changedVertices = 0;
   const depthFactor = 1.5;
+  const rearPierX = variant === "mobile" ? 3.18 : 6.28;
+  const rearPierZ = variant === "mobile" ? -1.52 : -2.32;
+  const pierShift = (-(variant === "mobile" ? 4.22 : 5.82) / 2) * (depthFactor - 1);
+  const rearBeamZ = variant === "mobile" ? -1.53 : -2.33;
+  const roofDepthFactor = (rearPierZ + pierShift) / rearBeamZ;
+  let movedRearVertices = 0,
+    extendedRoofVertices = 0;
   for (const mesh of doc.getRoot().listMeshes())
     for (const primitive of mesh.listPrimitives()) {
       const name = primitive.getMaterial()?.getName() ?? "";
-      if (!name.includes("Original arch") && !name.includes("closed cores")) continue;
+      const masonry = name.includes("Original arch") || name.includes("closed cores");
       const position = primitive.getAttribute("POSITION"),
         points = position.getArray();
       const count = position.getCount(),
@@ -153,25 +161,67 @@ function extendBaseBackward(doc) {
       const highest = new Map();
       for (let i = 0; i < count; i++)
         highest.set(find(i), Math.max(highest.get(find(i)) ?? -Infinity, points[i * 3 + 1]));
+      const boxes = new Map();
+      for (let i = 0; i < count; i++) {
+        const id = find(i);
+        let box = boxes.get(id);
+        if (!box) {
+          box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+          boxes.set(id, box);
+        }
+        for (let axis = 0; axis < 3; axis++) {
+          box[axis] = Math.min(box[axis], points[i * 3 + axis]);
+          box[axis + 3] = Math.max(box[axis + 3], points[i * 3 + axis]);
+        }
+      }
+      const rearPiers = new Set(),
+        roof = new Set();
+      for (const [id, box] of boxes) {
+        const x = (box[0] + box[3]) / 2,
+          z = (box[2] + box[5]) / 2;
+        if (
+          Math.abs(Math.abs(x) - rearPierX) < 0.95 &&
+          Math.abs(z - rearPierZ) < 0.85 &&
+          box[4] > 0.74 &&
+          box[4] < 8.93 &&
+          box[3] - box[0] < 1.8 &&
+          box[5] - box[2] < 1.8
+        )
+          rearPiers.add(id);
+        else if (masonry && box[1] >= 8.7 && box[4] > 8.93) roof.add(id);
+      }
       const normal = primitive.getAttribute("NORMAL"),
         normals = normal?.getArray();
       const tangent = primitive.getAttribute("TANGENT"),
         tangents = tangent?.getArray();
       for (let i = 0; i < count; i++) {
-        if (highest.get(find(i)) >= 0.74 || points[i * 3 + 2] >= 0) continue;
-        points[i * 3 + 2] *= depthFactor;
-        changedVertices++;
+        const id = find(i);
+        if (rearPiers.has(id)) {
+          points[i * 3 + 2] += pierShift;
+          movedRearVertices++;
+          continue;
+        }
+        if (points[i * 3 + 2] >= 0) continue;
+        let factor;
+        if (masonry && highest.get(id) < 0.74) {
+          factor = depthFactor;
+          changedVertices++;
+        } else if (roof.has(id)) {
+          factor = roofDepthFactor;
+          extendedRoofVertices++;
+        } else continue;
+        points[i * 3 + 2] *= factor;
         if (normals) {
           const x = normals[i * 3],
             y = normals[i * 3 + 1],
-            z = normals[i * 3 + 2] / depthFactor;
+            z = normals[i * 3 + 2] / factor;
           const length = Math.hypot(x, y, z) || 1;
           normals.set([x / length, y / length, z / length], i * 3);
         }
         if (tangents) {
           const x = tangents[i * 4],
             y = tangents[i * 4 + 1],
-            z = tangents[i * 4 + 2] * depthFactor;
+            z = tangents[i * 4 + 2] * factor;
           const length = Math.hypot(x, y, z) || 1;
           tangents.set([x / length, y / length, z / length], i * 4);
         }
@@ -180,7 +230,15 @@ function extendBaseBackward(doc) {
       if (normals) normal.setArray(normals);
       if (tangents) tangent.setArray(tangents);
     }
-  return { rearBaseDepthFactor: depthFactor, changedBaseVertices: changedVertices };
+  return {
+    rearBaseDepthFactor: depthFactor,
+    changedBaseVertices: changedVertices,
+    rearPierShift: pierShift,
+    rearPierZ: rearPierZ + pierShift,
+    rearRoofDepthFactor: roofDepthFactor,
+    movedRearVertices,
+    extendedRoofVertices,
+  };
 }
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO()
@@ -201,7 +259,7 @@ for (const [variant, source] of [
     .getRoot()
     .listScenes()[0]
     .setExtras({ ...doc.getRoot().listScenes()[0].getExtras(), pavilionFitBounds: fitBounds });
-  const baseExtension = extendBaseBackward(doc);
+  const baseExtension = extendBaseBackward(doc, variant);
   const count = () =>
     doc
       .getRoot()

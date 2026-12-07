@@ -4,9 +4,9 @@
     "source": "assets-src/ivy-pavilion/ivy-stone-pavilion.glb",
     "destination": "public/assets/pavilions/pavilion-desktop.glb",
     "sourceBytes": 33641664,
-    "webBytes": 5885084,
+    "webBytes": 5889084,
     "originalTriangles": 895992,
-    "webTriangles": 436287,
+    "webTriangles": 436275,
     "stoneFactor": [
       0.2,
       0.2,
@@ -15,6 +15,11 @@
     ],
     "rearBaseDepthFactor": 1.5,
     "changedBaseVertices": 92822,
+    "rearPierShift": -1.455,
+    "rearPierZ": -3.775,
+    "rearRoofDepthFactor": 1.6201716738197425,
+    "movedRearVertices": 87539,
+    "extendedRoofVertices": 127594,
     "leafSurface": "UV-mapped veins and mottling, olive palette"
   },
   {
@@ -22,9 +27,9 @@
     "source": "assets-src/ivy-pavilion-mobile/ivy-stone-pavilion-mobile.glb",
     "destination": "public/assets/pavilions/pavilion-mobile.glb",
     "sourceBytes": 22803596,
-    "webBytes": 4705976,
+    "webBytes": 4707520,
     "originalTriangles": 580860,
-    "webTriangles": 285216,
+    "webTriangles": 285215,
     "stoneFactor": [
       0.2,
       0.2,
@@ -33,6 +38,11 @@
     ],
     "rearBaseDepthFactor": 1.5,
     "changedBaseVertices": 48929,
+    "rearPierShift": -1.055,
+    "rearPierZ": -2.575,
+    "rearRoofDepthFactor": 1.6830065359477124,
+    "movedRearVertices": 86740,
+    "extendedRoofVertices": 61488,
     "leafSurface": "UV-mapped veins and mottling, olive palette"
   }
 ]

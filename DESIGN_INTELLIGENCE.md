@@ -1272,3 +1272,7 @@ Unified navigation/project row spacing and aligned the role label, project copy 
 ## Confirmed base-only direction — 2026-12-07
 
 Applied only the user-confirmed backward extension of the base from the red-arrow annotation. All rejected pillar, overall-platform and camera changes stay reverted. [Scope and verification](design/pavilion-2026-12-07/INTEGRATION.md).
+
+## Rear support alignment — 2026-12-07
+
+Moved the rear support pair to the extended paving edge and, with explicit user approval, extended the rear roof/beam to connect. No front geometry, camera or UI changes. [Scope and browser verification](design/pavilion-2026-12-07/INTEGRATION.md).
