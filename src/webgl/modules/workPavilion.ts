@@ -3,7 +3,11 @@ import {
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
+  CatmullRomCurve3,
   Group,
+  ExtrudeGeometry,
+  Path,
+  Shape,
   Material,
   Mesh,
   MeshStandardMaterial,
@@ -15,6 +19,8 @@ import {
   SRGBColorSpace,
   Texture,
   TextureLoader,
+  TorusGeometry,
+  TubeGeometry,
   Vector3,
   VideoTexture,
 } from "three";
@@ -98,20 +104,74 @@ export function createWorkPavilion(scene: Scene, reducedMotion: boolean, invalid
   panel.add(screen);
   root.add(panel);
   const frameMaterial = new MeshStandardMaterial({
-    color: 0x595460,
-    roughness: 0.72,
-    metalness: 0.25,
+    color: 0x242126,
+    roughness: 0.48,
+    metalness: 0.7,
     fog: false,
   });
-  const frameGeometry = new BoxGeometry(1, 1, 0.045);
+  const edgeMaterial = new MeshStandardMaterial({
+    color: 0x514b50,
+    roughness: 0.36,
+    metalness: 0.8,
+    fog: false,
+  });
+  const frameGeometry = new BoxGeometry(1, 1, 1);
   const frame = new Mesh(frameGeometry, frameMaterial);
-  frame.position.z = -0.035;
+  frame.position.z = -0.115;
   panel.add(frame);
-  const wiresGeometry = new BoxGeometry(0.012, 1, 0.012);
-  const wires = [-1, 1].map(() => {
-    const mesh = new Mesh(wiresGeometry, frameMaterial);
-    root.add(mesh);
-    return mesh;
+  const surround = new Mesh(new BufferGeometry(), edgeMaterial);
+  panel.add(surround);
+  let framedWidth = 0,
+    framedHeight = 0;
+  const linkGeometry = new TubeGeometry(
+    new CatmullRomCurve3(
+      Array.from({ length: 24 }, (_, i) => {
+        const angle = (i / 24) * Math.PI * 2;
+        return new Vector3(Math.cos(angle) * 0.055, Math.sin(angle) * 0.12, 0);
+      }),
+      true,
+    ),
+    32,
+    0.013,
+    8,
+    true,
+  );
+  const eyeGeometry = new TorusGeometry(0.085, 0.02, 8, 16);
+  const hookGeometry = new TubeGeometry(
+    new CatmullRomCurve3([
+      new Vector3(-0.045, 0.04, 0),
+      new Vector3(-0.085, -0.025, 0),
+      new Vector3(0, -0.09, 0),
+      new Vector3(0.065, -0.025, 0),
+      new Vector3(0, 0.09, 0),
+      new Vector3(-0.055, 0.19, 0),
+      new Vector3(0.015, 0.25, 0),
+      new Vector3(0.065, 0.19, 0),
+    ]),
+    24,
+    0.018,
+    7,
+    false,
+  );
+  const suspensions = [-1, 1].map(() => {
+    const eye = new Mesh(eyeGeometry, edgeMaterial);
+    panel.add(eye);
+    const hanger = new Group();
+    root.add(hanger);
+    const hook = new Mesh(hookGeometry, edgeMaterial);
+    hook.position.y = 0.09;
+    hanger.add(hook);
+    const links = Array.from({ length: 64 }, (_, i) => {
+      const link = new Mesh(linkGeometry, edgeMaterial);
+      link.rotation.y = i % 2 ? Math.PI / 2 : 0;
+      hanger.add(link);
+      return link;
+    });
+    const mount = new Mesh(frameGeometry, frameMaterial);
+    hanger.add(mount);
+    const anchor = new Mesh(eyeGeometry, edgeMaterial);
+    hanger.add(anchor);
+    return { eye, hanger, links, mount, anchor };
   });
   const wash = new PointLight(0xe6e1f2, 0, 32, 2);
   wash.position.set(-3, 10, 9);
@@ -216,11 +276,43 @@ export function createWorkPavilion(scene: Scene, reducedMotion: boolean, invalid
     );
   }
   function layoutPanel() {
-    const maxWidth = modelVariant === "mobile" ? 5.02 : 11.2;
+    const phone = Math.min(window.innerWidth, window.innerHeight) < 600;
+    const maxWidth = modelVariant === "mobile" ? (phone ? 5.02 : 4.35) : 8.7;
     const height = Math.min(maxWidth / activeAspect, 6.8),
       width = height * activeAspect;
     screen.scale.set(width, height, 1);
-    frame.scale.set(width + 0.1, height + 0.1, 1);
+    frame.scale.set(width + 0.24, height + 0.24, 0.2);
+    // A continuous beveled metal surround, with the film inset behind its lip.
+    if (width !== framedWidth || height !== framedHeight) {
+      const halfW = width / 2,
+        halfH = height / 2,
+        border = 0.075;
+      const outline = new Shape();
+      outline.moveTo(-halfW - border, -halfH - border);
+      outline.lineTo(halfW + border, -halfH - border);
+      outline.lineTo(halfW + border, halfH + border);
+      outline.lineTo(-halfW - border, halfH + border);
+      outline.closePath();
+      const opening = new Path();
+      opening.moveTo(-halfW - 0.008, -halfH - 0.008);
+      opening.lineTo(-halfW - 0.008, halfH + 0.008);
+      opening.lineTo(halfW + 0.008, halfH + 0.008);
+      opening.lineTo(halfW + 0.008, -halfH - 0.008);
+      opening.closePath();
+      outline.holes.push(opening);
+      surround.geometry.dispose();
+      surround.geometry = new ExtrudeGeometry(outline, {
+        depth: 0.12,
+        bevelEnabled: true,
+        bevelThickness: 0.012,
+        bevelSize: 0.012,
+        bevelSegments: 3,
+        steps: 1,
+      });
+      surround.position.z = -0.065;
+      framedWidth = width;
+      framedHeight = height;
+    }
     uniforms.uScreenAspect.value = activeAspect;
     panel.position.set(0, 4.85, modelVariant === "mobile" ? 2.17 : 2.97);
     if (placement) {
@@ -228,17 +320,28 @@ export function createWorkPavilion(scene: Scene, reducedMotion: boolean, invalid
       // A screen parallel to the image plane keeps its projected aspect exact.
       panel.rotation.x = Math.atan2(forward.y, Math.hypot(forward.x, forward.z));
     }
-    wires.forEach((wire, i) => {
-      const head = 4.85 + height / 2,
-        length = Math.max(0.1, 8.68 - head);
-      wire.position.set(
-        (i === 0 ? -1 : 1) * width * 0.4,
-        head + length / 2,
-        panel.position.z - 0.03,
-      );
-      wire.scale.y = length;
+    suspensions.forEach(({ eye, hanger, links, mount, anchor }, i) => {
+      eye.position.set((i === 0 ? -1 : 1) * width * 0.4, height / 2 + 0.17, 0.015);
+      const foot = eye.position.clone().applyEuler(panel.rotation).add(panel.position);
+      const top = new Vector3(foot.x, 8.68, panel.position.z - 0.2);
+      const direction = top.clone().sub(foot),
+        length = direction.length();
+      hanger.position.copy(foot);
+      hanger.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), direction.normalize());
+      const chainStart = 0.37,
+        chainEnd = length - 0.18;
+      const count = Math.max(2, Math.ceil((chainEnd - chainStart) / 0.18) + 1);
+      links.forEach((link, j) => {
+        link.visible = j < count;
+        if (link.visible)
+          link.position.y = chainStart + (j * (chainEnd - chainStart)) / (count - 1);
+      });
+      anchor.position.set(0, length - 0.075, 0);
+      mount.position.set(0, length + 0.015, 0);
+      mount.scale.set(0.25, 0.065, 0.23);
     });
   }
+
   function layout() {
     if (!placement || !model) return;
     const { pose, aspect, narrow } = placement;
@@ -448,7 +551,11 @@ export function createWorkPavilion(scene: Scene, reducedMotion: boolean, invalid
       empty.dispose();
       screenGeometry.dispose();
       frameGeometry.dispose();
-      wiresGeometry.dispose();
+      surround.geometry.dispose();
+      linkGeometry.dispose();
+      eyeGeometry.dispose();
+      hookGeometry.dispose();
+      edgeMaterial.dispose();
       display.dispose();
       frameMaterial.dispose();
       for (const name of [

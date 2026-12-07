@@ -61,3 +61,11 @@ Five material weaknesses and fixes:
 First browser critique: darker stone is closer to the intro; ivy initially lost too much visibility on phone. Restored selective olive highlights for the second pass. Surface texture is embedded in each GLB and adds about 96KB per model. Source Blender masters remain unchanged; runtime asset generation reproduces the web materials.
 
 Final material verification: inspected desktop, 768×1024 tablet and 390×844 phone after regenerating both assets. Olive highlights remain visible against the darker masonry. Browser error log was empty; phone scale remains `1.210828` on all axes and preview aspect `1.777778`. Temporary viewport override reset.
+
+## Suspended project frame — 2026-12-07
+
+User requested smaller desktop/tablet project previews so the roof and both side piers remain visible, with real frame depth, hooks and chains. Final clarification keeps the phone film size unchanged and adds hardware there too. Source: supplied close-up of dark linked suspension hardware; intended finish is restrained architectural metalwork.
+
+Five refinements: (1) Wide display obscured the pavilion opening: reduced desktop display width from 11.2 to 8.7 model units. (2) Portrait tablet needed more architectural clearance: width 5.02 to 4.35; phone remains 5.02. (3) Flat rectangular outline lacked depth: built a continuous extruded, beveled metal surround and recessed backing. (4) Straight rods did not read as suspension: replaced them with actual oval tube links in alternating perpendicular planes, S-hooks, attachment eyes and ceiling mounting plates. (5) Initial hardware appeared too bright and ornamental: refined it to slim, consistent-gauge oval links and subdued dark metal with restrained bevel highlights.
+
+Browser critique covered desktop, 768×1024 portrait tablet, 1024×768 landscape tablet and 390×844 phone. The smaller desktop/tablet screen reveals the upper structure and inner piers. Mobile film dimensions remain unchanged; projected aspect is still 1.777778 and uniform model scale 1.210828. Project selection was exercised on mobile; settled browser error log was empty. Temporary viewport overrides reset. Changed-file ESLint and TypeScript pass. The frame is runtime 3D geometry and does not alter the pavilion GLBs or the project films.

@@ -1252,3 +1252,7 @@ User requested a larger desktop/tablet pavilion while approving the existing mob
 ## Pavilion material reference correction — 2026-12-07
 
 Darkened original-arch stone, reduced pavilion fill, and replaced flat ivy colors with a textured olive range on both responsive GLBs. Supplied desktop/portrait images and the actual intro arch are the visual sources. [Five material weaknesses, fixes and repeated browser critique](design/pavilion-2026-12-07/INTEGRATION.md).
+
+## Suspended pavilion display — 2026-12-07
+
+Reduced desktop/tablet display size to reveal the architecture; kept phone film size. Added dark beveled 3D framing, oval chain links, S-hooks and mounting eyes from the supplied hardware reference. [Five refinements and responsive browser critique](design/pavilion-2026-12-07/INTEGRATION.md).
