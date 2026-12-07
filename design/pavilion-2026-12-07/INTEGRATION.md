@@ -46,3 +46,18 @@ Removed the Work-page LinkedIn, GitHub and email footer links while preserving c
 The user also requested a wider/taller on-page pavilion after integration. Increased uniform fitting limits for desktop and tablet while retaining native preview aspect. The final clarification keeps phones unchanged: viewports with a short edge below 600px retain their previous portrait and landscape size limits.
 
 Final caption refinement retains project names and descriptions, removing category/year and discipline lines for every project. Removed the duplicate left-side role label; the right-side “Design engineer” remains. Final phone scale at 390×844 is the original `1.210828,1.210828,1.210828`; preview aspect remains `1.777778`. Desktop and portrait tablet composition were inspected in Chrome. Changed-file ESLint and TypeScript pass. An additional webpack build could not complete: Google Fonts DNS was unavailable and existing global-only CSS Module selectors in RiftControl and CaseStudyReel are rejected by webpack. Those unrelated styles were left unchanged.
+
+## Pavilion stone and ivy correction — 2026-12-07
+
+Compared the supplied desktop/mobile pavilion images with the actual intro arch and runtime pavilion. The approved composition stays unchanged. Reference direction: darker weathered stone, deep olive ivy, brighter new-growth tips and restrained leaf sheen. This refines the supplied references, with no new agency direction or claim of fresh external research.
+
+Five material weaknesses and fixes:
+1. Stone looked too pale under Work lighting: reduced shared stone albedo from 0.36 to 0.20, keeping the original arch PBR maps.
+2. Broad frontal fill flattened the masonry: reduced pavilion wash from 170 to 130 and fill from 45 to 28, preserving the neutral transition sweep.
+3. Leaves had solid, flat colors: added a shared 256px leaf-surface texture with subtle mottling and branching veins.
+4. Foliage lacked the reference's olive range: differentiated shaded forest, mature olive and brighter new-growth leaves; refined fern, moss and vein colors.
+5. Material updates could diverge across devices: one preparation function updates both actual GLBs, with explicit original leaf-topology checks before UV mapping. Geometry, preview aspect, model fitting and mobile dimensions are unchanged.
+
+First browser critique: darker stone is closer to the intro; ivy initially lost too much visibility on phone. Restored selective olive highlights for the second pass. Surface texture is embedded in each GLB and adds about 96KB per model. Source Blender masters remain unchanged; runtime asset generation reproduces the web materials.
+
+Final material verification: inspected desktop, 768×1024 tablet and 390×844 phone after regenerating both assets. Olive highlights remain visible against the darker masonry. Browser error log was empty; phone scale remains `1.210828` on all axes and preview aspect `1.777778`. Temporary viewport override reset.

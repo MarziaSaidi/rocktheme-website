@@ -1248,3 +1248,7 @@ Final integration verification: changed-file ESLint, TypeScript and optimized bu
 ## Pavilion sizing refinement — 2026-12-07
 
 User requested a larger desktop/tablet pavilion while approving the existing mobile size. Increased only desktop/tablet uniform fit limits; phone limits and native preview proportions remain unchanged. Removed the requested Work footer contacts and replaced the header role label. [Implementation and verification](design/pavilion-2026-12-07/INTEGRATION.md). This is a refinement of the approved reference direction above.
+
+## Pavilion material reference correction — 2026-12-07
+
+Darkened original-arch stone, reduced pavilion fill, and replaced flat ivy colors with a textured olive range on both responsive GLBs. Supplied desktop/portrait images and the actual intro arch are the visual sources. [Five material weaknesses, fixes and repeated browser critique](design/pavilion-2026-12-07/INTEGRATION.md).

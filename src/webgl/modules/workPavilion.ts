@@ -287,9 +287,9 @@ export function createWorkPavilion(scene: Scene, reducedMotion: boolean, invalid
     root.scale.setScalar(scale);
     root.updateMatrixWorld(true);
     lightScale = scale * scale;
-    wash.intensity = 170 * lightScale;
+    wash.intensity = 130 * lightScale;
     wash.distance = 32 * scale;
-    fill.intensity = 45 * lightScale;
+    fill.intensity = 28 * lightScale;
     fill.distance = 22 * scale;
     sweep.distance = 16 * scale;
     layoutPanel();
