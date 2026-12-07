@@ -63,13 +63,13 @@
 /*
  * The frame's sans on the About type scale (tokens.css): a quiet
  * headline, line height 1, tracked -0.03em, as the bio titles are. Three
- * clear tiers: the headline in white at 2 roots, the role in dim mono
+ * clear tiers: the headline in white at the bio titles' size, the role in dim mono
  * capitals, and the lead in muted grey at half the headline's size.
  */
 .headline {
   font-family: var(--font-technical);
   font-weight: 400;
-  font-size: calc(2 * var(--about-root));
+  font-size: var(--text-about-headline);
   line-height: 1;
   letter-spacing: var(--tracking-about);
 }
