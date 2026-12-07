@@ -245,14 +245,10 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
       ) : null}
 
       <div className={styles.detail} data-entry-project="" key={project.slug}>
-        <p className={styles.role}>
-          {project.category} <span>· {project.year}</span>
-        </p>
-        <h2 className={styles.projectTitle}>{project.title}</h2>
-        <p className={styles.summary} aria-live="polite">
-          {project.summary}
-        </p>
-        <p className={styles.credit}>{project.role}</p>
+        <h2 className={styles.projectTitle} aria-live="polite">
+          {project.title}
+        </h2>
+        <p className={styles.summary}>{project.summary}</p>
         <Link
           ref={ctaRef}
           className={styles.cta}
@@ -278,21 +274,6 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
           </li>
         ))}
       </ol>
-      <ul className={styles.links} aria-label="Profiles" data-entry-secondary="">
-        <li>
-          <a href={siteContent.linkedIn.href} target="_blank" rel="noreferrer">
-            {siteContent.linkedIn.label}
-          </a>
-        </li>
-        <li>
-          <a href={siteContent.github.href} target="_blank" rel="noreferrer">
-            {siteContent.github.label}
-          </a>
-        </li>
-      </ul>
-      <p className={styles.email} data-entry-secondary="">
-        <a href={siteContent.email.href}>{siteContent.email.href.replace(/^mailto:/, "")}</a>
-      </p>
     </section>
   );
 }

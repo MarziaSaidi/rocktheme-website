@@ -14,8 +14,8 @@ export const siteContent = {
   role: "Design engineer and product designer",
   introduction: "I design product experiences and build the interfaces behind them.",
   availability: {
-    label: "Open to roles · 2026",
-    isPlaceholder: true,
+    label: "Design engineer",
+    isPlaceholder: false,
   },
   email: {
     label: "Email",

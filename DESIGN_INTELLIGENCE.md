@@ -1244,3 +1244,7 @@ Replaced the earlier procedural Work pavilion with the approved darker, flat-roo
 [Integration evidence, five Work weaknesses/fixes, source provenance, resource handling and browser critique](design/pavilion-2026-12-07/INTEGRATION.md). Generated runtime GLBs at about 5.8 MB / 4.6 MB while leaving the Blender masters unchanged. Browser samples at desktop, phone and both tablet orientations report projected media aspect 1.777778 and identical x/y/z model scales. No deployment or real-device performance claim.
 
 Final integration verification: changed-file ESLint, TypeScript and optimized build pass. Browser checked all four project choices, short landscape phone, rapid orientation reversal, and Quill case-study/To index round trip. Original 16:9 media aspect remains 1.777778 in the projected screen; models use uniform scale. No browser errors in the final scene. Viewport reset; local preview left open.
+
+## Pavilion sizing refinement — 2026-12-07
+
+User requested a larger desktop/tablet pavilion while approving the existing mobile size. Increased only desktop/tablet uniform fit limits; phone limits and native preview proportions remain unchanged. Removed the requested Work footer contacts and replaced the header role label. [Implementation and verification](design/pavilion-2026-12-07/INTEGRATION.md). This is a refinement of the approved reference direction above.

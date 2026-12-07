@@ -38,3 +38,11 @@ The supplied project films are landscape media and stay landscape within the por
 Changed-file ESLint, TypeScript and optimized production build pass. Final browser checks also covered 600×320 short landscape, all four project selections (Survue, Forma, Kairo, Quill), mobile progress controls, and a rapid landscape→portrait reversal. The portrait model remained selected after reversal. The short landscape view used the wide model and kept the caption/action clear of the model.
 
 The Quill case-study link opened the existing case study; To index returned to selected Quill with the new desktop asset and original film. Browser error logs were empty during the settled final scene. The temporary viewport override was reset and the local preview tab retained. Measurements continued to report 1.777778 for the screen aspect, with uniform x/y/z scale, after the final orientation and project changes.
+
+## Final requested frame cleanup — 2026-12-07
+
+Removed the Work-page LinkedIn, GitHub and email footer links while preserving contact access elsewhere on the site. Replaced the header availability placeholder with the factual label “Design engineer.” Applied on top of current main, retaining the already-pushed About hero and mobile case-study fixes.
+
+The user also requested a wider/taller on-page pavilion after integration. Increased uniform fitting limits for desktop and tablet while retaining native preview aspect. The final clarification keeps phones unchanged: viewports with a short edge below 600px retain their previous portrait and landscape size limits.
+
+Final caption refinement retains project names and descriptions, removing category/year and discipline lines for every project. Removed the duplicate left-side role label; the right-side “Design engineer” remains. Final phone scale at 390×844 is the original `1.210828,1.210828,1.210828`; preview aspect remains `1.777778`. Desktop and portrait tablet composition were inspected in Chrome. Changed-file ESLint and TypeScript pass. An additional webpack build could not complete: Google Fonts DNS was unavailable and existing global-only CSS Module selectors in RiftControl and CaseStudyReel are rejected by webpack. Those unrelated styles were left unchanged.

@@ -249,7 +249,7 @@ export function createWorkPavilion(scene: Scene, reducedMotion: boolean, invalid
     camera.position.copy(pose.eye);
     camera.lookAt(pose.target);
     camera.updateMatrixWorld();
-    const baseY = stacked ? 0.605 : landscape ? 0.82 : 0.79;
+    const baseY = stacked ? 0.605 : landscape ? 0.82 : 0.84;
     const x = landscape ? -0.48 : stacked ? 0 : -0.04;
     const ray = new Vector3(x, 1 - baseY * 2, 0.5).unproject(camera).sub(pose.eye).normalize();
     const distance = Math.max(8, -pose.eye.y / Math.min(-0.015, ray.y));
@@ -262,8 +262,13 @@ export function createWorkPavilion(scene: Scene, reducedMotion: boolean, invalid
       .dot(camera.getWorldDirection(new Vector3()));
     const fieldHeight = 2 * depth * Math.tan((pose.fov * Math.PI) / 360);
     const size = modelBounds.getSize(new Vector3());
-    const maxWidth = landscape ? aspect * 0.45 : isPortrait ? aspect * 0.86 : aspect * 0.52;
-    const maxHeight = landscape ? 0.64 : stacked ? 0.5 : 0.69;
+    const phone = Math.min(window.innerWidth, window.innerHeight) < 600;
+    const maxWidth = landscape
+      ? aspect * (phone ? 0.45 : 0.48)
+      : isPortrait
+        ? aspect * (phone ? 0.86 : 0.91)
+        : aspect * 0.6;
+    const maxHeight = landscape ? (phone ? 0.64 : 0.7) : stacked ? (phone ? 0.5 : 0.55) : 0.78;
     let scale = fieldHeight * Math.min(maxWidth / size.x, maxHeight / size.y);
     root.scale.setScalar(scale);
     root.updateMatrixWorld(true);

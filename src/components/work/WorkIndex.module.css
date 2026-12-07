@@ -189,64 +189,6 @@
   outline-offset: 4px;
 }
 
-.links,
-.email {
-  position: absolute;
-  bottom: var(--frame-bottom);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-family: var(--font-mono);
-  font-size: var(--text-frame);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.links {
-  left: calc(var(--frame-margin) + 7 * var(--frame-pitch));
-  display: flex;
-  align-items: baseline;
-  gap: 1.5rem;
-}
-
-/* An address reads as one in lowercase; untracked, it clears the sound button at 1024px. */
-.email {
-  left: calc(var(--frame-margin) + 9 * var(--frame-pitch));
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.links a,
-.email a {
-  color: var(--color-text-primary);
-  text-decoration: none;
-  transition: opacity 0.3s linear;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .links a:hover,
-  .email a:hover {
-    opacity: var(--frame-dim);
-  }
-}
-
-/* Touch: a finger's reach around each small word. */
-@media (pointer: coarse) {
-  .links a,
-  .email a {
-    position: relative;
-  }
-
-  .links a::after,
-  .email a::after {
-    content: "";
-    position: absolute;
-    inset: -0.5rem -0.5rem;
-  }
-}
-
 .hidden {
   position: absolute;
   width: 1px;
@@ -289,10 +231,6 @@
     margin-block-start: auto;
     width: 100%;
     flex-shrink: 0;
-  }
-  .links,
-  .email {
-    display: none;
   }
   .pills {
     left: 50%;
