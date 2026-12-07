@@ -1,6 +1,6 @@
 /** Web copies of the approved Blender assets; masters remain unchanged. */
 import { mkdir, stat, writeFile } from "node:fs/promises";
-import { NodeIO } from "@gltf-transform/core";
+import { NodeIO, getBounds } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { dedup, weld, simplify, prune, meshopt } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
@@ -116,6 +116,72 @@ function refineMaterials(doc) {
     }
   }
 }
+/** Extend only the rear half of the foundation/paving. Front edge, width,
+ * height, pillars and all architecture above the floor remain unchanged. */
+function extendBaseBackward(doc) {
+  let changedVertices = 0;
+  const depthFactor = 1.5;
+  for (const mesh of doc.getRoot().listMeshes())
+    for (const primitive of mesh.listPrimitives()) {
+      const name = primitive.getMaterial()?.getName() ?? "";
+      if (!name.includes("Original arch") && !name.includes("closed cores")) continue;
+      const position = primitive.getAttribute("POSITION"),
+        points = position.getArray();
+      const count = position.getCount(),
+        parent = Int32Array.from({ length: count }, (_, i) => i);
+      const find = (i) => {
+        while (parent[i] !== i) {
+          parent[i] = parent[parent[i]];
+          i = parent[i];
+        }
+        return i;
+      };
+      const join = (a, b) => {
+        parent[find(a)] = find(b);
+      };
+      const seams = new Map();
+      for (let i = 0; i < count; i++) {
+        const key = [0, 1, 2].map((a) => Math.round(points[i * 3 + a] * 1e5)).join(",");
+        if (seams.has(key)) join(i, seams.get(key));
+        else seams.set(key, i);
+      }
+      const indices = primitive.getIndices().getArray();
+      for (let i = 0; i < indices.length; i += 3) {
+        join(indices[i], indices[i + 1]);
+        join(indices[i], indices[i + 2]);
+      }
+      const highest = new Map();
+      for (let i = 0; i < count; i++)
+        highest.set(find(i), Math.max(highest.get(find(i)) ?? -Infinity, points[i * 3 + 1]));
+      const normal = primitive.getAttribute("NORMAL"),
+        normals = normal?.getArray();
+      const tangent = primitive.getAttribute("TANGENT"),
+        tangents = tangent?.getArray();
+      for (let i = 0; i < count; i++) {
+        if (highest.get(find(i)) >= 0.74 || points[i * 3 + 2] >= 0) continue;
+        points[i * 3 + 2] *= depthFactor;
+        changedVertices++;
+        if (normals) {
+          const x = normals[i * 3],
+            y = normals[i * 3 + 1],
+            z = normals[i * 3 + 2] / depthFactor;
+          const length = Math.hypot(x, y, z) || 1;
+          normals.set([x / length, y / length, z / length], i * 3);
+        }
+        if (tangents) {
+          const x = tangents[i * 4],
+            y = tangents[i * 4 + 1],
+            z = tangents[i * 4 + 2] * depthFactor;
+          const length = Math.hypot(x, y, z) || 1;
+          tangents.set([x / length, y / length, z / length], i * 4);
+        }
+      }
+      position.setArray(points);
+      if (normals) normal.setArray(normals);
+      if (tangents) tangent.setArray(tangents);
+    }
+  return { rearBaseDepthFactor: depthFactor, changedBaseVertices: changedVertices };
+}
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)
@@ -128,6 +194,14 @@ for (const [variant, source] of [
 ]) {
   const doc = await io.read(source);
   refineMaterials(doc);
+  const previous = await io.read(`public/assets/pavilions/pavilion-${variant}.glb`);
+  const previousScene = previous.getRoot().listScenes()[0];
+  const fitBounds = previousScene.getExtras().pavilionFitBounds ?? getBounds(previousScene);
+  doc
+    .getRoot()
+    .listScenes()[0]
+    .setExtras({ ...doc.getRoot().listScenes()[0].getExtras(), pavilionFitBounds: fitBounds });
+  const baseExtension = extendBaseBackward(doc);
   const count = () =>
     doc
       .getRoot()
@@ -157,6 +231,7 @@ for (const [variant, source] of [
     originalTriangles,
     webTriangles: count(),
     stoneFactor: stone.getBaseColorFactor(),
+    ...baseExtension,
     leafSurface: "UV-mapped veins and mottling, olive palette",
   };
   report.push(result);

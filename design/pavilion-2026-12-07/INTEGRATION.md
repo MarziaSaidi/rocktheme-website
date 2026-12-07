@@ -79,3 +79,7 @@ Implementation is a visually plausible static assembly, not a structural enginee
 ## Work spacing and alignment detail pass — 2026-12-07
 
 Matched the project index's row rhythm to Work/About using a shared 20px token. Coarse pointers use a shared 44px row target for both lists. The header role label and desktop project text now share one horizontal-position token; removed the CTA's 4px text inset and made its rule span the text column. Browser measurements at 1308px wide report role/title/description/CTA x=1020.23px; at 1024px role/title/CTA x=798.72px. Navigation and project row tops match at y=94px and y=114px, then projects continue every 20px. Mobile text and CTA left edges were visually checked at 390×844; geometry/media are unchanged. Temporary viewport override reset.
+
+## Confirmed rear-only base extension — 2026-12-07
+
+After reverting the rejected proportion changes, user confirmed the red-arrow direction: extend only the base backward. Extended the rear half of foundation/paving by 50% in depth (25% additional total depth). Front half, width, height, pillar positions/thickness, roof, plants, hardware, camera and preview dimensions remain unchanged. Connected-component filtering excludes pillar feet. Original fitting bounds are stored with the GLB so the extended base cannot trigger automatic pavilion resizing. Browser checked desktop and mobile; mobile scale is still 1.210828 on all axes and preview aspect 1.777778; error log empty.

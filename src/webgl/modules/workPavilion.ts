@@ -325,6 +325,11 @@ export function createWorkPavilion(
         root.rotation.set(0, 0, 0);
         root.updateMatrixWorld(true);
         modelBounds = new Box3().setFromObject(model);
+        // A rear-only base extension must not resize or move the pavilion.
+        const fitBounds = model.userData.pavilionFitBounds as
+          { min: [number, number, number]; max: [number, number, number] } | undefined;
+        if (fitBounds)
+          modelBounds.set(new Vector3(...fitBounds.min), new Vector3(...fitBounds.max));
         root.scale.copy(oldScale);
         root.position.copy(oldPosition);
         root.rotation.copy(oldRotation);

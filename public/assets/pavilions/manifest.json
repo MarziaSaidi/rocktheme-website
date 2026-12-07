@@ -4,7 +4,7 @@
     "source": "assets-src/ivy-pavilion/ivy-stone-pavilion.glb",
     "destination": "public/assets/pavilions/pavilion-desktop.glb",
     "sourceBytes": 33641664,
-    "webBytes": 5885556,
+    "webBytes": 5885084,
     "originalTriangles": 895992,
     "webTriangles": 436287,
     "stoneFactor": [
@@ -13,6 +13,8 @@
       0.2,
       1
     ],
+    "rearBaseDepthFactor": 1.5,
+    "changedBaseVertices": 92822,
     "leafSurface": "UV-mapped veins and mottling, olive palette"
   },
   {
@@ -20,7 +22,7 @@
     "source": "assets-src/ivy-pavilion-mobile/ivy-stone-pavilion-mobile.glb",
     "destination": "public/assets/pavilions/pavilion-mobile.glb",
     "sourceBytes": 22803596,
-    "webBytes": 4704500,
+    "webBytes": 4705976,
     "originalTriangles": 580860,
     "webTriangles": 285216,
     "stoneFactor": [
@@ -29,6 +31,8 @@
       0.2,
       1
     ],
+    "rearBaseDepthFactor": 1.5,
+    "changedBaseVertices": 48929,
     "leafSurface": "UV-mapped veins and mottling, olive palette"
   }
 ]

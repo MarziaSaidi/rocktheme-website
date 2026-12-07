@@ -1268,3 +1268,7 @@ Corrected suspension load paths, fixed-size interlocking links, eye stems and bo
 ## Work spacing and alignment — 2026-12-07
 
 Unified navigation/project row spacing and aligned the role label, project copy and CTA to a shared column. [Measured desktop/tablet alignment and mobile critique](design/pavilion-2026-12-07/INTEGRATION.md).
+
+## Confirmed base-only direction — 2026-12-07
+
+Applied only the user-confirmed backward extension of the base from the red-arrow annotation. All rejected pillar, overall-platform and camera changes stay reverted. [Scope and verification](design/pavilion-2026-12-07/INTEGRATION.md).
