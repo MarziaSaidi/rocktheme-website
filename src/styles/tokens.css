@@ -126,6 +126,8 @@
   --frame-pitch: calc((100vw - 2 * var(--frame-margin) + var(--frame-gap)) / 12);
   /* The two header rows, and the foot's line, from the screen's edges. */
   --frame-top: 2.875rem;
+  --work-detail-inline-start: 78vw;
+  --work-index-row-height: 1.25rem;
   --frame-row: 5.875rem;
   --frame-bottom: 3.4375rem;
   /* Dashed outlines: two on, two off, faint until hovered. */
@@ -189,5 +191,11 @@
 @media (min-width: 62.5rem) {
   :root {
     --about-root: clamp(0.875rem, 0.926vw, 1.125rem);
+  }
+}
+
+@media (pointer: coarse) {
+  :root {
+    --work-index-row-height: 2.75rem;
   }
 }

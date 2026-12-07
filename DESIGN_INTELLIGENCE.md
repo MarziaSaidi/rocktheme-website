@@ -1264,3 +1264,7 @@ User superseded the dark-metal finish with gold. Updated the shared frame/suspen
 ## Pavilion physical appearance — 2026-12-07
 
 Corrected suspension load paths, fixed-size interlocking links, eye stems and bolted lintel brackets. Made the frame vertical, added local gold reflections and selectively updated soft shadows. [Five weaknesses/fixes and responsive browser critique](design/pavilion-2026-12-07/INTEGRATION.md).
+
+## Work spacing and alignment — 2026-12-07
+
+Unified navigation/project row spacing and aligned the role label, project copy and CTA to a shared column. [Measured desktop/tablet alignment and mobile critique](design/pavilion-2026-12-07/INTEGRATION.md).

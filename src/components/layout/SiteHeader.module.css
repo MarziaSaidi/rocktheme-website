@@ -332,3 +332,13 @@
     display: none;
   }
 }
+
+/* Work labels and exhibit copy share one column and one navigation rhythm. */
+:global(body:has([data-work-index])) .navLink {
+  min-height: var(--work-index-row-height);
+}
+@media (min-width: 64rem) and (orientation: landscape) {
+  :global(body:has([data-work-index])) .availability {
+    inset-inline-start: var(--work-detail-inline-start);
+  }
+}
