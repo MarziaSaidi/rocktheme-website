@@ -104,14 +104,14 @@ export function createWorkPavilion(scene: Scene, reducedMotion: boolean, invalid
   panel.add(screen);
   root.add(panel);
   const frameMaterial = new MeshStandardMaterial({
-    color: 0x242126,
+    color: 0x725126,
     roughness: 0.48,
     metalness: 0.7,
     fog: false,
   });
   const edgeMaterial = new MeshStandardMaterial({
-    color: 0x514b50,
-    roughness: 0.36,
+    color: 0xc9a35b,
+    roughness: 0.3,
     metalness: 0.8,
     fog: false,
   });

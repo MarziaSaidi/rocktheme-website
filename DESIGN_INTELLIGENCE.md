@@ -1256,3 +1256,7 @@ Darkened original-arch stone, reduced pavilion fill, and replaced flat ivy color
 ## Suspended pavilion display — 2026-12-07
 
 Reduced desktop/tablet display size to reveal the architecture; kept phone film size. Added dark beveled 3D framing, oval chain links, S-hooks and mounting eyes from the supplied hardware reference. [Five refinements and responsive browser critique](design/pavilion-2026-12-07/INTEGRATION.md).
+
+## Gold pavilion hardware — 2026-12-07
+
+User superseded the dark-metal finish with gold. Updated the shared frame/suspension materials to warm gold with a darker bronze backing, preserving geometry and sizing.
