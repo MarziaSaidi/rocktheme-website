@@ -32,6 +32,13 @@ export function publishRiftRect(next: RiftRect | null) {
   rectListeners.forEach((listener) => listener(rect));
 }
 
+/**
+ * On the upriver About the rift can be crossed only from here on, in story
+ * progress (bioPacing): the scene publishes its rect from this point, and
+ * before it there is none to wait for.
+ */
+export const UPRIVER_RIFT_FROM = 0.82;
+
 export function subscribeRiftRect(listener: (rect: RiftRect | null) => void) {
   rectListeners.add(listener);
   listener(rect);

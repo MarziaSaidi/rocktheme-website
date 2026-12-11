@@ -49,6 +49,7 @@ import {
   publishRiftAnchor,
   publishRiftRect,
   readRiftInput,
+  UPRIVER_RIFT_FROM,
 } from "../riftChannel";
 import { createMonolith, type Monolith } from "../modules/monolith";
 import { createRocks, type Rocks } from "../modules/rocks";
@@ -950,7 +951,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
         Math.max(0, Math.min(1, (shownScroll - upriver.factsEnd) / Math.max(1, upriver.story[0]! - upriver.factsEnd))),
       );
       willowRiver.setLighting(1);
-      riftAtRest = settled && story !== null && story >= 0.82;
+      riftAtRest = settled && story !== null && story >= UPRIVER_RIFT_FROM;
     }
   };
 

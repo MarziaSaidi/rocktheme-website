@@ -5,7 +5,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import { emitSoundEvent } from "@/sound/soundEvents";
-import { bioRestScroll, subscribeRiftRect } from "@/webgl/riftChannel";
+import { bioRestScroll, subscribeRiftRect, UPRIVER_RIFT_FROM } from "@/webgl/riftChannel";
 
 import { createBioHandoff, type HandoffWord, type TitleSignature } from "./bioHandoff";
 import { BEATS, storyProgress } from "./bioPacing";
@@ -238,9 +238,13 @@ export function BioStory() {
           if (!waiting || performance.now() < jumpingUntil) return;
           const sceneLive = document.documentElement.hasAttribute("data-scene-active");
           // Before the camera's rest (the name's first moments) the rift is never
-          // published, so there the settled scroll is enough.
+          // published, so there the settled scroll is enough. Upriver it is
+          // published only for the last beat, and the camera follows the scroll
+          // on a short spring of its own: before that beat, nothing to wait for.
           const about = story.closest("section") ?? story;
-          const riftExpected = window.scrollY >= bioRestScroll(about, window.innerHeight) - 2;
+          const riftExpected = story.closest("[data-upriver]")
+            ? storyProgress(story) >= UPRIVER_RIFT_FROM
+            : window.scrollY >= bioRestScroll(about, window.innerHeight) - 2;
           // The rect is published only when it changes, so stillness is read from the clock.
           const still = !Number.isNaN(riftX) && performance.now() - steadySince >= STEADY_MS;
           if (sceneLive && riftExpected && !still) return;
