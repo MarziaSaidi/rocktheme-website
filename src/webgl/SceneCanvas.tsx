@@ -146,6 +146,7 @@ export function SceneCanvas({ onStats, workMarks }: SceneCanvasProps) {
         const track = document.querySelector<HTMLElement>("[data-river-hold]");
         const story = document.querySelector<HTMLElement>("[data-bio-story]");
         const footer = document.getElementById(sectionAnchors.footer);
+        const dive = document.querySelector<HTMLElement>("[data-footer-dive]");
         const top = (element: HTMLElement | null, fallback: number) =>
           element ? element.getBoundingClientRect().top + window.scrollY : fallback;
         const trackTop = top(track, viewport);
@@ -166,6 +167,10 @@ export function SceneCanvas({ onStats, workMarks }: SceneCanvasProps) {
               story ? scrollForProgress(story, progress) : trackEnd + viewport * (1 + progress * 4),
             ),
             contactStart: top(footer, end) - viewport,
+            // PROTOTYPE underwater: the dive runs down the footer's spacer.
+            diveStart: top(dive, end) - viewport * 0.35,
+            diveMid: top(dive, end) + viewport * 1.55,
+            reefMid: top(dive, end) + viewport * 2.95,
             end,
           },
         };

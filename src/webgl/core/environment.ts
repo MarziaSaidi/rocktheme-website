@@ -1,5 +1,16 @@
 import type { PosePoint as UpriverPosePoint } from "./chapterFrame";
-import { upriverPerchScale, UPRIVER_RIFT, UPRIVER_RIVER, upriverKeys, upriverPose, type UpriverAnchors } from "./upriver";
+import {
+  upriverPerchScale,
+  UPRIVER_RIFT,
+  UPRIVER_RIVER,
+  upriverKeys,
+  upriverPose,
+  submergeAt,
+  upriverSandKey,
+  UPRIVER_ORIGIN,
+  type UpriverAnchors,
+} from "./upriver";
+import { createUnderwater } from "../modules/underwater";
 import { riverHoldWeight, riverProgressAt, riverScenePresence } from "./aboutRiverJourney";
 import { emitSoundEvent } from "../../sound/soundEvents";
 import {
@@ -251,6 +262,46 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
   });
   const weatherMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   const baseFogColor = new Color(activeScene.fog.color);
+
+  // PROTOTYPE underwater footer: the river from below, under the waterline.
+  const UNDERWATER_WORDS = "Great Taste";
+  const underwater = createUnderwater(new Vector3(...UPRIVER_ORIGIN));
+  /*
+   * The words are set in PP Editorial New Ultralight. The font is licensed and
+   * not in the repo yet: it loads from public/fonts/ once the file is there.
+   * Until then Didot stands in.
+   */
+  let underwaterFont = "";
+  new FontFace(
+    "PP Editorial New",
+    'url("/fonts/PPEditorialNew-Ultralight.woff2") format("woff2"), url("/fonts/PPEditorialNew-Ultralight.otf") format("opentype")',
+    { weight: "200" },
+  )
+    .load()
+    .then((face) => {
+      document.fonts.add(face);
+      underwaterFont = '200 100px "PP Editorial New"';
+    })
+    .catch(() => {
+      underwaterFont = '400 100px Didot, "Bodoni 72", serif';
+    });
+  if (process.env.NODE_ENV !== "production")
+    (window as unknown as { __underwater: unknown }).__underwater = {
+      font: () => underwaterFont,
+      fonts: () => document.fonts.status,
+      state: () => ({ scroll: shownScroll, anchors: stops.upriver, debug: underwater.debug() }),
+    };
+  let shownSubmerge = -1;
+  const underPose = { eye: new Vector3(), target: new Vector3(), fov: 48 };
+  const publishSubmerge = (value: number) => {
+    const rounded = Math.round(value * 1000) / 1000;
+    if (rounded === shownSubmerge) return;
+    shownSubmerge = rounded;
+    const root = document.documentElement;
+    root.style.setProperty("--submerge", String(rounded));
+    if (rounded >= 0.93) root.dataset.underwater = "";
+    else delete root.dataset.underwater;
+  };
 
   // ---------------------------------------------------------- perspective pass
   const worldScene = new Scene();
@@ -810,7 +861,8 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
 
     // The bio's story is directed: a small move for each of its beats.
     const story = readPassInput().view.shot;
-    if (story !== null && !riverHeld && !upriver && !options.reducedMotion) applyBioShot(pose, story);
+    if (story !== null && !riverHeld && !upriver && !options.reducedMotion)
+      applyBioShot(pose, story);
 
     if (entryAge >= 0 && !riverHeld) {
       // Ease-out: leaves at speed, as the doorway camera was moving, and stops.
@@ -948,7 +1000,13 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       monolith.setRangePresence(0);
       // The rift is not in the river view: it comes as "In short" gives way to the story.
       rift.setPresence(
-        Math.max(0, Math.min(1, (shownScroll - upriver.factsEnd) / Math.max(1, upriver.story[0]! - upriver.factsEnd))),
+        Math.max(
+          0,
+          Math.min(
+            1,
+            (shownScroll - upriver.factsEnd) / Math.max(1, upriver.story[0]! - upriver.factsEnd),
+          ),
+        ),
       );
       willowRiver.setLighting(1);
       riftAtRest = settled && story !== null && story >= UPRIVER_RIFT_FROM;
@@ -1040,6 +1098,20 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       view.updateProjectionMatrix();
       view.updateMatrixWorld();
     }
+
+    /*
+     * PROTOTYPE underwater footer. The world above keeps its camera just over
+     * the water while the waterline climbs the screen; the river below is
+     * seen from the camera's own height.
+     */
+    const realEyeY = view.position.y;
+    const submerge = stops.upriver ? submergeAt(realEyeY) : 0;
+    const covered = submerge > 0.93;
+    if (submerge > 0) {
+      view.position.y = Math.max(realEyeY, 0.35);
+      view.updateMatrixWorld();
+    }
+    publishSubmerge(submerge);
 
     weather.setReducedMotion(options.reducedMotion || weatherMotionQuery.matches);
     weather.update(debugPaused ? 0 : deltaSeconds, view, entryAge < 0 && rift.departure() < 0.01);
@@ -1173,28 +1245,54 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     }
     renderer.info.reset();
     renderer.info.autoReset = false;
-    floor.renderReflection(renderer, worldScene, view, [
-      willowRiver.group,
-      bioDust.mesh,
-      portalRain.mesh,
-      floor.mesh,
-      floorBeyond,
-      lights.group,
-      ...rocks.reflectionExclusions(),
-      ...heroLandscape.reflectionExclusions(),
-      // The range beyond stays out of the mirror: it would double its cost.
-      ...aerialTerrain.reflectionExclusions(),
-    ]);
+    if (!covered)
+      floor.renderReflection(renderer, worldScene, view, [
+        willowRiver.group,
+        bioDust.mesh,
+        portalRain.mesh,
+        floor.mesh,
+        floorBeyond,
+        lights.group,
+        ...rocks.reflectionExclusions(),
+        ...heroLandscape.reflectionExclusions(),
+        // The range beyond stays out of the mirror: it would double its cost.
+        ...aerialTerrain.reflectionExclusions(),
+      ]);
 
     const passInput = readPassInput();
     if (passInput.prepare) passes.prepare();
 
     renderer.clear();
-    renderer.render(worldScene, view);
-    if (!isLit(passInput.view)) passes.draw(renderer, view, passInput.view.made);
-    renderer.clearDepth();
-    // Once the camera is on its way through, the drifting particles stay behind.
-    if (rift.departure() < 0.3) renderer.render(particles.scene, particles.camera);
+    if (!covered) {
+      renderer.render(worldScene, view);
+      if (!isLit(passInput.view)) passes.draw(renderer, view, passInput.view.made);
+      renderer.clearDepth();
+      // Once the camera is on its way through, the drifting particles stay behind.
+      if (rift.departure() < 0.3) renderer.render(particles.scene, particles.camera);
+    }
+    if (submerge > 0 && stops.upriver) {
+      const aspect = width / height;
+      const key = upriverSandKey(aspect);
+      underPose.eye.set(...key.eye);
+      underPose.target.set(...key.target);
+      underPose.fov = key.fov;
+      if (underwaterFont) underwater.layout(underPose, aspect, underwaterFont, UNDERWATER_WORDS);
+      const anchors = stops.upriver;
+      const wordOn =
+        submerge > 0.999 && shownScroll >= anchors.reefMid + (anchors.end - anchors.reefMid) * 0.82;
+      renderer.clearDepth();
+      underwater.render(
+        renderer,
+        view,
+        Math.min(realEyeY, 0) - 0.9 * (1 - submerge),
+        -0.08 + 1.18 * submerge,
+        sceneTime,
+        deltaSeconds,
+        wordOn && Boolean(underwaterFont),
+        cappedRatio(),
+      );
+    }
+    view.position.y = realEyeY;
     chapterLights.forEach(([light, intensity]) => {
       light.intensity = intensity;
     });
@@ -1607,6 +1705,9 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       disposeAtmosphereTextures();
       floor.destroy();
       passes.dispose();
+      underwater.dispose();
+      delete document.documentElement.dataset.underwater;
+      document.documentElement.style.removeProperty("--submerge");
 
       horizonRig.clear();
       worldScene.clear();

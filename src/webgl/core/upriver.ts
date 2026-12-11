@@ -34,8 +34,16 @@ export const UPRIVER_RIVER = {
   clearing: { x: 14.2, z: 28.7, radius: 16 },
   // A portrait screen keeps both willows clear of the rift and of the last shot.
   treesNarrow: {
-    right: { position: [16, 1.0, -40] as Vector3Tuple, scale: [13, 24, 8] as Vector3Tuple, yaw: -0.22 },
-    left: { position: [-26, 0.5, -64] as Vector3Tuple, scale: [6.5, 8.5, 6.5] as Vector3Tuple, yaw: 0.35 },
+    right: {
+      position: [16, 1.0, -40] as Vector3Tuple,
+      scale: [13, 24, 8] as Vector3Tuple,
+      yaw: -0.22,
+    },
+    left: {
+      position: [-26, 0.5, -64] as Vector3Tuple,
+      scale: [6.5, 8.5, 6.5] as Vector3Tuple,
+      yaw: 0.35,
+    },
   },
 };
 
@@ -68,7 +76,11 @@ export function riverView(aspect: number): Key {
     (2 * Math.atan((Math.tan((43 * Math.PI) / 360) * (1850 / 850)) / aspect) * 180) / Math.PI;
   const eye: Vector3Tuple = [0.4, 5.34, 51.42];
   const look: Vector3Tuple = [-0.0247, 0.12, -0.9925];
-  return key(eye, [eye[0] + look[0] * 55, eye[1] + look[1] * 55, eye[2] + look[2] * 55], Math.max(43, fov) + 1.5);
+  return key(
+    eye,
+    [eye[0] + look[0] * 55, eye[1] + look[1] * 55, eye[2] + look[2] * 55],
+    Math.max(43, fov) + 1.5,
+  );
 }
 
 /*
@@ -95,6 +107,11 @@ export type UpriverAnchors = Readonly<{
   story: readonly number[];
   /** Contact starts to come up the screen, and the page's end. */
   contactStart: number;
+  /** PROTOTYPE underwater: low over the water, then just under it. */
+  diveStart: number;
+  diveMid: number;
+  /** Halfway down the reef. */
+  reefMid: number;
   end: number;
 }>;
 
@@ -185,8 +202,9 @@ const portraitShot = (shot: Shot): Shot => ({
  * the water, past the rift's left side, and looks ahead down the last of the
  * river to the moon. The rift is beside and behind it, out of frame.
  */
-const PAST_RIFT = key([-12, 2.6, -42], [-16, 12, -110], 48);
-const PAST_RIFT_PORTRAIT = key([-12, 2.6, -42], [-15, 12, -110], 60);
+// Kept for reference: the old Contact rest, before the dive.
+export const PAST_RIFT = key([-12, 2.6, -42], [-16, 12, -110], 48);
+export const PAST_RIFT_PORTRAIT = key([-12, 2.6, -42], [-15, 12, -110], 60);
 
 /** The hero's own rest, a breath forward along its line (as the old About shot held it). */
 function heroHold(hero: PosePoint): Key {
@@ -195,11 +213,51 @@ function heroHold(hero: PosePoint): Key {
   const length = Math.hypot(dx, dz) || 1;
   const push = 0.6;
   return {
-    eye: [hero.eye[0] + (dx / length) * push, hero.eye[1] + 0.1, hero.eye[2] + (dz / length) * push],
-    target: [hero.target[0] - (dz / length) * 0.45, hero.target[1] + 0.1, hero.target[2] + (dx / length) * 0.45],
+    eye: [
+      hero.eye[0] + (dx / length) * push,
+      hero.eye[1] + 0.1,
+      hero.eye[2] + (dz / length) * push,
+    ],
+    target: [
+      hero.target[0] - (dz / length) * 0.45,
+      hero.target[1] + 0.1,
+      hero.target[2] + (dx / length) * 0.45,
+    ],
     fov: hero.fov,
     rest: true,
   };
+}
+
+/*
+ * PROTOTYPE underwater footer. Past the rift the camera settles low over the
+ * water, sinks through it slowly, and comes to rest a few metres down,
+ * looking up the river under the surface.
+ */
+const SURFACE = key([-12.5, 1.25, -50], [-16, 2.6, -110], 48, false);
+const SURFACE_PORTRAIT = key([-12.5, 1.25, -50], [-15.5, 3.4, -110], 62, false);
+const DIP = key([-13, -2.2, -54], [-15.5, -3.6, -110], 48, false);
+// A phone sees less sideways: it turns toward the reef on the way down.
+const DIP_PORTRAIT = key([-13, -2.2, -54], [-6, -2.4, -110], 64, false);
+/*
+ * Down past the reef: it stands on the right, the open blue on the left, and
+ * the view tips down as the camera sinks toward the sand.
+ */
+const REEF = key([-14.5, -15, -62], [-17, -24, -110], 50, false);
+const REEF_PORTRAIT = key([-14.5, -15, -62], [1, -21, -110], 66, false);
+/*
+ * Set down on the sand at the end, looking up the whole height of the
+ * water: the light overhead, fish crossing it, the reef rising on the right.
+ */
+const SAND = key([-15.5, -33, -66], [-16.5, -25.2, -110], 74);
+const SAND_PORTRAIT = key([-15.5, -33, -66], [-16, -22, -110], 84);
+
+/** The resting camera on the sand, for laying the words out. */
+export const upriverSandKey = (aspect: number) => (aspect < 1.2 ? SAND_PORTRAIT : SAND);
+
+/** How far under the camera is: 0 above the water, 1 once the surface has closed over it. */
+export function submergeAt(eyeY: number) {
+  const t = Math.max(0, Math.min(1, (1.2 - eyeY) / 3.1));
+  return t * t * (3 - 2 * t);
 }
 
 export function upriverKeys(_hero: PosePoint, anchors: UpriverAnchors, aspect: number) {
@@ -214,7 +272,10 @@ export function upriverKeys(_hero: PosePoint, anchors: UpriverAnchors, aspect: n
     { at: anchors.factsStart, pose: shot("passing") },
     { at: anchors.factsEnd, pose: shot("facts") },
     ...STORY_KEYS.map((_, i) => ({ at: anchors.story[i]!, pose: beats[i >> 1]! })),
-    { at: anchors.end, pose: narrow ? PAST_RIFT_PORTRAIT : PAST_RIFT },
+    { at: anchors.diveStart, pose: narrow ? SURFACE_PORTRAIT : SURFACE },
+    { at: anchors.diveMid, pose: narrow ? DIP_PORTRAIT : DIP },
+    { at: anchors.reefMid, pose: narrow ? REEF_PORTRAIT : REEF },
+    { at: anchors.end, pose: narrow ? SAND_PORTRAIT : SAND },
   ];
   // Keep them strictly increasing whatever the layout measured.
   for (let i = 1; i < keys.length; i++) {
@@ -230,7 +291,9 @@ function glide(t: number, v0: number, v1: number) {
   const p4 = p3 * p;
   const p5 = p4 * p;
   return (
-    v0 * (p - 6 * p3 + 8 * p4 - 3 * p5) + v1 * (-4 * p3 + 7 * p4 - 3 * p5) + (10 * p3 - 15 * p4 + 6 * p5)
+    v0 * (p - 6 * p3 + 8 * p4 - 3 * p5) +
+    v1 * (-4 * p3 + 7 * p4 - 3 * p5) +
+    (10 * p3 - 15 * p4 + 6 * p5)
   );
 }
 
@@ -240,7 +303,9 @@ const LOOK_REACH = 60;
 function spline(a: number, b: number, c: number, d: number, u: number) {
   const u2 = u * u;
   const u3 = u2 * u;
-  return 0.5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u2 + (-a + 3 * b - 3 * c + d) * u3);
+  return (
+    0.5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u2 + (-a + 3 * b - 3 * c + d) * u3)
+  );
 }
 
 /**
@@ -285,7 +350,9 @@ export function upriverPose(
     const d = [k.target[0] - k.eye[0], k.target[1] - k.eye[1], k.target[2] - k.eye[2]];
     return k.eye[n]! + (d[n]! / (Math.hypot(d[0]!, d[1]!, d[2]!) || 1)) * LOOK_REACH;
   };
-  const aim = [0, 1, 2].map((n) => spline(reach(k0, n), reach(k1, n), reach(k2, n), reach(k3, n), u));
+  const aim = [0, 1, 2].map((n) =>
+    spline(reach(k0, n), reach(k1, n), reach(k2, n), reach(k3, n), u),
+  );
   out.target.set(aim[0]!, aim[1]!, aim[2]!);
   out.fov = k1.fov + (k2.fov - k1.fov) * u;
 }

@@ -32,86 +32,91 @@ export function SiteFooter() {
       {/* Afterwards the headline, the plane and its waveform answer the pointer. */}
       <ContactListen targetId="contact-title" />
 
-      <div className={styles.inner}>
-        <div className={styles.invitation}>
-          <DisplayHeading
-            id="contact-title"
-            size="xl"
-            className={styles.headline}
-            lines={contact.displayLines}
-            accessibleText={contact.accessibleHeading}
-            sceneAnchor="heading"
-          />
-          <p className={styles.lead}>{contact.lead}</p>
+      {/* PROTOTYPE underwater: the scroll the camera sinks through the river on. */}
+      <div className={styles.dive} data-footer-dive="" aria-hidden="true" />
+
+      <div className={styles.stage}>
+        <div className={styles.inner}>
+          <div className={styles.invitation}>
+            <DisplayHeading
+              id="contact-title"
+              size="xl"
+              className={styles.headline}
+              lines={contact.displayLines}
+              accessibleText={contact.accessibleHeading}
+              sceneAnchor="heading"
+            />
+            <p className={styles.lead}>{contact.lead}</p>
+          </div>
+
+          <div className={styles.conversation}>
+            <a
+              className={styles.plane}
+              href={email.href}
+              data-contact-plane=""
+              data-scene-anchor="plane"
+              data-cursor="action"
+            >
+              {/* The frame's dashed edge, solid while pointed at. */}
+              <span className={styles.planeOutline} aria-hidden="true">
+                <svg>
+                  <rect width="100%" height="100%" />
+                </svg>
+              </span>
+              <span className={styles.planeLabel}>
+                <DecodeText text={contact.planeLabel} replay />
+                <DotArrow className={styles.planeDots} />
+              </span>
+              <svg
+                className={styles.waveform}
+                viewBox="0 0 320 40"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                focusable="false"
+              >
+                {/* The moonlit band under the pointer; x1/x2 are set by ContactListen. */}
+                <defs>
+                  <linearGradient id="contact-wave-band" gradientUnits="userSpaceOnUse">
+                    <stop className={styles.bandEdge} offset="0" />
+                    <stop className={styles.bandCore} offset="0.5" />
+                    <stop className={styles.bandEdge} offset="1" />
+                  </linearGradient>
+                </defs>
+                <polyline points={WAVEFORM_POINTS} />
+              </svg>
+            </a>
+          </div>
         </div>
 
-        <div className={styles.conversation}>
-          <a
-            className={styles.plane}
-            href={email.href}
-            data-contact-plane=""
-            data-scene-anchor="plane"
-            data-cursor="action"
-          >
-            {/* The frame's dashed edge, solid while pointed at. */}
-            <span className={styles.planeOutline} aria-hidden="true">
-              <svg>
-                <rect width="100%" height="100%" />
-              </svg>
-            </span>
-            <span className={styles.planeLabel}>
-              <DecodeText text={contact.planeLabel} replay />
-              <DotArrow className={styles.planeDots} />
-            </span>
-            <svg
-              className={styles.waveform}
-              viewBox="0 0 320 40"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-              focusable="false"
-            >
-              {/* The moonlit band under the pointer; x1/x2 are set by ContactListen. */}
-              <defs>
-                <linearGradient id="contact-wave-band" gradientUnits="userSpaceOnUse">
-                  <stop className={styles.bandEdge} offset="0" />
-                  <stop className={styles.bandCore} offset="0.5" />
-                  <stop className={styles.bandEdge} offset="1" />
-                </linearGradient>
-              </defs>
-              <polyline points={WAVEFORM_POINTS} />
-            </svg>
+        {/* The few particles that drift in front of the type and the plane. */}
+        <canvas className={styles.frontParticles} data-scene-front-layer="" aria-hidden="true" />
+
+        <div className={styles.baseline}>
+          <p className={styles.copyright}>{footer.copyright}</p>
+
+          <nav className={styles.social} aria-label="Contact and profiles">
+            <ul className={styles.socialList}>
+              {socialLinks.map((link) => (
+                <li key={link.href} className={styles.socialItem}>
+                  <a
+                    className={styles.socialLink}
+                    href={link.href}
+                    {...(link.href.startsWith("http")
+                      ? { target: "_blank", rel: "noreferrer noopener" }
+                      : {})}
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <a className={styles.backToTop} href={`#${pageLandmarkIds.top}`}>
+            <DotArrow direction="up" className={styles.backDots} />
+            {footer.backToTopLabel}
           </a>
         </div>
-      </div>
-
-      {/* The few particles that drift in front of the type and the plane. */}
-      <canvas className={styles.frontParticles} data-scene-front-layer="" aria-hidden="true" />
-
-      <div className={styles.baseline}>
-        <p className={styles.copyright}>{footer.copyright}</p>
-
-        <nav className={styles.social} aria-label="Contact and profiles">
-          <ul className={styles.socialList}>
-            {socialLinks.map((link) => (
-              <li key={link.href} className={styles.socialItem}>
-                <a
-                  className={styles.socialLink}
-                  href={link.href}
-                  {...(link.href.startsWith("http")
-                    ? { target: "_blank", rel: "noreferrer noopener" }
-                    : {})}
-                >
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <a className={styles.backToTop} href={`#${pageLandmarkIds.top}`}>
-          <DotArrow direction="up" className={styles.backDots} />
-          {footer.backToTopLabel}
-        </a>
       </div>
     </footer>
   );

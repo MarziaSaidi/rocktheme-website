@@ -701,3 +701,66 @@
     height: 2.25rem;
   }
 }
+
+/* ------------------------------------------------ PROTOTYPE underwater */
+
+.footer {
+  padding-block-start: 0;
+}
+
+.dive {
+  height: 420svh;
+}
+
+/*
+ * The last screen, on the sand: the invitation in the open water at the top
+ * left, the words in the sand below, the links at the foot.
+ */
+.stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100svh;
+  opacity: clamp(0, calc((var(--submerge, 1) - 0.82) * 5.6), 1);
+}
+
+:root[data-underwater] .frontParticles {
+  display: none;
+}
+
+.stage .inner {
+  padding-block: clamp(6rem, 15vh, 9rem) 0;
+}
+
+/*
+ * The right-hand stream climbs through the right of the screen, so the
+ * invitation keeps to the left: headline, lead and plane in one column.
+ */
+.stage .inner {
+  grid-template-columns: minmax(0, 30rem);
+  align-items: start;
+  row-gap: clamp(1.5rem, 3vh, 2.25rem);
+}
+
+.stage .conversation {
+  width: min(100%, 22rem);
+}
+
+@media (max-width: 47.99rem) {
+  .stage .invitation,
+  .stage .conversation {
+    max-width: 15.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .stage .inner {
+    grid-template-columns: minmax(0, 28rem);
+  }
+
+  .stage .conversation {
+    grid-column: 1;
+    grid-row: 3;
+    width: min(100%, 22rem);
+  }
+}
