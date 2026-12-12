@@ -1276,7 +1276,19 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       underPose.eye.set(...key.eye);
       underPose.target.set(...key.target);
       underPose.fov = key.fov;
-      if (underwaterFont) underwater.layout(underPose, aspect, underwaterFont, UNDERWATER_WORDS);
+      if (underwaterFont) {
+        // The words sit above the footer's last line: where its text starts, measured
+        // up from the bottom of the footer's last screen.
+        const stage = document.querySelector("[data-footer-stage]");
+        const lines = document.querySelectorAll("[data-footer-baseline] > *");
+        let floor = -1;
+        if (stage && lines.length) {
+          const top = Math.min(...[...lines].map((line) => line.getBoundingClientRect().top));
+          const fromBottom = stage.getBoundingClientRect().bottom - top;
+          floor = -1 + (2 * fromBottom) / window.innerHeight;
+        }
+        underwater.layout(underPose, aspect, underwaterFont, UNDERWATER_WORDS, floor);
+      }
       const anchors = stops.upriver;
       const wordOn =
         submerge > 0.999 && shownScroll >= anchors.reefMid + (anchors.end - anchors.reefMid) * 0.82;

@@ -32,7 +32,7 @@
 
 /*
  * The scene paints a handful of its particles here, above the headline and the
- * plane, so the type sits inside the trail rather than on top of it. It never
+ * link, so the type sits inside the trail rather than on top of it. It never
  * takes input.
  */
 .frontParticles {
@@ -61,160 +61,40 @@
   margin-block-start: clamp(1.5rem, 3vh, 2.5rem);
 }
 
-/* -------------------------------------------------------- contact plane */
+/* ---------------------------------------------------------- contact link */
 
-.conversation {
-  perspective: 1400px;
-}
-
-.plane {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(1.25rem, 3vw, 2.25rem);
-  padding: clamp(1.75rem, 3vw, 2.75rem) clamp(1.5rem, 3vw, 2.5rem);
-  color: var(--color-text-primary);
-  text-decoration: none;
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--brand-midnight) 55%, transparent) 0%,
-    transparent 70%
-  );
-  position: relative;
-  transform: rotateY(-11deg) rotateZ(-1.6deg);
-  transform-origin: right center;
-  transition:
-    transform var(--duration-interface) var(--ease-interface),
-    border-color var(--duration-interface) var(--ease-interface),
-    scale var(--motion-press-out) var(--motion-ease-interface);
-}
-
-/* The frame's dashed edge, two on and two off; solid while pointed at. */
-.planeOutline {
-  position: absolute;
-  inset: 0.5px;
-  pointer-events: none;
-}
-
-.planeOutline svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.planeOutline rect {
-  fill: none;
-  stroke: currentcolor;
-  stroke-opacity: var(--frame-outline-opacity);
-  stroke-dasharray: var(--frame-dash);
-  transition:
-    stroke-opacity 0.3s linear,
-    stroke-dasharray 0s linear 0.15s;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .plane:hover {
-    transform: rotateY(-6deg) rotateZ(-0.8deg);
-  }
-
-  .plane:hover .planeOutline rect {
-    stroke-opacity: 0.8;
-    stroke-dasharray: none;
-  }
-}
-
-.plane:focus-visible {
-  transform: rotateY(-6deg) rotateZ(-0.8deg);
-}
-
-.plane:focus-visible .planeOutline rect {
-  stroke-opacity: 0.8;
-  stroke-dasharray: none;
-}
-
-.plane:active {
-  scale: 0.985;
-  transition-duration: var(--duration-interface), var(--duration-interface), var(--motion-press-in);
-}
-
-.planeLabel {
-  display: flex;
+/* The site's link-button, as on Work (WorkIndex.module.css .cta). */
+.cta {
+  display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-text-primary);
-}
-
-.planeDots {
-  width: 0.375rem;
-  height: 0.375rem;
-  rotate: -45deg;
-}
-
-.waveform {
+  gap: 2rem;
   width: 100%;
-  height: clamp(2rem, 4vw, 3rem);
-  overflow: visible;
+  min-height: 2.75rem;
+  padding: 0;
+  border-bottom: 1px solid rgb(238 234 244 / 0.28);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-decoration: none;
+  transition:
+    border-color 0.18s var(--ease-interface),
+    color 0.18s var(--ease-interface);
 }
 
-.waveform polyline {
-  fill: none;
-  stroke: var(--color-text-secondary);
-  stroke-width: 1;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-  transition: stroke var(--duration-interface) var(--ease-interface);
+.cta:hover {
+  border-color: var(--color-text-primary);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .plane:hover .waveform polyline {
-    stroke: var(--color-text-moonlit);
-  }
+.cta:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
 }
 
-.plane:focus-visible .waveform polyline {
-  stroke: var(--color-text-moonlit);
-}
-
-/*
- * The plane listens (ContactListen.tsx). As a mouse approaches, the plane
- * leans toward it within 2° of its shipped pose (`--lean-x/y`, -1..1, sprung
- * in script, so no transition on transform), in place of the hover's snap to a
- * second angle. Keyboard focus keeps the snap. With the pointer on the plane,
- * a moonlit band follows it along the waveform.
- */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (min-width: 48rem) {
-  .plane[data-lean],
-  .plane[data-lean]:hover {
-    transform: rotateY(calc(-11deg + var(--lean-x, 0) * 2deg))
-      rotateX(calc(var(--lean-y, 0) * -1deg)) rotateZ(calc(-1.6deg + var(--lean-x, 0) * 0.4deg));
-    transition:
-      border-color var(--duration-interface) var(--ease-interface),
-      scale var(--motion-press-out) var(--motion-ease-interface);
-  }
-}
-
-.bandEdge {
-  stop-color: var(--color-text-secondary);
-}
-
-.bandCore {
-  stop-color: color-mix(
-    in srgb,
-    /* At most a little over half moonlit: the headline stays the strongest light here. */
-    var(--color-text-moonlit) calc(var(--band-glow, 0) * 55%),
-    var(--color-text-secondary)
-  );
-}
-
-.plane .waveform[data-band] polyline {
-  stroke: url(#contact-wave-band);
+.ctaArrow {
+  width: 0.5rem;
+  height: 0.5rem;
 }
 
 /* ---------------------------------------------------------------- baseline */
@@ -295,15 +175,11 @@
 
 /* ------------------------------------------------------------- responsive */
 
-/* Between a tablet and a laptop the plane goes under the headline, so the headline keeps its width. */
+/* Between a tablet and a laptop the link goes under the headline, so the headline keeps its width. */
 @media (min-width: 64rem) and (max-width: 79.99rem) {
   .inner {
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
-  }
-
-  .conversation {
-    max-width: 28rem;
   }
 }
 
@@ -312,26 +188,9 @@
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
   }
-
-  .conversation {
-    max-width: 28rem;
-  }
 }
 
 @media (max-width: 47.99rem) {
-  .plane {
-    transform: none;
-  }
-
-  .plane:hover,
-  .plane:focus-visible {
-    transform: none;
-  }
-
-  .conversation {
-    max-width: none;
-  }
-
   /*
    * The camera's last rest is the bottom of the page, so on a phone the whole
    * of Contact has to fit one small screen, headline clear of the header.
@@ -374,15 +233,6 @@
     margin-block-start: var(--space-3);
   }
 
-  .plane {
-    gap: var(--space-3);
-    padding: var(--space-4) var(--space-5);
-  }
-
-  .waveform {
-    height: 1.5rem;
-  }
-
   .baseline {
     padding-block: var(--space-3);
   }
@@ -398,12 +248,12 @@
  * simply stands. Timing lives in src/motion/motion.css.
  */
 .footer:has([data-ripple="pending"])
-  :is(.lead, .primary, .plane, .copyright, .socialItem, .backToTop) {
+  :is(.lead, .primary, .cta, .copyright, .socialItem, .backToTop) {
   opacity: 0;
 }
 
 .footer:has([data-ripple="playing"], [data-ripple="done"])
-  :is(.lead, .primary, .plane, .copyright, .socialItem, .backToTop) {
+  :is(.lead, .primary, .cta, .copyright, .socialItem, .backToTop) {
   animation-name: var(--motion-keyframes-copy);
   animation-duration: var(--motion-small-duration);
   animation-timing-function: var(--motion-ease-interface);
@@ -419,22 +269,9 @@
   animation-delay: var(--motion-footer-primary-at);
 }
 
-.footer:has([data-ripple="playing"], [data-ripple="done"]) .plane {
+.footer:has([data-ripple="playing"], [data-ripple="done"]) .cta {
   animation-duration: var(--motion-lead-duration);
   animation-delay: var(--motion-footer-plane-at);
-}
-
-/* The waveform draws itself across the plane once the plane has settled. */
-.footer:has([data-ripple="pending"]) .waveform {
-  clip-path: inset(-20% 100% -20% 0);
-}
-
-.footer:has([data-ripple="playing"], [data-ripple="done"]) .waveform {
-  animation-name: var(--motion-keyframes-wipe);
-  animation-duration: var(--motion-footer-wave-duration);
-  animation-timing-function: var(--motion-ease-reveal);
-  animation-fill-mode: backwards;
-  animation-delay: var(--motion-footer-wave-at);
 }
 
 .footer:has([data-ripple="playing"], [data-ripple="done"]) .copyright {
@@ -511,28 +348,13 @@
   .primary {
     margin-block-start: 1.25rem;
   }
-  .plane {
-    padding: 1.25rem;
-    gap: 1rem;
-  }
-  .waveform {
-    height: 2rem;
-  }
+
   .baseline {
     gap: 0.5rem 1rem;
   }
 }
 
 /* Keep the contact box compact on phones and tablets. */
-@media (max-width: 63.99rem) {
-  .plane {
-    padding: 1rem 1.25rem;
-    gap: 0.75rem;
-  }
-  .waveform {
-    height: 1.5rem;
-  }
-}
 
 /* Keep the headline and contact box side by side on tablets and laptops. */
 @media (max-width: 79.99rem) {
@@ -549,28 +371,12 @@
     grid-row: 1;
     font-size: clamp(2rem, 4vw, 3rem);
   }
-  .conversation {
-    grid-column: 2;
-    grid-row: 1;
-    min-width: 0;
-    max-width: none;
-  }
+
   .invitation .lead {
     grid-column: 1 / -1;
     grid-row: 2;
     margin-top: 0;
     max-width: 36ch;
-  }
-  .plane {
-    padding: 1rem;
-    gap: 0.75rem;
-  }
-  .planeLabel {
-    gap: 0.5rem;
-    line-height: 1.4;
-  }
-  .waveform {
-    height: 1.5rem;
   }
 }
 @media (max-width: 47.99rem) {
@@ -589,24 +395,6 @@
     margin-top: 1rem;
     font-size: 1rem;
   }
-  .conversation {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .plane {
-    padding: 1.125rem 1.25rem;
-    gap: 0.875rem;
-  }
-  .planeLabel {
-    font-size: 0.75rem;
-    letter-spacing: 0.04em;
-  }
-  .planeDots {
-    flex-shrink: 0;
-  }
-  .waveform {
-    height: 1.75rem;
-  }
 }
 
 /* Give the tablet composition the same visual weight as desktop. */
@@ -615,22 +403,11 @@
     font-size: clamp(2.5rem, 5.2vw, 3.75rem);
     line-height: 1.04;
   }
-  .plane {
-    padding: 1.5rem;
-    gap: 1.25rem;
-  }
-  .planeLabel {
-    font-size: 0.875rem;
-  }
-  .waveform {
-    height: 2.75rem;
-  }
 }
 
 /* Keep the invitation legible as the river continues behind Contact. */
 .headline,
-.lead,
-.planeLabel {
+.lead {
   text-shadow:
     0 2px 14px #08050d,
     0 0 5px #08050d;
@@ -651,7 +428,7 @@
 }
 
 /*
- * One block: the headline, then its lead with the plane beside it, so the
+ * One block: the headline, then its lead with the link under it, so the
  * way to write sits right under the question instead of across the screen,
  * and the block stays low, clear of the moon. Contact is the page's quietest
  * display size, a step below the bio titles.
@@ -663,9 +440,6 @@
   .invitation .headline {
     font-size: clamp(2.5rem, 3.6vw, 3.5rem);
     line-height: 1;
-  }
-  .planeLabel {
-    font-size: 0.8125rem;
   }
 }
 @media (min-width: 64rem) {
@@ -687,18 +461,6 @@
     grid-row: 2;
     margin-top: 0;
     max-width: none;
-  }
-  .conversation {
-    grid-column: 2;
-    grid-row: 2;
-    max-width: none;
-  }
-  .plane {
-    padding: 1.25rem 1.5rem;
-    gap: 1rem;
-  }
-  .waveform {
-    height: 2.25rem;
   }
 }
 
@@ -734,12 +496,22 @@
 
 /*
  * The right-hand stream climbs through the right of the screen, so the
- * invitation keeps to the left: headline, lead and plane in one column.
+ * invitation keeps to the left at every size: headline, lead and the link
+ * under them, in one column.
  */
 .stage .inner {
-  grid-template-columns: minmax(0, 30rem);
-  align-items: start;
-  row-gap: clamp(1.5rem, 3vh, 2.25rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(1.25rem, 3vh, 2rem);
+}
+
+.stage .invitation {
+  max-width: 28rem;
+}
+
+.stage .lead {
+  max-width: 32ch;
 }
 
 .stage .conversation {
@@ -753,14 +525,28 @@
   }
 }
 
-@media (min-width: 64rem) {
-  .stage .inner {
-    grid-template-columns: minmax(0, 28rem);
-  }
+/*
+ * The last line lies over bright sand. Deep water darkens up behind it, so
+ * the copyright and links read at every size; the copyright is a step
+ * brighter than elsewhere for the same reason.
+ */
+.stage .baseline {
+  padding-block-start: var(--space-16);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--brand-aubergine) 82%, transparent),
+    color-mix(in srgb, var(--brand-aubergine) 50%, transparent) 60%,
+    transparent
+  );
+}
 
-  .stage .conversation {
-    grid-column: 1;
-    grid-row: 3;
-    width: min(100%, 22rem);
+.stage .copyright {
+  color: var(--color-text-secondary);
+}
+
+/* On a tablet the way back up ends short of the sound button in the corner. */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .stage .baseline {
+    padding-inline-end: calc(var(--frame-margin) + 3.5rem);
   }
 }

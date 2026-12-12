@@ -1244,8 +1244,15 @@ export function createUnderwater(origin: Vector3) {
    * so they still read from so low; the streams rise from each word.
    */
   let laidOut = "";
-  function layout(pose: UnderwaterPose, aspect: number, font: string, words: string) {
-    const key = `${pose.eye.toArray().join()}|${pose.target.toArray().join()}|${aspect.toFixed(3)}|${font}|${words}`;
+  function layout(
+    pose: UnderwaterPose,
+    aspect: number,
+    font: string,
+    words: string,
+    /** The top of the footer's last line, in screen units (-1 bottom, 1 top). */
+    floor = -1,
+  ) {
+    const key = `${pose.eye.toArray().join()}|${pose.target.toArray().join()}|${aspect.toFixed(3)}|${font}|${words}|${floor.toFixed(2)}`;
     if (key === laidOut) return;
     laidOut = key;
     const portrait = aspect < 1.2;
@@ -1289,9 +1296,24 @@ export function createUnderwater(origin: Vector3) {
     // Written flat on the sand, a rectangle in the world: perspective does the rest.
     draw(4);
     textTexture.needsUpdate = true;
-    const centre = onSand(0, portrait ? -0.68 : -0.7).setY(SAND_Y);
-    const width = onSand(portrait ? -0.8 : -0.5, portrait ? -0.68 : -0.7).distanceTo(centre) * 2;
-    const depth = (width / textCanvas.width) * textCanvas.height * (portrait ? 1.8 : 2);
+    // Low in the frame, but its near edge always clear above the footer's last line.
+    const halfWidth = portrait ? 0.8 : 0.5;
+    const stretch = portrait ? 1.8 : 2;
+    const place = (y: number) => {
+      const c = onSand(0, y).setY(SAND_Y);
+      const w = onSand(-halfWidth, y).distanceTo(c) * 2;
+      const d = (w / textCanvas.width) * textCanvas.height * stretch;
+      const near = c
+        .clone()
+        .addScaledVector(flatFwd, -d / 2)
+        .project(view).y;
+      return { c, w, d, near };
+    };
+    let placed = place(portrait ? -0.68 : -0.7);
+    for (let y = portrait ? -0.68 : -0.7; placed.near < floor + 0.05 && y < -0.1; y += 0.01) {
+      placed = place(y);
+    }
+    const { c: centre, w: width, d: depth } = placed;
     const at = (u: number, v: number, out: Vector3) =>
       out
         .copy(centre)
