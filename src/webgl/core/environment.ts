@@ -270,9 +270,11 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
   /*
    * The words are set in PP Editorial New Ultralight. The font is licensed and
    * not in the repo yet: it loads from public/fonts/ once the file is there.
-   * Until then Didot stands in.
+   * Until then Didot stands in. The words start in Didot and change over only
+   * if the font arrives: Safari never settles the load of a missing file, so
+   * waiting for it to fail left the words unwritten there.
    */
-  let underwaterFont = "";
+  let underwaterFont = '400 100px Didot, "Bodoni 72", serif';
   new FontFace(
     "PP Editorial New",
     'url("/fonts/PPEditorialNew-Ultralight.woff2") format("woff2"), url("/fonts/PPEditorialNew-Ultralight.otf") format("opentype")',
@@ -284,7 +286,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       underwaterFont = '200 100px "PP Editorial New"';
     })
     .catch(() => {
-      underwaterFont = '400 100px Didot, "Bodoni 72", serif';
+      // Didot stays.
     });
   if (process.env.NODE_ENV !== "production")
     (window as unknown as { __underwater: unknown }).__underwater = {
