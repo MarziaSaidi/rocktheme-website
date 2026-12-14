@@ -246,12 +246,18 @@ export function IntroDoorway({ ref, surface, onCrossed }: Props) {
           out.addScaledVector(tangent, distance < 0 ? distance : distance - length);
         }
       };
+      // Continuous forward travel measured against the reference's
+      // approach: the camera is still in front of the columns at 7.5s.
+      const travelAt = (time: number, length: number) =>
+        Math.min(length + 4, -1 + 2.1 * time + 0.017 * time * time * time);
+      // A longer opening lens gives the distant threshold visual weight;
+      // it opens gradually as the camera reaches the stonework.
+      const lensAt = (time: number, narrow: boolean) =>
+        narrow ? door.fov + 14 : THREE.MathUtils.lerp(34, door.fov, smooth(2.6, 6.0, time));
       const compose = (time: number) => {
         if (!path) return;
         const length = path.curve.getLength();
-        // Continuous forward travel measured against the reference's
-        // approach: the camera is still in front of the columns at 7.5s.
-        const distance = Math.min(length + 4, -1 + 2.1 * time + 0.017 * time * time * time);
+        const distance = travelAt(time, length);
         pointOnPath(distance, eye);
         eye.y = 1.35;
         // Keep the lens level along the bridge. Looking up at the centre of
@@ -260,41 +266,74 @@ export function IntroDoorway({ ref, surface, onCrossed }: Props) {
         camera.position.copy(eye);
         camera.lookAt(aim);
         const destination = readEntryDestination();
-        // A longer opening lens gives the distant threshold visual weight;
-        // it opens gradually as the camera reaches the stonework.
-        const startingFov =
-          camera.aspect < 0.7
-            ? door.fov + 14
-            : THREE.MathUtils.lerp(34, door.fov, smooth(2.6, 6.0, time));
         camera.fov = THREE.MathUtils.lerp(
-          startingFov,
+          lensAt(time, camera.aspect < 0.7),
           destination?.fov ?? door.fov,
           smooth(7.3, JOURNEY.through, time),
         );
         camera.updateProjectionMatrix();
         camera.updateMatrixWorld();
       };
+      /*
+       * The opening starts to show the destination at REVEAL_AT. A phone's
+       * wider lens sees the whole gate from much further back, so at that
+       * moment it would frame the destination in the stone while the camera
+       * is still walking up the path. There the reveal waits until the gate
+       * stands as tall on screen as it does on desktop at REVEAL_AT, so both
+       * see the destination only as they reach the stones.
+       */
+      const REVEAL_AT = 4.2;
+      const probe = new THREE.Vector3();
+      let revealKey = "";
+      let revealDelay = 0;
+      const gateHeightAt = (time: number, narrow: boolean, length: number) => {
+        pointOnPath(travelAt(time, length), probe);
+        const depth = Math.max(0.01, probe.z - portalZ);
+        return 1 / (depth * Math.tan((lensAt(time, narrow) * Math.PI) / 360));
+      };
+      const delayReveal = () => {
+        if (!path) return 0;
+        const narrow = camera.aspect < 0.7;
+        const key = `${narrow}:${portalZ}`;
+        if (key === revealKey) return revealDelay;
+        revealKey = key;
+        revealDelay = 0;
+        if (!narrow) return revealDelay;
+        const length = path.curve.getLength();
+        const wanted = gateHeightAt(REVEAL_AT, false, length);
+        for (let t = REVEAL_AT; t < JOURNEY.through; t += 0.01) {
+          pointOnPath(travelAt(t, length), probe);
+          // Never later than the moment the camera reaches the stones.
+          if (gateHeightAt(t, true, length) >= wanted || probe.z < portalZ + 0.6) {
+            revealDelay = t - REVEAL_AT;
+            break;
+          }
+        }
+        return revealDelay;
+      };
       const updateOpening = (time: number) => {
         if (!path || still || !entering) return;
+        // The reveal's own moments, later on a phone (delayReveal).
+        const shown = time - delayReveal();
         if (gate?.hasAttribute("data-revealing")) {
           setEntryProgress(1);
           return;
         }
         const age = time - portalStart();
-        const revealing = smooth(4.2, 5.4, time);
+        const revealing = smooth(REVEAL_AT, REVEAL_AT + 1.2, shown);
         const passed = camera.position.z < portalZ - 0.2;
         const width = Math.max(1, element.clientWidth);
         const height = Math.max(1, element.clientHeight);
-        setEntryProgress(smooth(3.85, 4.65, time));
+        setEntryProgress(smooth(3.85, 4.65, shown));
         portalMaterial.uniforms.uReveal!.value = revealing;
         portalPlane.visible = revealing > 0 && !passed;
         const glow = smooth(1.5, 3.1, time) * (1 - smooth(6.5, 8.2, time));
-        portalLight.intensity = glow * (5 + Math.exp(-((time - 4.05) ** 2) / 0.06) * 5);
+        portalLight.intensity = glow * (5 + Math.exp(-((shown - 4.05) ** 2) / 0.06) * 5);
         portalBeacon.intensity = glow * 0.6;
         vortex.set(
           Math.max(0, age),
           smooth(1.65, 2.8, time) * (1 - smooth(6.4, 7.5, time)),
-          smooth(4.2, 6.2, time),
+          smooth(REVEAL_AT, 6.2, shown),
           time,
         );
         scene.visible = !passed;
@@ -360,6 +399,7 @@ export function IntroDoorway({ ref, surface, onCrossed }: Props) {
                 : "waiting";
           element.dataset.gatePosition = `${terminal.x.toFixed(2)},${terminal.z.toFixed(2)}`;
           element.dataset.portalDepth = portalZ.toFixed(2);
+          element.dataset.revealDelay = revealDelay.toFixed(2);
           element.dataset.cameraDepth = camera.position.z.toFixed(2);
         }
       };
