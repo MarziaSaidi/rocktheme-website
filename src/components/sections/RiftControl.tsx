@@ -59,7 +59,7 @@ function placeOpening(next: RiftRect | null) {
  *
  * The mountain, its opening and the world beyond are drawn by the scene;
  * this is the real button over the opening, following it on screen. On it
- * (hover, focus or a tap) the page says "Hold to move to the next world";
+ * the page always says "Hold to move to the next world", in a frame under it;
  * holding fills the ring and the scene answers (the stones close in, the
  * light grows); letting go lets it all settle back. A completed hold flies
  * the camera through. A touch that moves is a scroll and never holds.
@@ -77,7 +77,8 @@ export function RiftControl() {
   const button = useRef<HTMLButtonElement>(null);
   const cue = useRef<HTMLSpanElement>(null);
   // Centred on the rift, the cue would run off a narrow screen when the rift
-  // sits to one side: it slides just far enough to keep the page margin.
+  // sits to one side: it slides just far enough to keep the page margin. Low
+  // in the opening it could drop below a short screen: it rises just as far.
   useLayoutEffect(() => {
     const words = cue.current;
     if (!rect || !words) return;
@@ -86,6 +87,11 @@ export function RiftControl() {
     const centred = rect.x + rect.width / 2 - width / 2;
     const left = Math.min(Math.max(centred, margin), window.innerWidth - margin - width);
     words.style.setProperty("--cue-shift", `${Math.round(left - centred)}px`);
+    // On a phone the frame's corner badges share the bottom edge: stay above them.
+    const floor = window.innerWidth < 768 ? 96 : margin;
+    const bottom = rect.y + rect.height * 0.8 + words.offsetHeight;
+    const lift = Math.max(0, bottom - (window.innerHeight - floor));
+    words.style.setProperty("--cue-lift", `${Math.round(lift)}px`);
   }, [rect]);
   const touch = useRef<{ id: number; x: number; y: number; timer: number } | null>(null);
   const holding = useRef(false);
@@ -344,21 +350,27 @@ export function RiftControl() {
           onContextMenu={(event) => event.preventDefault()}
         >
           <span ref={cue} className={styles.cue} aria-hidden="true">
-            <span className={styles.words}>Hold to move to the next world</span>
-            <span className={styles.device}>
-              <span className={styles.rule} />
-              <svg className={styles.ring} viewBox="0 0 28 28">
-                <circle className={styles.track} cx="14" cy="14" r="11" />
-                <circle
-                  className={styles.fill}
-                  cx="14"
-                  cy="14"
-                  r="11"
-                  style={{ strokeDasharray: RING, strokeDashoffset: RING * (1 - progress) }}
-                />
-                <circle className={styles.dot} cx="14" cy="14" r="2.4" />
+            <span className={styles.frame}>
+              <svg className={styles.outline}>
+                <rect className={styles.dashed} width="100%" height="100%" />
+                <rect className={styles.solid} width="100%" height="100%" />
               </svg>
-              <span className={styles.rule} />
+              <span className={styles.charge} />
+              <span className={styles.cell}>
+                <span className={styles.halo} />
+                <svg className={styles.ring} viewBox="0 0 28 28">
+                  <circle className={styles.track} cx="14" cy="14" r="11" />
+                  <circle
+                    className={styles.fill}
+                    cx="14"
+                    cy="14"
+                    r="11"
+                    style={{ strokeDasharray: RING, strokeDashoffset: RING * (1 - progress) }}
+                  />
+                  <circle className={styles.dot} cx="14" cy="14" r="2.4" />
+                </svg>
+              </span>
+              <span className={styles.words}>Hold to move to the next world</span>
             </span>
           </span>
         </button>

@@ -1,7 +1,7 @@
 /*
  * An invisible button over the rift's opening in the 3D scene. The scene
  * shows the mountain and the world beyond it; this adds the cursor, focus,
- * and the cue that stands in the opening while the visitor is on it.
+ * and the cue that stands at the opening's foot while it can be used.
  */
 .rift {
   position: fixed;
@@ -24,68 +24,123 @@
 }
 
 /*
- * The cue stands on the water at the foot of the opening, centred on it:
- * the crack itself is narrower than the words, and the dark water under it
- * keeps them legible. Its top meets the button, so moving the cursor down
- * onto it never leaves the button.
+ * The cue stands in the doorway, on the lit floor under the cabin, and stays
+ * there the whole time the rift can be used: a dashed frame in the site's own
+ * button language, the hold ring in its first cell, the words after it. It is
+ * part of the button, so holding the frame holds the rift.
  */
 .cue {
   position: absolute;
-  inset-block-start: 100%;
+  inset-block-start: 80%;
   left: 50%;
-  display: grid;
-  justify-items: center;
-  gap: var(--space-3);
-  padding-block-start: var(--space-5);
   color: var(--brand-porcelain);
   white-space: nowrap;
-  opacity: 0;
-  transform: translate(calc(-50% + var(--cue-shift, 0px)), 6px);
-  transition:
-    opacity 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
-    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform: translate(calc(-50% + var(--cue-shift, 0px)), calc(0px - var(--cue-lift, 0px)));
+  animation: cue-arrive 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes cue-arrive {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+.frame {
+  --cell: 4rem;
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--cell);
+  padding-inline-end: var(--space-8);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--brand-aubergine) 70%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--brand-lavender) 18%, transparent),
+    0 0 56px color-mix(in srgb, var(--brand-lavender) 38%, transparent);
+  transition: box-shadow 0.6s ease;
+}
+
+.outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
   pointer-events: none;
 }
 
-.rift[data-engaged="true"] .cue {
-  opacity: 1;
-  transform: translate(calc(-50% + var(--cue-shift, 0px)), 0);
-  /* Shown, it is part of the button: holding the ring holds the rift. */
-  pointer-events: auto;
+.outline rect {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1;
+  transition: opacity 0.4s linear;
 }
-/*
- * "Now it's real. Step inside.": the story's last beat shows the cue unasked,
- * but only once the line has formed, so the mechanic never interrupts it.
- */
-:global(html[data-rift-invite]) .rift .cue {
-  opacity: 1;
-  transform: translate(calc(-50% + var(--cue-shift, 0px)), 0);
-  transition-delay: 1.4s;
+
+.dashed {
+  stroke-dasharray: var(--frame-dash);
+  opacity: 0.9;
+}
+
+.solid {
+  opacity: 0;
+}
+
+/* The hold, filling the frame from the ring outward. */
+.charge {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--brand-lavender) 34%, transparent);
+  transform: scaleX(var(--progress, 0));
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--cell);
+  height: var(--cell);
+  border-inline-end: 1px dashed color-mix(in srgb, currentcolor 55%, transparent);
+}
+
+/* A slow light breathing out of the ring: the one thing on the page that asks. */
+.halo {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--brand-lavender);
+  border-radius: 50%;
+  animation: halo 2.8s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+}
+
+@keyframes halo {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
 }
 
 .words {
-  font: 700 var(--text-frame) / 1 var(--font-mono);
-  letter-spacing: 0.04em;
+  position: relative;
+  padding-inline-start: var(--space-6);
+  font: 700 1rem / 1 var(--font-mono);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  text-shadow: 0 0 16px rgb(0 0 0 / 0.75);
-}
-
-.device {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.rule {
-  width: 44px;
-  height: 1px;
-  background: currentColor;
-  opacity: 0.55;
 }
 
 .ring {
-  width: 28px;
-  height: 28px;
+  position: relative;
+  width: 34px;
+  height: 34px;
   overflow: visible;
   transform: rotate(-90deg);
 }
@@ -94,15 +149,15 @@
 .fill {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1;
+  stroke-width: 1.25;
 }
 
 .track {
-  opacity: 0.4;
+  opacity: 0.45;
 }
 
 .fill {
-  stroke-width: 1.5;
+  stroke-width: 2;
   stroke-linecap: round;
 }
 
@@ -110,6 +165,36 @@
   fill: currentColor;
   transform-origin: 14px 14px;
   transform: scale(calc(1 + var(--progress, 0) * 0.6));
+}
+
+/* On it: the frame turns solid and the light comes up. */
+.rift[data-engaged="true"] .dashed {
+  opacity: 0;
+}
+
+.rift[data-engaged="true"] .solid {
+  opacity: 0.9;
+}
+
+.rift[data-engaged="true"] .frame {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--brand-lavender) 30%, transparent),
+    0 0 80px color-mix(in srgb, var(--brand-lavender) 55%, transparent);
+}
+
+/* Touch: the frame is the thing to press, so it is a finger's size or more. */
+@media (max-width: 47.99rem) {
+  .frame {
+    --cell: 3.25rem;
+
+    padding-inline-end: var(--space-4);
+  }
+
+  .words {
+    padding-inline-start: var(--space-4);
+    font-size: 0.8125rem;
+    letter-spacing: 0.06em;
+  }
 }
 
 /* Read by assistive technology through aria-describedby only. */
@@ -135,7 +220,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cue {
-    transition: none;
+  .cue,
+  .halo {
+    animation: none;
+  }
+
+  .halo {
+    opacity: 0.5;
+    transform: scale(1.3);
   }
 }
