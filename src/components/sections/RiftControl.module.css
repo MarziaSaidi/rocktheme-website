@@ -1,7 +1,7 @@
 /*
  * An invisible button over the rift's opening in the 3D scene. The scene
  * shows the mountain and the world beyond it; this adds the cursor, focus,
- * and the cue that stands at the opening's foot while it can be used.
+ * and the cue that stands in the opening whenever it is on screen.
  */
 .rift {
   position: fixed;
@@ -24,177 +24,78 @@
 }
 
 /*
- * The cue stands in the doorway, on the lit floor under the cabin, and stays
- * there the whole time the rift can be used: a dashed frame in the site's own
- * button language, the hold ring in its first cell, the words after it. It is
- * part of the button, so holding the frame holds the rift.
+ * The cue: the words in the middle of the opening between four corner ticks,
+ * in the rift's own lavender, there whenever the opening is on screen. It
+ * only shows the way; the button under it takes the hold, so it lets the
+ * pointer through. Holding draws the ticks in round the words.
  */
 .cue {
-  position: absolute;
-  inset-block-start: 80%;
-  left: 50%;
-  color: var(--brand-porcelain);
+  position: fixed;
+  z-index: calc(var(--layer-content) + 2);
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  padding: 0.625rem 1rem;
+  color: var(--brand-lavender);
+  font: 700 var(--text-frame) / 1 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   white-space: nowrap;
-  transform: translate(calc(-50% + var(--cue-shift, 0px)), calc(0px - var(--cue-lift, 0px)));
-  animation: cue-arrive 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  text-shadow:
+    0 0 2px rgb(16 11 24 / 0.9),
+    0 0 14px rgb(16 11 24 / 0.85);
+  /* A soft shade, no edge, so the lavender holds over the rift's brightest light. */
+  background: radial-gradient(closest-side, rgb(16 11 24 / 0.6), rgb(16 11 24 / 0));
+  pointer-events: none;
+  animation: cue-arrive 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transition: color 0.4s ease;
 }
 
 @keyframes cue-arrive {
   from {
     opacity: 0;
-    translate: 0 8px;
   }
 }
 
-.frame {
-  --cell: 4rem;
-
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: var(--cell);
-  padding-inline-end: var(--space-8);
-  overflow: hidden;
-  background: color-mix(in srgb, var(--brand-aubergine) 70%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--brand-lavender) 18%, transparent),
-    0 0 56px color-mix(in srgb, var(--brand-lavender) 38%, transparent);
-  transition: box-shadow 0.6s ease;
+.cue[data-engaged="true"] {
+  color: color-mix(in srgb, var(--brand-lavender) 70%, var(--brand-porcelain));
 }
 
-.outline {
+.tick {
+  --pull: calc(var(--progress, 0) * 0.375rem);
+
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border: 0 solid currentcolor;
+  filter: drop-shadow(0 0 2px rgb(16 11 24 / 0.9));
 }
 
-.outline rect {
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 1;
-  transition: opacity 0.4s linear;
+.tick[data-corner="tl"] {
+  inset-block-start: var(--pull);
+  inset-inline-start: var(--pull);
+  border-block-start-width: 1px;
+  border-inline-start-width: 1px;
 }
 
-.dashed {
-  stroke-dasharray: var(--frame-dash);
-  opacity: 0.9;
+.tick[data-corner="tr"] {
+  inset-block-start: var(--pull);
+  inset-inline-end: var(--pull);
+  border-block-start-width: 1px;
+  border-inline-end-width: 1px;
 }
 
-.solid {
-  opacity: 0;
+.tick[data-corner="bl"] {
+  inset-block-end: var(--pull);
+  inset-inline-start: var(--pull);
+  border-block-end-width: 1px;
+  border-inline-start-width: 1px;
 }
 
-/* The hold, filling the frame from the ring outward. */
-.charge {
-  position: absolute;
-  inset: 0;
-  background: color-mix(in srgb, var(--brand-lavender) 34%, transparent);
-  transform: scaleX(var(--progress, 0));
-  transform-origin: left center;
-  pointer-events: none;
-}
-
-.cell {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--cell);
-  height: var(--cell);
-  border-inline-end: 1px dashed color-mix(in srgb, currentcolor 55%, transparent);
-}
-
-/* A slow light breathing out of the ring: the one thing on the page that asks. */
-.halo {
-  position: absolute;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--brand-lavender);
-  border-radius: 50%;
-  animation: halo 2.8s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
-}
-
-@keyframes halo {
-  0% {
-    opacity: 0.9;
-    transform: scale(0.9);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.9);
-  }
-}
-
-.words {
-  position: relative;
-  padding-inline-start: var(--space-6);
-  font: 700 1rem / 1 var(--font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.ring {
-  position: relative;
-  width: 34px;
-  height: 34px;
-  overflow: visible;
-  transform: rotate(-90deg);
-}
-
-.track,
-.fill {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.25;
-}
-
-.track {
-  opacity: 0.45;
-}
-
-.fill {
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.dot {
-  fill: currentColor;
-  transform-origin: 14px 14px;
-  transform: scale(calc(1 + var(--progress, 0) * 0.6));
-}
-
-/* On it: the frame turns solid and the light comes up. */
-.rift[data-engaged="true"] .dashed {
-  opacity: 0;
-}
-
-.rift[data-engaged="true"] .solid {
-  opacity: 0.9;
-}
-
-.rift[data-engaged="true"] .frame {
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--brand-lavender) 30%, transparent),
-    0 0 80px color-mix(in srgb, var(--brand-lavender) 55%, transparent);
-}
-
-/* Touch: the frame is the thing to press, so it is a finger's size or more. */
-@media (max-width: 47.99rem) {
-  .frame {
-    --cell: 3.25rem;
-
-    padding-inline-end: var(--space-4);
-  }
-
-  .words {
-    padding-inline-start: var(--space-4);
-    font-size: 0.8125rem;
-    letter-spacing: 0.06em;
-  }
+.tick[data-corner="br"] {
+  inset-block-end: var(--pull);
+  inset-inline-end: var(--pull);
+  border-block-end-width: 1px;
+  border-inline-end-width: 1px;
 }
 
 /* Read by assistive technology through aria-describedby only. */
@@ -220,13 +121,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cue,
-  .halo {
+  .cue {
     animation: none;
-  }
-
-  .halo {
-    opacity: 0.5;
-    transform: scale(1.3);
   }
 }

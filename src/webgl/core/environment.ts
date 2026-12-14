@@ -59,6 +59,7 @@ import {
   announceRiftMoment,
   publishRiftAnchor,
   publishRiftRect,
+  publishRiftSeen,
   readRiftInput,
   UPRIVER_RIFT_FROM,
 } from "../riftChannel";
@@ -1164,7 +1165,9 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       onMoment: announceRiftMoment,
     });
     // It can only be crossed while the camera is at rest at the bio.
-    publishRiftRect(riftAtRest ? rift.screenRect(view) : null);
+    const riftSeen = rift.screenRect(view);
+    publishRiftRect(riftAtRest ? riftSeen : null);
+    publishRiftSeen(riftSeen);
     // Restore the approved mountain → words path. Leaving words then fall to water.
     publishRiftAnchor(rift.screenAnchor(view));
     bioDust.setVisible(rift.departure() < 0.3);
@@ -1709,6 +1712,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       bioDust.destroy();
       portalRain.destroy();
       publishRiftRect(null);
+      publishRiftSeen(null);
       publishRiftAnchor(null);
       monolith.destroy();
       workPavilion.destroy();

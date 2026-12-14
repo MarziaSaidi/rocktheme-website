@@ -17,19 +17,42 @@ export type RiftRect = Readonly<{ x: number; y: number; width: number; height: n
 let rect: RiftRect | null = null;
 const rectListeners = new Set<(rect: RiftRect | null) => void>();
 
+const moved = (from: RiftRect | null, to: RiftRect | null) =>
+  (from === null) !== (to === null) ||
+  (from !== null &&
+    to !== null &&
+    (Math.abs(from.x - to.x) > 0.5 ||
+      Math.abs(from.y - to.y) > 0.5 ||
+      Math.abs(from.width - to.width) > 0.5 ||
+      Math.abs(from.height - to.height) > 0.5));
+
 /** The opening on screen while it can be used, in CSS pixels, or null. */
 export function publishRiftRect(next: RiftRect | null) {
-  const changed =
-    (rect === null) !== (next === null) ||
-    (rect !== null &&
-      next !== null &&
-      (Math.abs(rect.x - next.x) > 0.5 ||
-        Math.abs(rect.y - next.y) > 0.5 ||
-        Math.abs(rect.width - next.width) > 0.5 ||
-        Math.abs(rect.height - next.height) > 0.5));
-  if (!changed) return;
+  if (!moved(rect, next)) return;
   rect = next;
   rectListeners.forEach((listener) => listener(rect));
+}
+
+let seen: RiftRect | null = null;
+const seenListeners = new Set<(rect: RiftRect | null) => void>();
+
+/**
+ * The opening on screen whenever it stands there, moving or not, or null:
+ * the page keeps its cue in it the whole time, though it can only be held
+ * once the camera is at rest (publishRiftRect).
+ */
+export function publishRiftSeen(next: RiftRect | null) {
+  if (!moved(seen, next)) return;
+  seen = next;
+  seenListeners.forEach((listener) => listener(seen));
+}
+
+export function subscribeRiftSeen(listener: (rect: RiftRect | null) => void) {
+  seenListeners.add(listener);
+  listener(seen);
+  return () => {
+    seenListeners.delete(listener);
+  };
 }
 
 /**
