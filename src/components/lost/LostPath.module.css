@@ -1,0 +1,93 @@
+.page {
+  position: relative;
+  min-height: 100svh;
+  display: grid;
+  align-items: end;
+  overflow: hidden;
+  color: var(--color-text-primary);
+  background: var(--brand-aubergine);
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The stones are light enough to fight the words; the foot of the picture goes dark. */
+.page::after {
+  content: "";
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(to bottom, transparent, rgb(12 9 18 / 0.92) 78%);
+}
+
+.copy {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15.875rem;
+  align-items: end;
+  gap: 2rem 4rem;
+  padding: 8rem var(--frame-margin) var(--frame-bottom);
+}
+
+.title {
+  margin: 0;
+  max-width: 9ch;
+  font: 400 clamp(3.5rem, min(10vw, 17svh), 12rem) / 0.94 var(--font-display);
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+
+/* The sound button stands under this column. */
+.ways {
+  margin-block-end: 3.5rem;
+}
+
+.body {
+  margin: 0 0 1rem;
+  font: 1rem/1.5 var(--font-body);
+  text-wrap: pretty;
+}
+
+/* The same link as "View case study" on the Work page. */
+.way {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid rgb(238 234 244 / 0.28);
+  background: none;
+  color: inherit;
+  font: 0.875rem/1.5 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.18s var(--ease-interface);
+}
+
+.way:hover {
+  border-color: currentColor;
+}
+
+.way:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+@media (max-width: 63.99rem) {
+  .copy {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .ways {
+    margin-block-end: 0;
+  }
+}

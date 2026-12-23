@@ -1,11 +1,14 @@
 import { WorkIndex, type IndexDemo, type IndexProject } from "@/components/work/WorkIndex";
 import { pageLandmarkIds } from "@/config/sections";
 import {
+  getCaseStudyColors,
   getCaseStudyStages,
   getFeaturedProjects,
   getProjectRoute,
   type Project,
 } from "@/content/projects";
+import { buildReel } from "@/components/work/reel/reelItems";
+import type { CaseOpening } from "@/motion/caseFlight";
 import { WORDMARKS } from "@/content/projects/wordmarks";
 
 /**
@@ -55,6 +58,21 @@ function demoOf(project: Project): IndexDemo | null {
   };
 }
 
+/** The frame its case study opens on, which the flight from the pavilion ends in. */
+function openingOf(project: Project): CaseOpening | null {
+  const { items } = buildReel(project, getCaseStudyStages(project));
+  const frame = items.find((item) => item.type === "frame");
+  if (!frame || frame.full) return null;
+  return {
+    spec: frame.spec,
+    aspect: frame.aspect,
+    mobile: frame.mobile,
+    // The same fallback the frame uses for its phone shape (CaseStudyReel's Frame).
+    mobileAspect: frame.mobileAspect ?? Math.max(frame.aspect, 0.8),
+    colors: getCaseStudyColors(project),
+  };
+}
+
 export default function Home() {
   const projects: IndexProject[] = getFeaturedProjects().map((project) => ({
     slug: project.slug,
@@ -67,6 +85,7 @@ export default function Home() {
     viewLabel: project.slug === "playground" ? "Open the playground" : undefined,
     wordmark: WORDMARKS[project.slug] ?? null,
     demo: demoOf(project),
+    opening: openingOf(project),
   }));
 
   return (

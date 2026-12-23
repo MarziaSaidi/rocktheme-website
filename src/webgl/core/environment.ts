@@ -224,7 +224,8 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
   try {
     renderer = new WebGLRenderer({
       canvas: options.canvas,
-      antialias: false,
+      // Thin metal edges step at one pixel per point; a dense display smooths them by itself.
+      antialias: (window.devicePixelRatio || 1) < 2,
       alpha: true,
       powerPreference: "high-performance",
       failIfMajorPerformanceCaveat: false,
@@ -268,26 +269,13 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
   const UNDERWATER_WORDS = "Great Taste";
   const underwater = createUnderwater(new Vector3(...UPRIVER_ORIGIN));
   /*
-   * The words are set in PP Editorial New Ultralight. The font is licensed and
-   * not in the repo yet: it loads from public/fonts/ once the file is there.
-   * Until then Didot stands in. The words start in Didot and change over only
-   * if the font arrives: Safari never settles the load of a missing file, so
-   * waiting for it to fail left the words unwritten there.
+   * Meant for PP Editorial New Ultralight, a licensed font that is not in the
+   * repo. Until it is, Didot stands in and nothing is requested: asking for the
+   * missing file put a 404 in every visitor's console. Once the file is in
+   * public/fonts/, load it here with FontFace and switch only when it arrives
+   * (Safari never settles the load of a missing file).
    */
-  let underwaterFont = '400 100px Didot, "Bodoni 72", serif';
-  new FontFace(
-    "PP Editorial New",
-    'url("/fonts/PPEditorialNew-Ultralight.woff2") format("woff2"), url("/fonts/PPEditorialNew-Ultralight.otf") format("opentype")',
-    { weight: "200" },
-  )
-    .load()
-    .then((face) => {
-      document.fonts.add(face);
-      underwaterFont = '200 100px "PP Editorial New"';
-    })
-    .catch(() => {
-      // Didot stays.
-    });
+  const underwaterFont = '400 100px Didot, "Bodoni 72", serif';
   if (process.env.NODE_ENV !== "production")
     (window as unknown as { __underwater: unknown }).__underwater = {
       font: () => underwaterFont,
@@ -1223,7 +1211,11 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
     lake = options.reducedMotion
       ? lakeTarget
       : lake + (lakeTarget - lake) * (1 - Math.exp(-deltaSeconds * 2.4));
-    workPavilion.update(deltaSeconds);
+    workPavilion.update(
+      deltaSeconds,
+      pointer?.active && pointer.inside ? { x: normalisedX, y: normalisedY } : null,
+    );
+    const landCamera = workPavilion.flyCamera(view);
     const markSettled = lakeStation;
     if (markSettled !== shownMarkSettled) {
       shownMarkSettled = markSettled;
@@ -1309,6 +1301,7 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
         cappedRatio(),
       );
     }
+    landCamera?.();
     view.position.y = realEyeY;
     chapterLights.forEach(([light, intensity]) => {
       light.intensity = intensity;

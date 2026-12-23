@@ -35,7 +35,7 @@
   inset-block-start: 0;
   inset-inline-start: 0;
   padding: 0.625rem 1rem;
-  color: var(--brand-lavender);
+  color: color-mix(in srgb, var(--brand-lavender) 72%, var(--brand-porcelain));
   font: 700 var(--text-frame) / 1 var(--font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -43,8 +43,6 @@
   text-shadow:
     0 0 2px rgb(16 11 24 / 0.9),
     0 0 14px rgb(16 11 24 / 0.85);
-  /* A soft shade, no edge, so the lavender holds over the rift's brightest light. */
-  background: radial-gradient(closest-side, rgb(16 11 24 / 0.6), rgb(16 11 24 / 0));
   pointer-events: none;
   animation: cue-arrive 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   transition: color 0.4s ease;
@@ -57,7 +55,21 @@
 }
 
 .cue[data-engaged="true"] {
-  color: color-mix(in srgb, var(--brand-lavender) 70%, var(--brand-porcelain));
+  color: color-mix(in srgb, var(--brand-lavender) 30%, var(--brand-porcelain));
+}
+
+/*
+ * A soft shade with no edge. It holds its depth to the first and last letter
+ * (a radial one had faded out by then), so the words read over the rift's
+ * brightest strands and the lit rock alike.
+ */
+.cue::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -0.25rem;
+  background: rgb(16 11 24 / 0.88);
+  filter: blur(7px);
 }
 
 .tick {

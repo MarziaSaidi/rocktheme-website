@@ -384,9 +384,6 @@ export function IntroDoorway({ ref, surface, onCrossed }: Props) {
         const page = gate?.previousElementSibling;
         if (page instanceof HTMLElement) {
           page.style.setProperty("--entry-stack", String(1 - settle));
-          page.style.setProperty("--entry-project-scale", String(projectScale));
-          page.style.setProperty("--entry-project-x", `${offsetX * width}px`);
-          page.style.setProperty("--entry-project-y", `${offsetY * height}px`);
         }
         setEntryScale(projectScale, offsetX, offsetY, 1 - settle);
         if (process.env.NODE_ENV === "development") {

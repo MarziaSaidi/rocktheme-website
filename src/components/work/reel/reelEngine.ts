@@ -1,5 +1,7 @@
 import type { CaseStudyColors } from "@/content/projects";
 
+import { fitFrame } from "@/motion/caseFlight";
+
 import type { FrameSpec, Shot } from "./reelItems";
 import { advanceBoundary, type BoundaryProgress, type ReelDirection } from "./reelBoundary";
 
@@ -40,6 +42,11 @@ export type ReelEngineOptions = Readonly<{
   onStageChange?: (stage: string | null) => void;
   /** The visitor deliberately continued past an edge. */
   onCarry: (direction: ReelDirection) => void;
+  /**
+   * Arrived by the flight from the Work page: the first frame opens filling the
+   * view and settles into its place. Called once that frame is on screen.
+   */
+  onLanded?: () => void;
   /** Match the visible boundary panel, or restore this study's colours. */
   onBoundaryInView: (direction: ReelDirection | null) => void;
 }>;
@@ -54,6 +61,8 @@ const BREAK = 1000;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const fit = (v: number, a: number, b: number, c: number, d: number) =>
   c + (d - c) * clamp((v - a) / (b - a), 0, 1);
+const LANDING_SECONDS = 1.05;
+const easeLanding = (x: number) => 1 - Math.pow(1 - clamp(x, 0, 1), 4);
 const expoOut = (x: number) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
 const hexRgb = (h: string): [number, number, number] => [
   parseInt(h.slice(1, 3), 16) / 255,
@@ -112,7 +121,7 @@ type Composite = {
   videos?: readonly HTMLVideoElement[];
 };
 
-async function compose(
+export async function compose(
   spec: FrameSpec,
   aspect: number,
   colors: CaseStudyColors,
@@ -312,6 +321,7 @@ precision highp float;
 varying vec2 v_px;
 uniform sampler2D u_tex;
 uniform vec4 u_rect;
+uniform vec4 u_content;
 uniform float u_active;
 uniform float u_parallax;
 uniform float u_pr;
@@ -333,7 +343,7 @@ float mask(vec2 px){
 }
 
 vec3 image(vec2 px){
-  vec2 uv = px / u_rect.zw;
+  vec2 uv = (px - u_content.xy) / u_content.zw;
   uv = (uv - 0.5) * mix(0.6, 1.0, u_active) + 0.5;
   if (u_vertical > 0.5) {
     uv = (uv - 0.5) / u_pr + 0.5;
@@ -393,6 +403,7 @@ function createGL(canvas: HTMLCanvasElement): GL | null {
   const u: GL["u"] = {};
   for (const n of [
     "u_rect",
+    "u_content",
     "u_res",
     "u_pad",
     "u_bend",
@@ -733,7 +744,11 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
   // Entrances must start after the loading cover begins to reveal the page,
   // rather than finishing underneath it. Client-side project changes have
   // no cover, but still get a fresh entrance on every mount.
-  let textReadyAt = o.loader ? Infinity : performance.now() + 80;
+  const first = frames[0];
+  let landing = o.onLanded && glh && first && !reduce ? { t: -1, since: performance.now() } : null;
+  if (landing) html.dataset.reelLanding = "";
+  else o.onLanded?.();
+  let textReadyAt = o.loader || landing ? Infinity : performance.now() + 80;
   let loaded = 0;
   const jobs = frames.map((f) =>
     load(f).finally(() => {
@@ -895,7 +910,25 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       gl.uniform3f(glh.u.u_hl!, hl[0], hl[1], hl[2]);
     }
 
-    for (const f of frames) {
+    if (landing && first) {
+      if (landing.t >= 0) {
+        // The first draw is already up, so the picture held over the page can go.
+        if (landing.t === 0) o.onLanded?.();
+        landing.t += dt / LANDING_SECONDS;
+      } else if (first.tex) landing.t = 0;
+      if (landing.t > 0.4 && textReadyAt === Infinity) {
+        textReadyAt = now;
+        delete html.dataset.reelLanding;
+      }
+      if (landing.t >= 1 || (landing.t < 0 && now - landing.since > 5000)) {
+        if (landing.t < 0) o.onLanded?.();
+        textReadyAt = Math.min(textReadyAt, now);
+        delete html.dataset.reelLanding;
+        landing = null;
+      }
+    }
+    // While it settles, the opening frame lies over everything else.
+    for (const f of landing && first ? [...frames.slice(1), first] : frames) {
       if (f.loaded) f.ready = Math.min(1, f.ready + dt);
       const r = f.el.getBoundingClientRect();
       const inView = vertical
@@ -919,14 +952,34 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       }
       if (!gl || !glh || !f.tex) continue;
       gl.bindTexture(gl.TEXTURE_2D, f.tex);
-      gl.uniform4f(glh.u.u_rect!, r.left, r.top, r.width, r.height);
-      gl.uniform1f(glh.u.u_active!, reduce ? 1 : expoOut(f.t));
       const par = vertical
         ? fit(r.top, -r.height, innerHeight, -0.5, 0.5)
         : fit(r.left, -r.width, innerWidth, -0.5, 0.5);
-      gl.uniform1f(glh.u.u_parallax!, reduce || vertical ? 0 : par);
-      gl.uniform1f(glh.u.u_radius!, f.full ? 0 : vertical ? 14 : 20);
-      gl.uniform1f(glh.u.u_ready!, f.ready);
+      const settling = landing !== null && f === first;
+      const e = settling ? easeLanding(Math.max(0, landing!.t)) : 1;
+      const whole = settling
+        ? fitFrame(r.width / Math.max(1, r.height), innerWidth, innerHeight)
+        : null;
+      const mix = (from: number, to: number) => from + (to - from) * e;
+      const x = mix(0, r.left);
+      const y = mix(0, r.top);
+      const w = mix(innerWidth, r.width);
+      const h = mix(innerHeight, r.height);
+      gl.uniform4f(glh.u.u_rect!, x, y, w, h);
+      if (whole)
+        gl.uniform4f(
+          glh.u.u_content!,
+          mix(whole.x, r.left) - x,
+          mix(whole.y, r.top) - y,
+          mix(whole.w, r.width),
+          mix(whole.h, r.height),
+        );
+      else gl.uniform4f(glh.u.u_content!, 0, 0, w, h);
+      gl.uniform1f(glh.u.u_active!, reduce || settling ? 1 : expoOut(f.t));
+      gl.uniform1f(glh.u.u_parallax!, reduce || vertical ? 0 : par * e);
+      gl.uniform1f(glh.u.u_radius!, (f.full ? 0 : vertical ? 14 : 20) * e);
+      gl.uniform1f(glh.u.u_ready!, settling ? 1 : f.ready);
+      if (settling) f.t = f.ready = 1;
       gl.drawArrays(gl.TRIANGLES, 0, glh.count);
     }
   };
@@ -953,6 +1006,7 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       delete o.intro.dataset.in;
       for (const card of o.cards) delete card.dataset.in;
       delete html.dataset.reel;
+      delete html.dataset.reelLanding;
     },
   };
 }

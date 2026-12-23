@@ -51,10 +51,17 @@
   mask-image: var(--entry-world-mask);
 }
 
+/*
+ * The project's copy waits in its own place and comes up once the visitor is
+ * through the arch. (Important, because its own fade-in animation holds opacity.)
+ */
 .site:has(+ .gate[data-portal-active]:not([data-revealing])) :global([data-entry-project]) {
-  transform: translate(var(--entry-project-x, 0px), var(--entry-project-y, 0px))
-    scale(var(--entry-project-scale, 1));
-  transform-origin: 50vw 47svh;
+  opacity: calc(1 - var(--entry-stack, 1)) !important;
+}
+/* The title comes up with the same settling, in place of its own animation. */
+.site:has(+ .gate[data-portal-active]:not([data-revealing])) :global([data-entry-title]) {
+  animation: none;
+  transform: translateY(calc(var(--entry-stack, 1) * 45%));
 }
 
 .site :global([data-work-index]),
@@ -67,8 +74,9 @@
   opacity: 0;
 }
 
+/* Important: the button's own arrival animation holds opacity, and it met "Skip" in the corner. */
 .site:has(+ .gate) :global([data-frame-sound]) {
-  opacity: 0;
+  opacity: 0 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

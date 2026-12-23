@@ -1,17 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 
 import { EnvironmentLayer } from "@/components/environment/EnvironmentLayer";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { DotArrow } from "@/components/primitives/DotArrow";
 import type { Wordmark } from "@/content/projects/wordmarks";
 import { sectionAnchors } from "@/config/sections";
 import { siteContent } from "@/content/site/siteContent";
+import {
+  cancelCaseFlight,
+  launchCaseFlight,
+  prepareCaseFlight,
+  type CaseOpening,
+} from "@/motion/caseFlight";
 import { publishWorkStation, takeWorkFocus } from "@/motion/workChannel";
 import { publishJourneyView } from "@/webgl/journeyChannel";
-import { publishPavilionExhibit } from "@/webgl/pavilionChannel";
+import { publishPavilionExhibit, setPavilionHover } from "@/webgl/pavilionChannel";
 
 import type { WorkDemoMedia } from "./WorkDemo";
 import styles from "./WorkIndex.module.css";
@@ -34,15 +41,32 @@ export type IndexProject = Readonly<{
   wordmark: Wordmark | null;
   /** The recording that opens its case study, played small beside the logo (under it on a phone). */
   demo: IndexDemo | null;
+  /** What its case study opens on; null opens the study without the flight. */
+  opening: CaseOpening | null;
 }>;
 
 /** How long a change of project keeps further input waiting, in ms. */
 const SWAP_MS = 900;
 
+/** A lamp from the path outside: lit for the project on show, dark glass for the rest. */
+function LampMark() {
+  return (
+    <svg className={styles.lamp} viewBox="0 0 16 26" fill="none" aria-hidden="true">
+      <path
+        className={styles.lampGlass}
+        d="M2 2.5c2 1.4 4 1.4 6 .4s4-1 6-.4c-.9 3.3-.3 5.6-.6 8.2C13 14 10.9 16 8 16s-5-2-5.4-5.3C2.3 8.1 2.9 5.8 2 2.5Z"
+      />
+      <path className={styles.lampStem} d="M8 16v7.5" />
+      <circle className={styles.lampLight} cx="8" cy="10" r="2.25" />
+    </svg>
+  );
+}
+
 /** One permanent pavilion; scroll, keys, index and swipes select its exhibit. */
 export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProject[] }>) {
   const [current, setCurrent] = useState(0);
   const busyUntil = useRef(0);
+  const router = useRouter();
   const count = projects.length;
   const ctaRef = useRef<HTMLAnchorElement>(null);
   // Both are read, and cleared, once: kept here so an effect run twice still has them.
@@ -83,6 +107,8 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
       publishJourneyView(null);
       publishWorkStation(null);
       publishPavilionExhibit(null);
+      setPavilionHover(false);
+      cancelCaseFlight();
     },
     [],
   );
@@ -95,6 +121,7 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
   const go = useCallback(
     (next: number) => {
       const now = performance.now();
+      if (document.documentElement.hasAttribute("data-case-flight")) return;
       if (next === currentRef.current || next < 0 || next >= count) return;
       if (now < busyUntil.current) return;
       busyUntil.current = now + SWAP_MS;
@@ -120,6 +147,7 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
   useEffect(() => {
     const inputBlocked = () =>
       Boolean(document.querySelector("[data-site-entry]")) ||
+      document.documentElement.hasAttribute("data-case-flight") ||
       document.documentElement.hasAttribute("data-menu-open");
     let wheelSum = 0;
     let wheelAt = 0;
@@ -204,7 +232,28 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
   }, [step]);
 
   const project = projects[current];
+
+  // The study's opening picture loads once the visitor has settled on its project.
+  useEffect(() => {
+    const opening = project?.opening;
+    if (!opening) return;
+    const timer = window.setTimeout(() => prepareCaseFlight(opening), 1500);
+    return () => window.clearTimeout(timer);
+  }, [project]);
+
   if (!project) return null;
+
+  /** An ordinary click flies into the screen; anything else stays an ordinary link. */
+  const open = (event: MouseEvent<HTMLAnchorElement>) => {
+    rememberWorkReturn(project.slug);
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    if (
+      project.opening &&
+      launchCaseFlight(project.opening, project.href, () => router.push(project.href))
+    )
+      event.preventDefault();
+  };
 
   return (
     <section
@@ -246,17 +295,25 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
         </div>
       ) : null}
 
+      {/* The hanging screen opens its project too. The named link is the one beside it. */}
+      <Link
+        className={styles.screenLink}
+        href={project.href}
+        aria-hidden="true"
+        tabIndex={-1}
+        onClick={open}
+        onPointerEnter={() => setPavilionHover(true)}
+        onPointerLeave={() => setPavilionHover(false)}
+      />
+
       <div className={styles.detail} data-entry-project="" key={project.slug}>
         <h2 className={styles.projectTitle} aria-live="polite">
-          {project.title}
+          <span className={styles.titleRise} data-entry-title="">
+            {project.title}
+          </span>
         </h2>
         <p className={styles.summary}>{project.summary}</p>
-        <Link
-          ref={ctaRef}
-          className={styles.cta}
-          href={project.href}
-          onClick={() => rememberWorkReturn(project.slug)}
-        >
+        <Link ref={ctaRef} className={styles.cta} href={project.href} onClick={open}>
           {project.viewLabel ?? siteContent.work.viewLabel}
           <span className={styles.hidden}> — {project.title}</span>
           <DotArrow className={styles.ctaArrow} />
@@ -272,7 +329,9 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
               aria-label={item.title}
               aria-current={index === current ? "true" : undefined}
               onClick={() => go(index)}
-            />
+            >
+              <LampMark />
+            </button>
           </li>
         ))}
       </ol>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import type { CaseStudyColors } from "@/content/projects";
+import { isCaseFlight, landCaseFlight } from "@/motion/caseFlight";
 
 import { createReelEngine, type ReelEngine } from "./reelEngine";
 import type {
@@ -292,7 +293,7 @@ export function CaseStudyReel({
 }: CaseStudyReelProps) {
   const router = useRouter();
   const [previous] = useState(() => previousVisits.get(`/work/${slug}`) ?? defaultPrevious);
-  const [showLoader] = useState(() => !mountedBefore);
+  const [showLoader] = useState(() => !mountedBefore && !isCaseFlight(`/work/${slug}`));
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -337,6 +338,7 @@ export function CaseStudyReel({
       frames,
       colors,
       nextColors: next?.colors,
+      onLanded: isCaseFlight(`/work/${slug}`) ? landCaseFlight : undefined,
       onBoundaryInView: (boundary) => {
         const adjacent =
           boundary === "next" ? next : boundary === "previous" ? previous : undefined;

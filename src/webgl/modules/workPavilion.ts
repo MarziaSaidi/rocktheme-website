@@ -1,5 +1,6 @@
 import {
   Box3,
+  Color,
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
@@ -8,7 +9,9 @@ import {
   DataTexture,
   EquirectangularReflectionMapping,
   FloatType,
+  LinearFilter,
   PCFSoftShadowMap,
+  Quaternion,
   PMREMGenerator,
   RGBAFormat,
   SpotLight,
@@ -30,13 +33,21 @@ import {
   TextureLoader,
   TorusGeometry,
   TubeGeometry,
+  Vector2,
   Vector3,
   VideoTexture,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import type { CameraPose } from "../core/cameraJourney";
-import { readPavilionExhibit, type PavilionExhibit } from "../pavilionChannel";
+import {
+  readPavilionExhibit,
+  readPavilionFlight,
+  readPavilionHover,
+  subscribePavilionExhibit,
+  type PavilionExhibit,
+  type PavilionFlight,
+} from "../pavilionChannel";
 
 type Variant = "desktop" | "mobile";
 type Placement = { pose: CameraPose; aspect: number; narrow: boolean };
@@ -83,6 +94,9 @@ export function createWorkPavilion(
     uNextAspect: { value: 16 / 9 },
     uScreenAspect: { value: 16 / 9 },
     uProgress: { value: 1 },
+    uPicture: { value: empty },
+    uPictureMix: { value: 0 },
+    uPictureShare: { value: new Vector2(1, 1) },
   };
   const display = new ShaderMaterial({
     uniforms,
@@ -93,6 +107,7 @@ export function createWorkPavilion(
       uniform bool uOldVideo; uniform bool uNextVideo;
       uniform float uOldAspect; uniform float uNextAspect;
       uniform float uScreenAspect; uniform float uProgress;
+      uniform sampler2D uPicture; uniform float uPictureMix; uniform vec2 uPictureShare;
       varying vec2 vUv;
       vec4 contained(sampler2D film, float aspect, bool video) {
         vec2 ratio = uScreenAspect > aspect ? vec2(uScreenAspect/aspect,1.) : vec2(1.,aspect/uScreenAspect);
@@ -108,7 +123,10 @@ export function createWorkPavilion(
         vec3 a=contained(uOld,uOldAspect,uOldVideo).rgb;
         vec3 b=contained(uNext,uNextAspect,uNextVideo).rgb;
         float signal=exp(-abs(vUv.x-edge)*190.)*sin(uProgress*3.14159265);
-        gl_FragColor=vec4(mix(a,b,reveal)+vec3(.82,.77,1.)*signal*1.3,1.);
+        vec3 colour=mix(a,b,reveal)+vec3(.82,.77,1.)*signal*1.3;
+        // The case study's opening frame; past its edge the picture's own ground carries on.
+        if(uPictureMix>0.) colour=mix(colour,texture2D(uPicture,(vUv-.5)/uPictureShare+.5).rgb,uPictureMix);
+        gl_FragColor=vec4(colour,1.);
         #include <colorspace_fragment>
       }`,
   });
@@ -116,7 +134,13 @@ export function createWorkPavilion(
   const screen = new Mesh(screenGeometry, display);
   const panel = new Group();
   panel.add(screen);
-  root.add(panel);
+  // Everything that hangs turns about the roof beam. The inner group undoes the
+  // pivot's offset, so the panel and chains keep the pavilion's own coordinates.
+  const swing = new Group();
+  const hung = new Group();
+  swing.add(hung);
+  root.add(swing);
+  hung.add(panel);
   // Reflection lighting is local to the metal: dark lake below, night sky and
   // a broad moon highlight above. Stone keeps its existing albedo and lighting.
   const skyWidth = 128,
@@ -215,7 +239,7 @@ export function createWorkPavilion(
     const eyeStem = new Mesh(stemGeometry, edgeMaterial);
     panel.add(eyeStem);
     const hanger = new Group();
-    root.add(hanger);
+    hung.add(hanger);
     const hook = new Mesh(hookGeometry, edgeMaterial);
     hook.position.y = 0.09;
     hanger.add(hook);
@@ -253,6 +277,108 @@ export function createWorkPavilion(
   // A confined reflected highlight balances the darker right roof attachment.
   const attachmentLight = new PointLight(0xe6e1f2, 0, 1.5, 2);
   root.add(attachmentLight);
+  // The film lights the stone around it, in whatever colour it is showing.
+  const glow = new PointLight(0xffffff, 0, 14, 2);
+  root.add(glow);
+  const glowColour = new Color(0, 0, 0);
+  const glowTarget = new Color(0, 0, 0);
+  const sampler = document.createElement("canvas");
+  sampler.width = 16;
+  sampler.height = 9;
+  const samplerContext = sampler.getContext("2d", { willReadFrequently: true });
+  let sampleWait = 0;
+  let warmth = 0;
+  /** The film's light: its pixels weighted by brightness, so a dark ground does not grey it. */
+  function sampleGlow(source: CanvasImageSource) {
+    if (!samplerContext) return;
+    samplerContext.drawImage(source, 0, 0, sampler.width, sampler.height);
+    const { data } = samplerContext.getImageData(0, 0, sampler.width, sampler.height);
+    let r = 0,
+      g = 0,
+      b = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      r += (data[i]! / 255) ** 2.2;
+      g += (data[i + 1]! / 255) ** 2.2;
+      b += (data[i + 2]! / 255) ** 2.2;
+    }
+    const n = data.length / 4;
+    const peak = Math.max(r, g, b) / n;
+    // A floor keeps a near-black film from switching the light off; the root evens out a white one.
+    const level = peak > 0 ? (0.12 + Math.sqrt(peak)) / peak / n : 0;
+    glowTarget.setRGB(r * level, g * level, b * level);
+  }
+  // Swing (toward the visitor) and turn, as damped springs: offset and speed.
+  const sway = { tilt: 0, tiltSpeed: 0, turn: 0, turnSpeed: 0 };
+
+  // The flight into the screen (see src/motion/caseFlight.ts).
+  let flying: {
+    request: PavilionFlight;
+    time: number;
+    picture: HTMLCanvasElement | null;
+    texture: CanvasTexture | null;
+    pictureAt: number;
+    ended: boolean;
+  } | null = null;
+  const flightEnd = new PerspectiveCamera();
+  const flightTint = new Color();
+  const flightCentre = new Vector3();
+  const flightNormal = new Vector3();
+  const restPosition = new Vector3();
+  const restTurn = new Quaternion();
+  const FLIGHT_SECONDS = 1.6;
+  const easeFlight = (t: number) => {
+    const x = Math.min(1, Math.max(0, t));
+    return x * x * x * (x * (x * 6 - 15) + 10);
+  };
+  function updateFlight(dt: number) {
+    const request = readPavilionFlight();
+    if (!request) {
+      if (flying) {
+        flying.texture?.dispose();
+        uniforms.uPicture.value = empty;
+        uniforms.uPictureMix.value = 0;
+        flying = null;
+      }
+      return;
+    }
+    if (flying?.request !== request) {
+      const started = {
+        request,
+        time: 0,
+        picture: null,
+        texture: null,
+        pictureAt: 0,
+        ended: false,
+      } as NonNullable<typeof flying>;
+      flying = started;
+      flightTint.set(request.tint);
+      // As bright as any film's light, whatever shade the study uses.
+      flightTint.multiplyScalar(1 / Math.max(flightTint.r, flightTint.g, flightTint.b, 0.01));
+      void request.picture.then((picture) => {
+        if (flying !== started || destroyed) return;
+        const texture = new CanvasTexture(picture);
+        texture.colorSpace = SRGBColorSpace;
+        texture.generateMipmaps = false;
+        texture.minFilter = LinearFilter;
+        started.picture = picture;
+        started.texture = texture;
+        uniforms.uPicture.value = texture;
+      });
+    }
+    const step = Math.min(dt, 1 / 24);
+    // Without its picture yet, the camera waits short of the screen.
+    const limit = flying.picture ? FLIGHT_SECONDS : FLIGHT_SECONDS * 0.6;
+    // Ended only after the last pose has been drawn, so the held picture replaces an identical one.
+    if (flying.time >= FLIGHT_SECONDS && !flying.ended && flying.pictureAt >= 1) {
+      flying.ended = true;
+      flying.request.onEnd(flying.picture);
+    }
+    flying.time = Math.min(limit, flying.time + step);
+    if (flying.texture && flying.time > FLIGHT_SECONDS * 0.42)
+      flying.pictureAt = Math.min(1, flying.pictureAt + step / 0.5);
+    uniforms.uPictureMix.value = easeFlight(flying.pictureAt);
+  }
+
   const sweep = new PointLight(0xded6ff, 0, 16, 2);
   root.add(sweep);
 
@@ -357,8 +483,7 @@ export function createWorkPavilion(
     );
   }
   function layoutPanel() {
-    const phone = Math.min(window.innerWidth, window.innerHeight) < 600;
-    const maxWidth = modelVariant === "mobile" ? (phone ? 5.02 : 4.35) : 8.7;
+    const maxWidth = modelVariant === "mobile" ? 5.4 : 9.8;
     const height = Math.min(maxWidth / activeAspect, 6.8),
       width = height * activeAspect;
     screen.scale.set(width, height, 1);
@@ -399,6 +524,8 @@ export function createWorkPavilion(
     // Gravity keeps the frame vertical; native film dimensions are unchanged.
     // Its centre of mass and suspension eyes share the same depth.
     panel.rotation.x = 0;
+    swing.position.set(0, 8.735, panel.position.z);
+    hung.position.copy(swing.position).negate();
     suspensions.forEach(({ eye, eyeStem, hanger, links, mount, anchor, stud, bolts }, i) => {
       eye.position.set((i === 0 ? -1 : 1) * width * 0.4, height / 2 + 0.14, -0.055);
       eyeStem.position.set(eye.position.x, height / 2 + 0.045, eye.position.z);
@@ -447,14 +574,16 @@ export function createWorkPavilion(
     const isPortrait = portrait(),
       landscape = narrow && !isPortrait && window.innerHeight <= 450;
     const stacked = isPortrait || (narrow && !landscape);
+    const phone = Math.min(window.innerWidth, window.innerHeight) < 600;
     const camera = new PerspectiveCamera(pose.fov, aspect, 0.1, 420);
     camera.position.copy(pose.eye);
     camera.lookAt(pose.target);
     camera.updateMatrixWorld();
-    const baseY = stacked ? 0.605 : landscape ? 0.82 : 0.84;
-    const x = landscape ? -0.48 : stacked ? 0 : -0.04;
+    const baseY = stacked ? (phone ? 0.66 : 0.64) : landscape ? 0.95 : 0.91;
+    const x = landscape ? -0.3 : stacked ? 0 : -0.14;
     const ray = new Vector3(x, 1 - baseY * 2, 0.5).unproject(camera).sub(pose.eye).normalize();
-    const distance = Math.max(8, -pose.eye.y / Math.min(-0.015, ray.y));
+    // A desktop stands a little nearer, so the roof clears the index at the top left.
+    const distance = Math.max(stacked ? 8 : 6.8, -pose.eye.y / Math.min(-0.015, ray.y));
     root.position.copy(pose.eye).addScaledVector(ray, distance);
     root.position.y = 0.01;
     // Face the actual eye from the off-centre exhibit position, so one side's
@@ -466,13 +595,19 @@ export function createWorkPavilion(
       .dot(camera.getWorldDirection(new Vector3()));
     const fieldHeight = 2 * depth * Math.tan((pose.fov * Math.PI) / 360);
     const size = modelBounds.getSize(new Vector3());
-    const phone = Math.min(window.innerWidth, window.innerHeight) < 600;
     const maxWidth = landscape
-      ? aspect * (phone ? 0.45 : 0.48)
+      ? aspect * 0.7
       : isPortrait
-        ? aspect * (phone ? 0.86 : 0.91)
-        : aspect * 0.6;
-    const maxHeight = landscape ? (phone ? 0.64 : 0.7) : stacked ? (phone ? 0.5 : 0.55) : 0.78;
+        ? aspect * (phone ? 1.2 : 1)
+        : aspect * 0.72;
+    // On a desktop the roof stays under the index, whose rows end about 160px down.
+    const maxHeight = landscape
+      ? 1.1
+      : stacked
+        ? phone
+          ? 0.62
+          : 0.6
+        : Math.min(0.78, baseY - 170 / window.innerHeight);
     let scale = fieldHeight * Math.min(maxWidth / size.x, maxHeight / size.y);
     root.scale.setScalar(scale);
     root.updateMatrixWorld(true);
@@ -508,7 +643,11 @@ export function createWorkPavilion(
     attachmentLight.distance = 1.5 * scale;
     fill.distance = 22 * scale;
     sweep.distance = 16 * scale;
+    glow.distance = 14 * scale;
     layoutPanel();
+    // The page's copy of the screen's place is the screen at rest.
+    swing.rotation.x = 0;
+    panel.rotation.y = 0;
     root.updateMatrixWorld(true);
     const a = new Vector3(-0.5, 0.5, 0).applyMatrix4(screen.matrixWorld).project(camera);
     const b = new Vector3(0.5, -0.5, 0).applyMatrix4(screen.matrixWorld).project(camera);
@@ -570,6 +709,8 @@ export function createWorkPavilion(
         age = oldTexture && !reducedMotion ? 0 : 1;
         uniforms.uProgress.value = age;
         screenReady = true;
+        sampleGlow(texture.image as HTMLImageElement);
+        if (!reducedMotion) sway.tiltSpeed += 0.07;
         screen.visible = true;
         layout();
         ready();
@@ -622,6 +763,9 @@ export function createWorkPavilion(
     else activeVideo.play().catch(() => undefined);
   };
   document.addEventListener("visibilitychange", onVisibility);
+  // Reduced motion draws no frames of its own, so a change of project has to ask
+  // for one; otherwise the screen keeps the last project's poster.
+  const unsubscribeExhibit = subscribePavilionExhibit(invalidate);
   return {
     place(pose: CameraPose, aspect: number, narrow: boolean) {
       placement = {
@@ -637,7 +781,7 @@ export function createWorkPavilion(
       ensureModel();
       ready();
     },
-    update(dt: number) {
+    update(dt: number, pointer: { x: number; y: number } | null = null) {
       root.visible = station !== null && model !== null;
       if (station === null) {
         activeVideo?.pause();
@@ -649,14 +793,82 @@ export function createWorkPavilion(
       uniforms.uProgress.value = reducedMotion ? 1 : age;
       sweep.position.set((age - 0.5) * screen.scale.x, 4.85, panel.position.z + 1);
       sweep.intensity = reducedMotion ? 0 : Math.sin(age * Math.PI) * 65 * lightScale;
+      if (activeVideo && activeVideo.readyState >= 2 && (sampleWait -= dt) <= 0) {
+        sampleWait = 0.12;
+        sampleGlow(activeVideo);
+      }
+      const ease = reducedMotion ? 1 : 1 - Math.exp(-dt * 5);
+      const hovered = readPavilionHover();
+      glowColour.lerp(glowTarget, ease);
+      warmth += ((hovered ? 1 : 0) - warmth) * ease;
+      glow.color.copy(glowColour);
+      glow.position.set(0, 3.4, panel.position.z + 1.6);
+      updateFlight(dt);
+      // The film's light comes up over the stone first; the camera follows it in.
+      const flood = flying ? easeFlight(flying.time / 0.5) : 0;
+      glow.color.lerp(flightTint, flood * 0.9);
+      glow.distance = (14 + flood * 22) * root.scale.x;
+      glow.intensity = (260 + warmth * 150 + flood * 520) * lightScale;
+      if (!reducedMotion) {
+        // Two chains let it swing fore and aft and turn a little, as a real sign does.
+        const step = Math.min(dt, 1 / 30);
+        const tilt = (pointer ? pointer.y * 0.012 : 0) - (hovered ? 0.014 : 0);
+        const turn = pointer ? pointer.x * 0.016 : 0;
+        sway.tiltSpeed += ((tilt - sway.tilt) * 9 - sway.tiltSpeed * 1.7) * step;
+        sway.turnSpeed += ((turn - sway.turn) * 7 - sway.turnSpeed * 1.9) * step;
+        sway.tilt += sway.tiltSpeed * step;
+        sway.turn += sway.turnSpeed * step;
+        const hang = flying ? 1 - easeFlight(flying.time / 0.9) : 1;
+        swing.rotation.x = sway.tilt * hang;
+        panel.rotation.y = sway.turn * hang;
+      }
       if (!document.hidden && activeVideo?.paused && activeVideo.readyState >= 2)
         activeVideo.play().catch(() => undefined);
     },
+    /** Moves the camera along the flight; the returned call puts it back after the frame is drawn. */
+    flyCamera(view: PerspectiveCamera): (() => void) | null {
+      if (!flying) return null;
+      const near = view.near;
+      restPosition.copy(view.position);
+      restTurn.copy(view.quaternion);
+      screen.updateWorldMatrix(true, false);
+      flightCentre.setFromMatrixPosition(screen.matrixWorld);
+      flightNormal.set(0, 0, 1).transformDirection(screen.matrixWorld);
+      const width = screen.scale.x * root.scale.x;
+      const height = screen.scale.y * root.scale.y;
+      // Where the screen just covers the view, whichever of its sides is the shorter.
+      const seen = Math.min(height, width / view.aspect);
+      uniforms.uPictureShare.value.set((seen * view.aspect) / width, seen / height);
+      const close = seen / 2 / Math.tan((view.fov * Math.PI) / 360);
+      flightEnd.position.copy(flightCentre).addScaledVector(flightNormal, close);
+      flightEnd.up.set(0, 1, 0);
+      flightEnd.lookAt(flightCentre);
+      // A shorter tail than the light's: the landing carries on from here.
+      const along = Math.min(1, Math.max(0, (flying.time - 0.12) / (FLIGHT_SECONDS - 0.12)));
+      const travel = along * along * (3 - 2 * along);
+      // Even growth on screen: the distance left shrinks by a steady ratio, not a steady amount.
+      const far = restPosition.distanceTo(flightCentre);
+      const left = far * Math.pow(close / far, travel);
+      view.position.lerpVectors(restPosition, flightEnd.position, (far - left) / (far - close));
+      view.quaternion.slerpQuaternions(restTurn, flightEnd.quaternion, travel);
+      view.near = Math.min(near, close * 0.2);
+      view.updateProjectionMatrix();
+      view.updateMatrixWorld();
+      return () => {
+        view.position.copy(restPosition);
+        view.quaternion.copy(restTurn);
+        view.near = near;
+        view.updateProjectionMatrix();
+        view.updateMatrixWorld();
+      };
+    },
     destroy() {
       destroyed = true;
+      flying?.texture?.dispose();
       modelRequest++;
       mediaRequest++;
       document.removeEventListener("visibilitychange", onVisibility);
+      unsubscribeExhibit();
       releaseVideo();
       if (model) disposeModel(model);
       activeTexture?.dispose();

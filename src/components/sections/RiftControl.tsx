@@ -88,7 +88,9 @@ export function RiftControl() {
     const floor = window.innerWidth < 768 ? 96 : margin;
     const x = seen.x + seen.width / 2 - words.offsetWidth / 2;
     const y = seen.y + seen.height / 2 - words.offsetHeight / 2;
-    const left = Math.min(Math.max(x, margin), window.innerWidth - margin - words.offsetWidth);
+    // An upright phone keeps the chapter rail in its right margin.
+    const rail = window.innerWidth < 768 ? 36 : margin;
+    const left = Math.min(Math.max(x, margin), window.innerWidth - rail - words.offsetWidth);
     const top = Math.min(Math.max(y, 72), window.innerHeight - floor - words.offsetHeight);
     words.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
   }, [seen]);
@@ -349,8 +351,7 @@ export function RiftControl() {
           }}
           onClick={(event) => event.preventDefault()}
           onContextMenu={(event) => event.preventDefault()}
-        >
-        </button>
+        ></button>
       )}
       {seen && phase !== "crossing" && (
         <span

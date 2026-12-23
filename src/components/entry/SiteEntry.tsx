@@ -25,6 +25,9 @@ import {
 import styles from "./SiteEntry.module.css";
 import { IntroDoorway, type IntroDoorwayHandle } from "./IntroDoorway";
 
+/** The pages the entrance stands in front of. */
+const ENTRANCE_PATHS = new Set(["/", "/about", "/my-world", "/experiment"]);
+
 const ENTRY_KEY = "marzia-saidi:entered";
 const ENTRY_EVENT = "marzia-saidi:entry-change";
 
@@ -105,11 +108,13 @@ function rememberJourney(): void {
 export function SiteEntry({ children }: Readonly<{ children: React.ReactNode }>) {
   const pathname = usePathname();
   const onStudy = pathname?.startsWith("/work/") ?? false;
+  // An address that leads nowhere says so at once, without the walk in.
+  const hasEntrance = ENTRANCE_PATHS.has(pathname);
   useEffect(() => {
     if (onStudy) markInsideSite();
   }, [onStudy]);
   // A link to a case study (from a CV or an email) opens on the work, not the entrance.
-  if (onStudy) return <>{children}</>;
+  if (!hasEntrance) return <>{children}</>;
   return <CinematicEntry>{children}</CinematicEntry>;
 }
 function CinematicEntry({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -184,6 +184,13 @@
   }
 }
 
+/* An upright phone's titles run almost the full width of the upper half: the rail stands below them. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .rail {
+    top: 65%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stop[data-state="current"] .mark path {
     animation: none;
