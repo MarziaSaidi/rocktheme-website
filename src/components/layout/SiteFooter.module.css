@@ -471,7 +471,7 @@
 }
 
 .dive {
-  height: 420svh;
+  height: 210svh;
 }
 
 /*
@@ -548,5 +548,40 @@
 @media (min-width: 48rem) and (max-width: 63.99rem) {
   .stage .baseline {
     padding-inline-end: calc(var(--frame-margin) + 3.5rem);
+  }
+}
+
+/* A phone on its side: the invitation and its link side by side, under the header's shade. */
+@media (max-height: 450px) and (min-aspect-ratio: 1/1) and (max-width: 63.99rem) {
+  .stage .inner {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2rem;
+    padding-block-start: 5.25rem;
+    padding-inline-end: calc(var(--frame-margin) + 2.5rem);
+  }
+
+  .stage .invitation {
+    display: block;
+    flex: 1 1 auto;
+  }
+
+  .invitation .headline {
+    font-size: 2rem;
+  }
+
+  .invitation .lead {
+    margin-block-start: 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  .stage .conversation {
+    flex: 0 1 13rem;
+  }
+
+  .baseline {
+    padding-block: var(--space-3);
   }
 }

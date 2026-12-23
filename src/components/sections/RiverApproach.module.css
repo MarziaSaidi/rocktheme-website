@@ -1,0 +1,11 @@
+.approach {
+  height: 120svh;
+  pointer-events: none;
+}
+
+/* No camera move to make room for. */
+@media (prefers-reduced-motion: reduce) {
+  .approach {
+    height: 30svh;
+  }
+}

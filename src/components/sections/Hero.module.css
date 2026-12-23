@@ -13,7 +13,8 @@
   flex-direction: column;
   /* svh: a phone's browser bars sliding must not move everything below. */
   min-height: 100svh;
-  padding-block-start: calc(var(--header-height) + var(--space-8));
+  --stage-top: calc(var(--header-height) + var(--space-8));
+  padding-block-start: var(--stage-top);
   overflow: hidden;
   isolation: isolate;
 }
@@ -195,6 +196,24 @@
     filter: opacity(calc(1 - var(--gone)));
   }
 
+  /*
+   * The hero scrolls away here, and dissolves just under the name instead of
+   * passing behind it. `--arrival` runs to 1 over 170svh of scroll; the edge
+   * is that scroll, less where this block starts.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(:root[data-journey]) .inner {
+      --edge: calc(
+        var(--arrival, 0) * 170svh + var(--frame-top) + var(--edge-gap, 1.75rem) - var(--stage-top)
+      );
+      mask-image: linear-gradient(
+        to bottom,
+        transparent var(--edge),
+        #000 calc(var(--edge) + 2.5rem)
+      );
+    }
+  }
+
   /* Clear of the side navigation at the left edge's middle. */
   .inner {
     padding-inline: calc(var(--frame-margin) + 2 * var(--frame-pitch)) var(--frame-margin);
@@ -219,7 +238,7 @@
 
 @media (max-width: 47.99rem) {
   .stage {
-    padding-block-start: calc(var(--header-height) + var(--space-6));
+    --stage-top: calc(var(--header-height) + var(--space-6));
   }
 
   .inner {
@@ -319,6 +338,37 @@
 /* A short phone: the gaps close up so the lead stays above the moon. */
 @media (max-width: 47.99rem) and (max-height: 46rem) {
   .lead {
+    margin-block-start: var(--space-3);
+    padding-block-start: var(--space-3);
+  }
+}
+
+/* A phone on its side: the whole hero on one short screen, under the header's shade. */
+@media (max-height: 450px) and (min-aspect-ratio: 1/1) and (max-width: 63.99rem) {
+  .stage {
+    --edge-gap: -0.5rem;
+    --stage-top: 5rem;
+  }
+
+  .statement {
+    padding-block-start: 0;
+  }
+
+  .statement .headline {
+    font-size: 13svh;
+  }
+
+  /* The lead takes the cue's place at the foot of the screen. */
+  .scroll {
+    display: none;
+  }
+
+  .role {
+    margin-block-end: var(--space-2);
+  }
+
+  .lead {
+    max-width: none;
     margin-block-start: var(--space-3);
     padding-block-start: var(--space-3);
   }

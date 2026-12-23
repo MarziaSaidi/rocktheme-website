@@ -158,6 +158,8 @@ void main() {
 const WINDOW_FRAGMENT = /* glsl */ `
 uniform sampler2D uWorld;
 uniform float uHasWorld;
+/** 0 at rest, 1 once the crossing is under way: the hall's sign lights up. */
+uniform float uSign;
 /** Drawing-buffer centre and size of the captured world on screen, in pixels. */
 uniform vec4 uFrame;
 /** Where the world sits relative to that framing, in pixels; it settles to 0. */
@@ -187,6 +189,10 @@ void main() {
   vec3 world = uHasWorld > 0.5
     ? texture2D(uWorld, clamp(uv, 0.001, 0.999)).rgb
     : vec3(0.78, 0.85, 0.93);
+  // The hall's lit sign stands top left. At rest only a letter or two of it
+  // would show in the gap, reading as a scrap of white, so it stays dark.
+  float sign = (1.0 - smoothstep(0.34, 0.37, uv.x)) * smoothstep(0.70, 0.74, uv.y);
+  world = mix(world, min(world, vec3(0.02, 0.03, 0.09)), sign * (1.0 - uSign));
   // Bright air where the other world's daylight pours through.
   world += vec3(0.85, 0.9, 1.0) * uGlow * 0.12;
   // Its ground melts into lavender mist towards the waterline, so the day
@@ -300,6 +306,7 @@ export function createRift(scene: Scene, reducedMotion: boolean): Rift {
     uniforms: {
       uWorld: { value: null as Texture | null },
       uHasWorld: { value: 0 },
+      uSign: { value: 0 },
       uFrame: { value: frameData },
       uShift: { value: shift },
       uPresence: { value: 0 },
@@ -688,6 +695,7 @@ export function createRift(scene: Scene, reducedMotion: boolean): Rift {
         .copy(flight ? flight.shift : shift)
         .multiplyScalar(settle * ratio);
       windowUniforms.uPresence!.value = solid;
+      windowUniforms.uSign!.value = smootherstep(progress / 0.4);
       windowUniforms.uGlow!.value = engagedness * 0.5 + held * 0.5;
 
       // The last stretch: the opening is all there is.

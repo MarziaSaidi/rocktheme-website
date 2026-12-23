@@ -14,8 +14,14 @@ import { BEATS, storyProgress } from "./bioPacing";
 const TURNS = BEATS.slice(1, -1);
 /** The last beat invites the visitor in: the rift shows its press-and-hold cue. */
 const INVITE = BEATS.length - 2;
-/** Slack, as a share of the viewport, in deciding that the sticky stage is pinned. */
+/** Slack, as a share of the viewport, in deciding that the sticky stage has unpinned. */
 const PINNED = 0.02;
+/**
+ * Slack in pixels in deciding that it has pinned: only a rounding error. The
+ * dust aims at where the words stand when it sets off, so a title that formed
+ * with the stage still a few pixels short landed beside its own words.
+ */
+const PINNED_PX = 1;
 /**
  * A jump (a chapter-rail glide, a link, a fling) moves the page faster than
  * the camera's spring follows it, in viewports per second. A title shown at
@@ -272,7 +278,7 @@ export function BioStory() {
           // Only while the stage is pinned: a title that formed before it pinned
           // would ride up the page with the scroll, and one leaving after it
           // unpinned would be carried off before it had crumbled.
-          const inScene = box.top <= viewport * PINNED && box.bottom >= viewport * (1 - PINNED);
+          const inScene = box.top <= PINNED_PX && box.bottom >= viewport * (1 - PINNED);
           const turn = TURNS.findIndex((at) => progress < at);
           const index = !inScene ? -1 : turn === -1 ? TURNS.length : turn;
           if (index >= 0) story.dataset.beat = String(index);

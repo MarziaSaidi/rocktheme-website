@@ -148,7 +148,7 @@
    * heading 1.5, copy 1.25 (line height 1.4); all tracked -0.03em.
    */
   --about-root: min(4.267vw, 1rem);
-  --text-about-headline: calc(2.25 * var(--about-root));
+  --text-about-story: min(11.7vw, 5.5svh);
   --text-about-heading: calc(1.5 * var(--about-root));
   --text-about-copy: calc(1.25 * var(--about-root));
   --tracking-about: -0.03em;
@@ -191,6 +191,14 @@
 @media (min-width: 62.5rem) {
   :root {
     --about-root: clamp(0.875rem, 0.926vw, 1.125rem);
+    --text-about-story: min(3.75vw, 6svh);
+  }
+}
+
+/* A phone on its side has little height to share, and room across. */
+@media (max-height: 450px) and (min-aspect-ratio: 1/1) and (max-width: 63.99rem) {
+  :root {
+    --text-about-story: 10.5svh;
   }
 }
 

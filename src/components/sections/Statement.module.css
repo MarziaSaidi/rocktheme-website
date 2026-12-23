@@ -1,7 +1,8 @@
 .section {
   position: relative;
   z-index: var(--layer-content);
-  padding-block: calc(var(--section-spacing) * 1.15 + 8svh) 80svh;
+  /* The camera leaves the rift on this; the river after it is the footer's. */
+  padding-block: calc(var(--section-spacing) * 1.15 + 8svh) 20svh;
   overflow: clip;
   isolation: isolate;
 }
@@ -32,12 +33,18 @@
 .title {
   margin: 0;
   font-family: var(--font-technical);
-  /* The About headline size, as the hero (tokens.css). */
-  font-size: var(--text-about-headline);
+  /* The page's story, a step under the hero's fur (tokens.css). */
+  font-size: var(--text-about-story);
   font-weight: 400;
   line-height: 1;
   letter-spacing: var(--tracking-about);
   color: var(--color-text-primary);
+}
+/* Without motion the titles scroll with the page, across the moon as well. */
+.story:not([data-motion]) :is(.title, .steps) {
+  text-shadow:
+    0 2px 14px #08050d,
+    0 0 5px #08050d;
 }
 .titleLine {
   display: block;
@@ -166,7 +173,7 @@
 
 @media (max-width: 1023px) {
   .section {
-    padding-block: calc(var(--section-spacing) * 1.15 + 20svh) 60svh;
+    padding-block: calc(var(--section-spacing) * 1.15 + 20svh) 20svh;
   }
   .passage {
     max-width: min(38rem, 78vw);
@@ -174,7 +181,7 @@
   .story[data-motion] .stage {
     align-items: flex-start;
   }
-  /* Below the header's shade, which would dim the steps label (as In short). */
+  /* Below the header's shade, which would dim the steps label. */
   .story[data-motion] .inner {
     padding-block-start: calc((var(--frame-row) + 2rem) * 1.45);
   }

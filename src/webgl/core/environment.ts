@@ -989,13 +989,13 @@ export function createEnvironment(options: EnvironmentOptions): Environment | nu
       // range and moon give way to the river's; the rift stands at its head.
       heroLandscape.setPresence(0, 1, 1, 0);
       monolith.setRangePresence(0);
-      // The rift is not in the river view: it comes as "In short" gives way to the story.
+      // The rift is not in the river view: it comes as the camera comes up the river to the story.
       rift.setPresence(
         Math.max(
           0,
           Math.min(
             1,
-            (shownScroll - upriver.factsEnd) / Math.max(1, upriver.story[0]! - upriver.factsEnd),
+            (shownScroll - upriver.approach) / Math.max(1, upriver.story[0]! - upriver.approach),
           ),
         ),
       );

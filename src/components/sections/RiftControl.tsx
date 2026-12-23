@@ -368,7 +368,7 @@ export function RiftControl() {
           Hold to move to the next world
         </span>
       )}
-      <span id="rift-hint" className={styles.hint}>
+      <span id="rift-hint" hidden>
         Press and hold
       </span>
     </>

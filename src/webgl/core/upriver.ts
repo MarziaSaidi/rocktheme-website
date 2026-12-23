@@ -7,8 +7,8 @@ import type { Vector3Tuple } from "../sceneTypes";
  *
  * The About page as one valley. The willow river is moved under the hero, so
  * the approved robot framing opens onto it; the rift stands at the river's
- * head with the moon behind its peak. The camera goes up the river through
- * "In short" and the bio's beats, then on past the rift to the valley's
+ * head with the moon behind its peak. The camera goes up the river to
+ * the bio's beats, then on past the rift to the valley's
  * head for Contact. Every key is authored in the river's own frame (it looks down -z
  * from its mouth); the robot's perch sits at local (0, -0.5, -24).
  */
@@ -75,7 +75,8 @@ export function riverView(aspect: number): Key {
   const fov =
     (2 * Math.atan((Math.tan((43 * Math.PI) / 360) * (1850 / 850)) / aspect) * 180) / Math.PI;
   const eye: Vector3Tuple = [0.4, 5.34, 51.42];
-  const look: Vector3Tuple = [-0.0247, 0.12, -0.9925];
+  // A touch further left than the old page looked: it sets the moon clear of the headline.
+  const look: Vector3Tuple = [-0.042, 0.12, -0.9925];
   return key(
     eye,
     [eye[0] + look[0] * 55, eye[1] + look[1] * 55, eye[2] + look[2] * 55],
@@ -98,11 +99,10 @@ export const UPRIVER_RIFT = {
 
 /** Scroll positions the route is pinned to, measured from the page. */
 export type UpriverAnchors = Readonly<{
-  /** "In short" starts to come up the screen: the hero hold ends. */
+  /** The open river starts to come up the screen: the hero hold ends. */
   holdEnd: number;
-  /** The pinned facts track: top and last pinned offset. */
-  factsStart: number;
-  factsEnd: number;
+  /** The top of the open river: the camera passes here on its way to the bio. */
+  approach: number;
   /** The bio story at progress 0, 0.15, 0.3 … (one per entry in STORY_KEYS). */
   story: readonly number[];
   /** Contact starts to come up the screen, and the page's end. */
@@ -178,7 +178,6 @@ function solve(shot: Shot, aspect: number): Key {
  */
 const DESK: Record<string, Shot> = {
   passing: { angle: -6, distance: 80, height: 2.2, screenX: 0.62, aimY: 6, fov: 44, rest: false },
-  facts: { angle: -8, distance: 62, height: 2.4, screenX: 0.64, aimY: 7, fov: 44 },
   name: { angle: -12, distance: 38, height: 2.6, screenX: 0.66, aimY: 7.2, fov: 42 },
   draw: { angle: -18, distance: 35, height: 2.4, screenX: 0.66, aimY: 7, fov: 42 },
   build: { angle: -24, distance: 35, height: 5, screenX: 0.66, aimY: 6.6, fov: 42 },
@@ -269,8 +268,7 @@ export function upriverKeys(_hero: PosePoint, anchors: UpriverAnchors, aspect: n
   const keys: { at: number; pose: Key }[] = [
     { at: 0, pose: { ...hero, rest: true } },
     { at: anchors.holdEnd, pose: heroHold(hero) },
-    { at: anchors.factsStart, pose: shot("passing") },
-    { at: anchors.factsEnd, pose: shot("facts") },
+    { at: anchors.approach, pose: shot("passing") },
     ...STORY_KEYS.map((_, i) => ({ at: anchors.story[i]!, pose: beats[i >> 1]! })),
     { at: anchors.diveStart, pose: narrow ? SURFACE_PORTRAIT : SURFACE },
     { at: anchors.diveMid, pose: narrow ? DIP_PORTRAIT : DIP },

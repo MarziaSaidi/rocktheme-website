@@ -110,16 +110,6 @@
   border-inline-end-width: 1px;
 }
 
-/* Read by assistive technology through aria-describedby only. */
-.hint {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /*
  * Once the camera is on its way through, the page's sentence, header and
  * the bio's dust stay behind.

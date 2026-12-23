@@ -143,34 +143,34 @@ export function SceneCanvas({ onStats, workMarks }: SceneCanvasProps) {
       const upriverPage = document.querySelector<HTMLElement>("[data-upriver]");
       if (upriverPage) {
         const end = Math.max(0, document.documentElement.scrollHeight - viewport);
-        const track = document.querySelector<HTMLElement>("[data-river-hold]");
+        const approach = document.querySelector<HTMLElement>("[data-river-approach]");
         const story = document.querySelector<HTMLElement>("[data-bio-story]");
         const footer = document.getElementById(sectionAnchors.footer);
         const dive = document.querySelector<HTMLElement>("[data-footer-dive]");
         const top = (element: HTMLElement | null, fallback: number) =>
           element ? element.getBoundingClientRect().top + window.scrollY : fallback;
-        const trackTop = top(track, viewport);
-        const trackEnd = track ? trackTop + track.offsetHeight - viewport : trackTop + viewport;
+        const approachTop = top(approach, viewport);
         return {
           workStart: 0,
           workEnd: 0,
           descentEnd: 0,
           // The hero copy leaves on the arrival's progress (--arrival 0.26 to 0.41):
-          // over this span it is gone as "In short" comes up the screen.
-          about: Math.max(1, trackTop * 1.7),
+          // over this span it is gone as the open river comes up the screen.
+          about: Math.max(1, approachTop * 1.7),
           contact: end,
           upriver: {
-            holdEnd: Math.max(1, trackTop - viewport * 1.1),
-            factsStart: trackTop,
-            factsEnd: trackEnd,
+            holdEnd: Math.max(1, approachTop - viewport * 1.1),
+            approach: approachTop,
             story: STORY_KEYS.map((progress) =>
-              story ? scrollForProgress(story, progress) : trackEnd + viewport * (1 + progress * 4),
+              story
+                ? scrollForProgress(story, progress)
+                : approachTop + viewport * (1 + progress * 4),
             ),
             contactStart: top(footer, end) - viewport,
             // PROTOTYPE underwater: the dive runs down the footer's spacer.
             diveStart: top(dive, end) - viewport * 0.35,
-            diveMid: top(dive, end) + viewport * 1.55,
-            reefMid: top(dive, end) + viewport * 2.95,
+            diveMid: top(dive, end) + viewport * 0.8,
+            reefMid: top(dive, end) + viewport * 1.5,
             end,
           },
         };

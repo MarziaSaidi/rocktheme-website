@@ -50,36 +50,6 @@ export const siteContent = {
     nextLabel: "Next project",
     previousLabel: "Previous project",
   },
-  inShort: {
-    label: "In short",
-    rows: [
-      {
-        label: "Who I am",
-        // Marzia's own words (2026-12-05), read first by the river.
-        items: [
-          {
-            text: "I’ve spent 2 years shipping consumer products at scale. I think in systems, build in code, and always leave room for a little fun.",
-          },
-        ],
-      },
-      {
-        label: "What I do",
-        items: [
-          { text: "Product design" },
-          { text: "Interface design" },
-          { text: "Front-end engineering" },
-          { text: "3D for the web" },
-        ],
-      },
-      {
-        label: "Background",
-        items: [
-          { text: "Computer science" },
-          { text: "Google UX Design certificate", year: "2023" },
-        ],
-      },
-    ],
-  },
   statement: {
     /**
      * Five beats, one idea each. Line breaks belong to the editorial

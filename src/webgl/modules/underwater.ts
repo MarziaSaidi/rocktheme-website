@@ -51,6 +51,13 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 export type UnderwaterPose = Readonly<{ eye: Vector3; target: Vector3; fov: number }>;
 
+/**
+ * The light from the surface on an upright screen. Its tall view takes in far
+ * more of the bright water overhead than a wide one, so the light is turned
+ * down until both read as the same deep water.
+ */
+const PORTRAIT_LIGHT = 0.6;
+
 /** Depth of the sand, in metres under the river's surface. */
 export const SAND_Y = -36;
 
@@ -408,6 +415,7 @@ export function createUnderwater(origin: Vector3) {
     uCamDepth: { value: 0 },
     uTime: { value: 0 },
   };
+  const high = water.uHigh.value.clone();
 
   // ---------------------------------------------------------------- the dome
   const dome = new Mesh(
@@ -1432,16 +1440,14 @@ export function createUnderwater(origin: Vector3) {
     });
     fish.instanceMatrix.needsUpdate = true;
 
-    // The ray: one slow pass overhead, left to right, then round again.
+    // The ray: one slow pass over the sand, left to right, then round again. It
+    // keeps under the contact link and over the words in the sand.
+    const RAY_Y = SAND_Y + 4.2;
     const ra = rayTime * 0.06 - 2.0;
-    const rp = L(
-      -15 + Math.sin(ra) * 18,
-      SAND_Y + 9 + Math.sin(ra * 2) * 0.6,
-      -84 + Math.cos(ra) * 5,
-    );
+    const rp = L(-15 + Math.sin(ra) * 18, RAY_Y + Math.sin(ra * 2) * 0.6, -84 + Math.cos(ra) * 5);
     const rn = L(
       -15 + Math.sin(ra + 0.01) * 18,
-      SAND_Y + 9 + Math.sin((ra + 0.01) * 2) * 0.6,
+      RAY_Y + Math.sin((ra + 0.01) * 2) * 0.6,
       -84 + Math.cos(ra + 0.01) * 5,
     );
     orient(ray.matrix, rn.sub(rp), 6, rp);
@@ -1517,10 +1523,13 @@ export function createUnderwater(origin: Vector3) {
     ) {
       water.uTime.value = time;
       water.uCamDepth.value = Math.max(0, Math.min(1, underY / SAND_Y));
+      water.uHigh.value.copy(high).multiplyScalar(view.aspect < 1.2 ? PORTRAIT_LIGHT : 1);
       // The words and streams come up out of the dark as the camera comes down to them.
       const revealTarget =
         lineOn || underY < SAND_Y + 20 ? Math.min(1, Math.max(0, (SAND_Y + 20 - underY) / 16)) : 0;
-      reveal += (revealTarget - reveal) * Math.min(1, delta * 0.8);
+      // A still scene (reduced motion) draws single frames with no time between them.
+      reveal =
+        delta > 0 ? reveal + (revealTarget - reveal) * Math.min(1, delta * 0.8) : revealTarget;
       grainUniforms.uReveal.value = reveal;
       grainUniforms.uPixel.value = pixel;
       snowMaterial.uniforms.uPixel!.value = pixel;

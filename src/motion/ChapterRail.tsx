@@ -9,8 +9,8 @@ import styles from "./ChapterRail.module.css";
 import { glideTo } from "./glide";
 
 /**
- * The About page's sections, drawn down the right margin: the hero, the bio,
- * In short and the contact. Each stop is a small line drawing of its section,
+ * The About page's sections, drawn down the right margin: the hero, the bio
+ * and the contact. Each stop is a small line drawing of its section,
  * joined by thin lines. No names: the chapter in view
  * is bright and the rest stay dim white. The current stop draws itself in
  * again when the visitor arrives at it. Each stop is a button that glides the
@@ -29,11 +29,6 @@ const MARKS: readonly Mark[] = [
     label: "First sketch to last commit",
     paths: ["M8.5 7.5L4 12l4.5 4.5", "M15.5 7.5L20 12l-4.5 4.5", "M13.2 6l-2.4 12"],
   },
-  // In short: the facts, a row at a time.
-  {
-    label: "In short",
-    paths: ["M9 7h10.5", "M9 12h10.5", "M9 17h7", "M4.8 7h.4", "M4.8 12h.4", "M4.8 17h.4"],
-  },
   // The bio: the mountain it is told on.
   { label: "About me", paths: ["M3.5 19.5h17", "M5 19.5L10.5 8l2.8 3.8 1.9-2.3 4.3 10"] },
   // Contact: the paper plane.
@@ -41,49 +36,36 @@ const MARKS: readonly Mark[] = [
 ];
 
 const HERO = 0;
-// PROTOTYPE upriver: In short now comes before the bio.
-const IN_SHORT = 1;
-const BIO = 2;
-const CONTACT = 3;
+const BIO = 1;
+const CONTACT = 2;
 
 /** Where in the bio a jump lands: the name, read and held. */
 const BIO_LAND = BEATS[0] + (BEATS[1]! - BEATS[0]) * 0.6;
-/** Where in the In short pin a jump lands: every row arrived. */
-const IN_SHORT_LAND = 0.85;
 
 type Parts = Readonly<{
   story: HTMLElement;
-  inShort: HTMLElement;
-  river: HTMLElement;
   footer: HTMLElement;
 }>;
 
 function findParts(): Parts | null {
   const story = document.querySelector<HTMLElement>("[data-bio-story]");
-  const inShort = document.querySelector<HTMLElement>("[data-in-short]");
-  const river = inShort?.querySelector<HTMLElement>("[data-river-hold]");
   const footer = document.getElementById(sectionAnchors.footer);
-  return story && inShort && river && footer ? { story, inShort, river, footer } : null;
+  return story && footer ? { story, footer } : null;
 }
 
 /** The chapter in view: the one that holds the middle of the screen. */
-function chapterNow({ story, inShort, footer }: Parts) {
+function chapterNow({ story, footer }: Parts) {
   const middle = window.innerHeight / 2;
   if (footer.getBoundingClientRect().top < middle) return CONTACT;
   if (story.dataset.beat !== undefined) return BIO;
   if (story.getBoundingClientRect().top < middle) return BIO;
-  if (inShort.getBoundingClientRect().top < middle) return IN_SHORT;
   return HERO;
 }
 
 /** The page offset each chapter's stop glides to. */
-function offsetFor(chapter: number, { story, river }: Parts) {
+function offsetFor(chapter: number, { story }: Parts) {
   if (chapter === HERO) return 0;
   if (chapter === CONTACT) return document.documentElement.scrollHeight - window.innerHeight;
-  if (chapter === IN_SHORT) {
-    const top = river.getBoundingClientRect().top + window.scrollY;
-    return top + (river.offsetHeight - window.innerHeight) * IN_SHORT_LAND;
-  }
   return scrollForProgress(story, BIO_LAND);
 }
 
