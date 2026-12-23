@@ -61,26 +61,15 @@
 }
 
 /*
- * The frame's sans on the About type scale (tokens.css): a quiet
- * headline, line height 1, tracked -0.03em, as the bio titles are. Three
- * clear tiers: the headline in white at the bio titles' size, the role in dim mono
- * capitals, and the lead in muted grey at half the headline's size.
- */
-/*
- * Scoped under .statement so it outranks the heading primitive's own display
- * size: a production build can order the two stylesheets either way.
+ * The headline is set in fur (src/motion/FurTitle), so it stands large enough
+ * for single hairs to read. On a desktop it scales with the view and stops
+ * just short of the moon, where pale fur would be lost.
  */
 .statement .headline {
   font-family: var(--font-technical);
   font-weight: 400;
-  font-size: var(--text-about-headline);
-  line-height: 1;
-  letter-spacing: var(--tracking-about);
-}
-
-.headline [data-line-inner] {
-  padding-inline-end: 0.06em;
-  color: var(--color-text-primary);
+  /* On a phone: clear of the chapter rail, and short enough that the lead clears the moon. */
+  font-size: min(17.6vw - 0.5rem, 12svh - 2.5rem);
 }
 
 .lead {
@@ -134,6 +123,10 @@
   .statement {
     max-width: none;
     padding-block-start: calc(21.2vh - var(--header-height) - var(--space-8));
+  }
+
+  .statement .headline {
+    font-size: min(4.375vw, 7vh);
   }
 
   /*
@@ -213,6 +206,12 @@
 
   .lead {
     max-width: 30ch;
+  }
+}
+
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .statement .headline {
+    font-size: 8.8vw;
   }
 }
 
@@ -311,43 +310,16 @@
   text-transform: uppercase;
 }
 
-/*
- * The headline's last line is the claim, so it is set as code: the frame's
- * mono a step smaller (mono runs wide), with a terminal caret after it that
- * blinks while the visitor reads. A thin dashed rule, the frame's own line,
- * then parts the claim from the lead.
- */
-.headline [data-line-index="2"] [data-line-inner] {
-  font-family: var(--font-mono);
-  font-size: 0.8em;
-  letter-spacing: -0.04em;
-}
-
-.headline [data-line-index="2"] [data-line-inner]::after {
-  content: "";
-  display: inline-block;
-  width: 0.5em;
-  height: 0.9em;
-  margin-inline-start: 0.12em;
-  vertical-align: -0.08em;
-  background: currentColor;
-  opacity: 0.75;
-  animation: hero-caret 1.1s steps(1, end) infinite;
-}
-
-@keyframes hero-caret {
-  50% {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .headline [data-line-index="2"] [data-line-inner]::after {
-    animation: none;
-  }
-}
-
+/* A thin dashed rule, the frame's own line, parts the claim from the lead. */
 .lead {
   padding-block-start: var(--space-6);
   border-block-start: 1px dashed color-mix(in srgb, var(--color-text-primary) 22%, transparent);
+}
+
+/* A short phone: the gaps close up so the lead stays above the moon. */
+@media (max-width: 47.99rem) and (max-height: 46rem) {
+  .lead {
+    margin-block-start: var(--space-3);
+    padding-block-start: var(--space-3);
+  }
 }

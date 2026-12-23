@@ -1,11 +1,9 @@
-import { DisplayHeading } from "@/components/primitives/DisplayHeading";
 import { DotArrow } from "@/components/primitives/DotArrow";
 import { EnvironmentLayer } from "@/components/environment/EnvironmentLayer";
 import { sectionAnchors } from "@/config/sections";
 import { siteContent } from "@/content/site/siteContent";
 import { DecodeText } from "@/motion/DecodeText";
-import { HeroField } from "@/motion/HeroField";
-import { RippleHeading } from "@/motion/RippleHeading";
+import { FurTitle } from "@/motion/FurTitle";
 
 import styles from "./Hero.module.css";
 
@@ -27,16 +25,10 @@ export function Hero() {
             <p className={styles.role}>
               <DecodeText text={siteContent.role} />
             </p>
-            {/* The headline arrives on a ripple once the visitor is through the doorway. */}
-            <RippleHeading targetId="hero-title" trigger="entry" />
-            {/* Afterwards, the letters answer the pointer while the camera is here. */}
-            <HeroField targetId="hero-title" />
-            <DisplayHeading
+            {/* The headline is fur, grown in once the visitor is through the doorway. */}
+            <FurTitle
               id="hero-title"
-              as="h1"
-              size="xl"
               className={styles.headline}
-              sceneObstacle
               lines={hero.displayLines}
               accessibleText={hero.accessibleHeading}
             />

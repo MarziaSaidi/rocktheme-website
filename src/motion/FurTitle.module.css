@@ -1,0 +1,75 @@
+/*
+ * The strips' geometry comes from the render (furRenderer.ts, FUR): each is
+ * 5.662em wide and 1.1861em tall, one every 1.0804em. The sheet's left margin
+ * is pulled back so the letters, not their fur, stand on the text edge.
+ */
+.title {
+  position: relative;
+  width: 4.95em;
+  margin: 0;
+  line-height: 1;
+}
+
+.line {
+  display: block;
+  width: 5.662em;
+  height: 1.1861em;
+  margin-inline-start: -0.1em;
+  margin-block-end: -0.1057em;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.inner {
+  position: relative;
+  display: block;
+  height: 100%;
+}
+
+.strip {
+  position: absolute;
+  inset-block-start: calc(var(--strip) * -1.1861em);
+  inset-inline-start: 0;
+  width: 5.662em;
+  height: 3.5583em;
+  max-width: none;
+  user-select: none;
+}
+
+/* Present for search and selection; the strip is what is seen. */
+.words {
+  position: absolute;
+  inset-block-start: 0.1em;
+  inset-inline-start: 0.1em;
+  color: transparent;
+  white-space: nowrap;
+}
+
+.canvas {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: -0.1em;
+  width: 5.662em;
+  height: 3.3469em;
+  max-width: none;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.title[data-fur="live"] .canvas {
+  visibility: visible;
+}
+
+.title[data-fur] .inner {
+  animation-name: none;
+}
+
+.title[data-fur="pending"] .strip,
+.title[data-fur="live"] .strip,
+.title[data-fur="failed"] .strip {
+  visibility: hidden;
+}
+
+.title[data-fur="failed"] .words {
+  color: var(--color-text-primary);
+}
