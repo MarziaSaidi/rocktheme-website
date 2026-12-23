@@ -19,7 +19,8 @@ type CaseStudyPageProps = Readonly<{
 }>;
 
 export function generateStaticParams() {
-  return [...getProjectStaticParams()];
+  // The Playground has its own page beside this one.
+  return getProjectStaticParams().filter(({ slug }) => slug !== "playground");
 }
 
 export async function generateMetadata({ params }: CaseStudyPageProps): Promise<Metadata> {

@@ -1,0 +1,307 @@
+/* A clear, hand-painted summer sky. Read by the site's frame. */
+:root:has(.page) {
+  --reel-bg: #8cc8ea;
+  --reel-page: #8cc8ea;
+  --reel-text: #020d16;
+  --reel-hl: #020d16;
+}
+
+.page {
+  --color-background: #8cc8ea;
+  --color-surface: #a9d6ef;
+  --color-text-primary: #020d16;
+  --color-text-secondary: #123449;
+  --color-text-muted: #1f4359;
+  --color-focus: #020d16;
+  --gap: clamp(1rem, 1.6667vw, 2rem);
+
+  position: relative;
+  z-index: var(--layer-content);
+  min-height: 100svh;
+  padding: 0 var(--frame-margin);
+  color: var(--color-text-primary);
+  background: var(--color-background);
+  overflow-x: clip;
+}
+
+/* The name and "To index" stay put while the pieces pass under them. */
+.page::before {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 2;
+  height: calc(var(--frame-top) + 2.75rem);
+  content: "";
+  pointer-events: none;
+  background: var(--color-background);
+}
+
+/* ------------------------------------------------------------------ hero */
+/* The newest piece hangs in front of the title and drops its shadow on it. */
+.hero {
+  position: relative;
+  height: 100svh;
+  min-height: 35rem;
+  margin-inline: calc(-1 * var(--frame-margin));
+  background: radial-gradient(58% 44% at 50% 56%, #b5def3, transparent);
+}
+
+.heading {
+  position: absolute;
+  inset: calc(var(--frame-top) + 2.75rem) 0 auto;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: min(19.4vw, 31svh);
+  font-weight: var(--weight-display);
+  line-height: 0.86;
+  text-align: center;
+  text-indent: -0.04em;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+}
+
+.intro {
+  position: absolute;
+  right: var(--frame-margin);
+  bottom: calc(var(--frame-bottom) + 2.75rem);
+  width: min(15rem, 20vw);
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* Here the site's header is a solid bar: the title starts under it. */
+@media (max-width: 62.49rem) {
+  .heading {
+    top: calc(var(--frame-top) + 4.5rem);
+  }
+}
+
+/* Upright screens: the hero is as tall as the fan needs, no more. */
+@media (orientation: portrait) and (min-width: 48rem) {
+  .hero {
+    height: min(100svh, 105vw);
+  }
+}
+
+/* ------------------------------------------------------------------ rows */
+.made {
+  color: inherit;
+}
+
+.made {
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: var(--text-small);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.row {
+  display: grid;
+  gap: var(--gap);
+  padding: 0;
+  margin: clamp(2.5rem, 4.5vw, 5rem) 0 0;
+  list-style: none;
+}
+
+.row[data-size="1"] {
+  --tall: clamp(16rem, 38vw, 42rem);
+}
+
+.row[data-size="2"] {
+  --tall: clamp(14rem, 34vw, 38rem);
+
+  grid-template-columns: 7fr 5fr;
+}
+
+.row[data-size="2"][data-flip] {
+  grid-template-columns: 5fr 7fr;
+}
+
+.row[data-size="3"] {
+  --tall: clamp(12rem, 24vw, 27rem);
+
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.tile {
+  min-width: 0;
+}
+
+.open {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.screen {
+  position: relative;
+  display: block;
+  height: var(--tall);
+  overflow: hidden;
+  background: var(--color-surface);
+  border-radius: 1.5rem;
+}
+
+.media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 1.2s var(--ease-frame);
+}
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
+  margin-block-start: var(--space-4);
+}
+
+.title {
+  font-size: var(--text-lead);
+  line-height: 1.25;
+  letter-spacing: var(--tracking-lead);
+}
+
+.arrow {
+  display: inline-block;
+  width: 0.4em;
+  height: 0.4em;
+  margin-inline-start: 0.5em;
+  vertical-align: 0.12em;
+  opacity: 0;
+  translate: -0.5em 0;
+  transition:
+    translate 0.5s var(--ease-frame),
+    opacity 0.2s linear;
+}
+
+.line {
+  display: block;
+  max-width: 46ch;
+  margin-block-start: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-body);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.open:focus-visible {
+  outline-offset: 6px;
+}
+
+.open:focus-visible .arrow {
+  opacity: 1;
+  translate: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .open:hover .media {
+    scale: 1.025;
+  }
+
+  .open:hover .arrow {
+    opacity: 1;
+    translate: 0;
+  }
+}
+
+.open:active .media {
+  scale: 1;
+  transition-duration: 0.15s;
+}
+
+/* ------------------------------------------------------------------ next */
+.next {
+  display: flex;
+  gap: var(--space-6);
+  align-items: baseline;
+  justify-content: space-between;
+  padding-block: clamp(1.5rem, 3vw, 3rem) calc(var(--frame-bottom) + 2.5rem);
+  margin-block-start: clamp(4rem, 8vw, 8rem);
+  color: inherit;
+  text-decoration: none;
+  border-block-start: 1px solid color-mix(in srgb, var(--color-text-primary) 16%, transparent);
+}
+
+.nextLabel {
+  color: var(--color-text-muted);
+}
+
+.nextTitle {
+  font-size: var(--text-display-l);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  transition: translate 0.6s var(--ease-frame);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .next:hover .nextTitle {
+    translate: -0.2em 0;
+  }
+}
+
+/* ----------------------------------------------------------------- phone */
+@media (max-width: 47.99rem) {
+  .page::before {
+    display: none;
+  }
+
+  .hero {
+    height: min(100svh, 45rem);
+  }
+
+  .heading {
+    font-size: 19vw;
+  }
+
+  /* The words at the foot say enough on a small screen. */
+  .intro {
+    display: none;
+  }
+
+  /* Pairs, so a long list stays short; a row of three opens with a full-width piece. */
+  .row,
+  .row[data-size="2"],
+  .row[data-size="2"][data-flip],
+  .row[data-size="3"] {
+    --tall: 44vw;
+
+    gap: var(--space-8) var(--space-4);
+    grid-template-columns: 1fr 1fr;
+    margin-block-start: var(--space-8);
+  }
+
+  .row[data-size="1"] > .tile,
+  .row[data-size="3"] > .tile:first-child {
+    --tall: 58vw;
+
+    grid-column: 1 / -1;
+  }
+
+  .row[data-size="2"] .line,
+  .row[data-size="3"] > .tile:not(:first-child) .line {
+    display: none;
+  }
+
+  .name {
+    margin-block-start: var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media,
+  .arrow,
+  .nextTitle {
+    transition: none;
+  }
+
+  .open:hover .media {
+    scale: none;
+  }
+}

@@ -28,6 +28,8 @@ export type IndexProject = Readonly<{
   /** One line on what the project is, so a reader can choose without opening it. */
   summary: string;
   href: string;
+  /** The link's words, when it is not a case study. */
+  viewLabel?: string;
   /** The project's own logo, which the scene raises out of the lake; null shows the title instead. */
   wordmark: Wordmark | null;
   /** The recording that opens its case study, played small beside the logo (under it on a phone). */
@@ -255,7 +257,7 @@ export function WorkIndex({ projects }: Readonly<{ projects: readonly IndexProje
           href={project.href}
           onClick={() => rememberWorkReturn(project.slug)}
         >
-          {siteContent.work.viewLabel}
+          {project.viewLabel ?? siteContent.work.viewLabel}
           <span className={styles.hidden}> — {project.title}</span>
           <DotArrow className={styles.ctaArrow} />
         </Link>

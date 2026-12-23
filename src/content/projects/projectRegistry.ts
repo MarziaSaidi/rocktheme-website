@@ -1,6 +1,7 @@
 import { formaProject } from "./records/forma.project";
 import { getCampusProject } from "./records/get-campus.project";
 import { newStartMobileProject } from "./records/new-start-mobile.project";
+import { playgroundProject } from "./records/playground.project";
 import { qalinProject } from "./records/qalin.project";
 import { relayProject } from "./records/relay.project";
 import { supportIqProject } from "./records/supportiq.project";
@@ -21,4 +22,5 @@ export const projectRegistry = [
   newStartMobileProject,
   wildwoodProject,
   survueProject,
+  playgroundProject,
 ] satisfies readonly Project[];

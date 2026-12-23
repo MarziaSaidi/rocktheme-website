@@ -16,12 +16,14 @@ const BANNER_FILMS: Record<string, string> = {
   survue:
     "Survue: a car comes up behind the rider, the road turns green, amber, then red, and the app switches to light mode",
   forma: "Forma: pick a day and a class, see the balance drop from 200 to 160, then book",
+  playground: "Koi Fan: koi swim across a silk fan, it makes one slow sweep, then food drops in",
 };
 
 /** One short line under each logo on the Work index; case studies keep the full description. */
 const INDEX_SUMMARIES: Record<string, string> = {
   survue: "A bike app that warns cyclists of cars behind.",
   forma: "A studio app for booking classes with credits.",
+  playground: "Small interactive pieces you can play with.",
 };
 
 /** Homepage previews are selected here; case-study media stays in the project records. */
@@ -62,6 +64,7 @@ export default function Home() {
     category: project.category,
     summary: INDEX_SUMMARIES[project.slug] ?? project.shortDescription,
     href: getProjectRoute(project),
+    viewLabel: project.slug === "playground" ? "Open the playground" : undefined,
     wordmark: WORDMARKS[project.slug] ?? null,
     demo: demoOf(project),
   }));

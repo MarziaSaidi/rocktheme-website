@@ -461,5 +461,5 @@ export const formaProject = {
       },
     ],
   },
-  nextProjectSlug: "survue",
+  nextProjectSlug: "playground",
 } satisfies Project;

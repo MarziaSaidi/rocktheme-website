@@ -1,0 +1,162 @@
+/* A live piece and its few words (PieceShell.tsx). */
+.piece {
+  position: absolute;
+  inset: 0;
+}
+
+.stage {
+  position: relative;
+  height: 100svh;
+  overflow: hidden;
+  color: #10231f;
+}
+
+.words {
+  position: absolute;
+  bottom: calc(var(--frame-bottom) - 0.75rem);
+  left: var(--frame-margin);
+  z-index: 1;
+  width: min(17rem, 23vw);
+  pointer-events: none;
+}
+
+.words :is(a, button) {
+  pointer-events: auto;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.2vw, 2.25rem);
+  font-weight: var(--weight-display);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.play {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-body);
+  line-height: 1.45;
+  letter-spacing: var(--tracking-body);
+  text-wrap: pretty;
+}
+
+/* A verb in the sentence: a line under it that thickens to the touch. */
+.do {
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  background: linear-gradient(currentcolor, currentcolor) 0 100% / 100% 1px no-repeat;
+  border: 0;
+  transition: background-size 0.3s var(--ease-interface);
+}
+
+.ways {
+  display: flex;
+  gap: var(--space-5);
+  align-items: baseline;
+  margin-block-start: var(--space-4);
+  font-size: var(--text-small);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.quiet {
+  position: relative;
+  display: inline-grid;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  background: linear-gradient(currentcolor, currentcolor) 100% 100% / 0 1px no-repeat;
+  border: 0;
+  transition: background-size 0.4s var(--ease-interface);
+}
+
+/* Room for a finger around small words. */
+.quiet::after {
+  position: absolute;
+  inset: -0.8rem -0.6rem;
+  content: "";
+}
+
+.quiet > span {
+  grid-area: 1 / 1;
+  transition: opacity 0.2s linear;
+}
+
+.quiet > [data-off] {
+  opacity: 0;
+}
+
+:is(.do, .quiet):focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .do:hover {
+    background-size: 100% 3px;
+  }
+
+  .quiet:hover {
+    background-position-x: 0;
+    background-size: 100% 1px;
+  }
+}
+
+/* The word beside the mouse: what a touch does here. */
+.hint {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  padding: 0.3125rem 0.625rem 0.375rem;
+  color: #10231f;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  pointer-events: none;
+  background: #fff;
+  border-radius: 999px;
+  opacity: 0;
+  scale: 0.8;
+  transform-origin: 0 0;
+  transition:
+    opacity 0.15s ease-out,
+    scale 0.25s var(--ease-interface);
+}
+
+.hint[data-on] {
+  opacity: 1;
+  scale: 1;
+}
+
+@media (max-width: 47.99rem) {
+  .words {
+    right: var(--frame-margin);
+    width: auto;
+  }
+
+  .ways {
+    gap: var(--space-6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiet[data-pause] {
+    display: none;
+  }
+
+  .hint,
+  .do,
+  .quiet {
+    transition: none;
+  }
+}
