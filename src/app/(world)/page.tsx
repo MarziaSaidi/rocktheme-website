@@ -13,19 +13,15 @@ import { WORDMARKS } from "@/content/projects/wordmarks";
  * Sources live in design/work-films; case-study media stays in the project records.
  */
 const BANNER_FILMS: Record<string, string> = {
-  "quill-and-pigeon": "Quill & Pigeon: spreadsheet cells, date validation, and contact import",
   survue:
     "Survue: a car comes up behind the rider, the road turns green, amber, then red, and the app switches to light mode",
   forma: "Forma: pick a day and a class, see the balance drop from 200 to 160, then book",
-  kairo: "Kairo: a visitor’s words become a demo, then a plain-language refinement updates it",
 };
 
 /** One short line under each logo on the Work index; case studies keep the full description. */
 const INDEX_SUMMARIES: Record<string, string> = {
-  "quill-and-pigeon": "A spreadsheet contact import that catches mistakes.",
   survue: "A bike app that warns cyclists of cars behind.",
   forma: "A studio app for booking classes with credits.",
-  kairo: "A product demo that adapts to each visitor.",
 };
 
 /** Homepage previews are selected here; case-study media stays in the project records. */

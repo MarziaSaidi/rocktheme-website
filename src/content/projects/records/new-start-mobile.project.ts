@@ -121,8 +121,8 @@ export const newStartMobileProject = {
         tone: "lead",
         isPlaceholder: true,
       },
-      createNextProjectBlock("quill-and-pigeon"),
+      createNextProjectBlock("survue"),
     ],
   },
-  nextProjectSlug: "quill-and-pigeon",
+  nextProjectSlug: "survue",
 } satisfies Project;

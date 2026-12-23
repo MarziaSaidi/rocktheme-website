@@ -5,9 +5,13 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: process.cwd(),
   },
-  // The world moved from /cabin; links already shared still arrive.
+  // The world moved from /cabin, and two case studies came off the site; links already shared still arrive.
   redirects() {
-    return [{ source: "/cabin", destination: "/my-world", permanent: true }];
+    return [
+      { source: "/cabin", destination: "/my-world", permanent: true },
+      { source: "/work/kairo", destination: "/", permanent: false },
+      { source: "/work/quill-and-pigeon", destination: "/", permanent: false },
+    ];
   },
 };
 

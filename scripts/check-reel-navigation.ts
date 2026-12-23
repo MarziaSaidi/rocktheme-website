@@ -16,8 +16,8 @@ test("featured case studies have reciprocal forward and previous destinations, i
 });
 
 test("previous destinations prefer the live featured sequence over old placeholder branches", () => {
-  assert.equal(getPreviousProject(requireProjectBySlug("quill-and-pigeon"))?.slug, "kairo");
-  assert.equal(getPreviousProject(requireProjectBySlug("survue"))?.slug, "quill-and-pigeon");
+  assert.equal(getPreviousProject(requireProjectBySlug("forma"))?.slug, "survue");
+  assert.equal(getPreviousProject(requireProjectBySlug("survue"))?.slug, "forma");
   assert.equal(getPreviousProject(requireProjectBySlug("qalin")), undefined);
 });
 
