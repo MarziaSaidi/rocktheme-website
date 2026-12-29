@@ -25,7 +25,7 @@ export type Shot = Readonly<{
 
 export type FrameSpec =
   | Readonly<{ kind: "screens"; shots: readonly Shot[] }>
-  | Readonly<{ kind: "row"; shots: readonly Shot[] }>
+  | Readonly<{ kind: "row"; shots: readonly Shot[]; product?: boolean }>
   | Readonly<{
       kind: "video";
       src: string;
@@ -302,7 +302,18 @@ export function buildReel(
       const part = stage.stories.length > 1 ? storyIndex + 1 : undefined;
       const isFirst = story === first;
       const full = reel?.fullStory === story.id;
-      const baseFrame = story.visual ? frameFor(story.visual, `frame-${story.id}`, full) : null;
+      const storyFrame = story.visual ? frameFor(story.visual, `frame-${story.id}`, full) : null;
+      // Only Survue opens with a photograph of the product alongside the app.
+      const baseFrame =
+        project.slug === "survue" && isFirst && storyFrame?.spec.kind === "row"
+          ? {
+              ...storyFrame,
+              spec: { ...storyFrame.spec, product: true },
+              mobile: { ...storyFrame.spec, product: true },
+              aspect: 1.12,
+              mobileAspect: 1.04,
+            }
+          : storyFrame;
       const frame = baseFrame
         ? { ...baseFrame, title: story.title, annotations: story.annotations }
         : null;

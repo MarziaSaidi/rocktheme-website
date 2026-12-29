@@ -255,9 +255,10 @@ function Frame({
       className={styles.frame}
       data-in-view={inView ? "" : undefined}
       role="group"
-      aria-label={frame.title ?? frame.label}
+      aria-label={frame.spec.kind === "row" && frame.spec.product ? frame.label : frame.title ?? frame.label}
       data-reel-item=""
       data-full={frame.full ? "" : undefined}
+      data-product-frame={frame.spec.kind === "row" && frame.spec.product ? "" : undefined}
       data-paired={paired ? "" : undefined}
       style={
         {
@@ -292,6 +293,7 @@ export function CaseStudyReel({
   previous: defaultPrevious,
 }: CaseStudyReelProps) {
   const router = useRouter();
+  const isSurvue = slug === "survue";
   const [previous] = useState(() => previousVisits.get(`/work/${slug}`) ?? defaultPrevious);
   const [showLoader] = useState(() => !mountedBefore && !isCaseFlight(`/work/${slug}`));
   const root = useRef<HTMLDivElement>(null);
@@ -337,6 +339,7 @@ export function CaseStudyReel({
       cards: [...el.querySelectorAll<HTMLElement>("[data-reel-card]")],
       frames,
       colors,
+      steadyEvidence: isSurvue,
       nextColors: next?.colors,
       onLanded: isCaseFlight(`/work/${slug}`) ? landCaseFlight : undefined,
       onBoundaryInView: (boundary) => {
@@ -365,10 +368,16 @@ export function CaseStudyReel({
       engine.current = null;
       if (!carrying) clearColors(document.documentElement);
     };
-  }, [slug, intro.title, items, colors, next, previous, router]);
+  }, [slug, intro.title, items, colors, next, previous, router, isSurvue]);
 
   return (
-    <div ref={root} className={styles.reel} style={colorVars(colors)} data-case-reel="">
+    <div
+      ref={root}
+      className={styles.reel}
+      style={colorVars(colors)}
+      data-case-reel=""
+      data-survue={isSurvue ? "" : undefined}
+    >
       <canvas ref={canvas} className={styles.gl} aria-hidden="true" />
 
       <div className={styles.view}>
@@ -433,6 +442,43 @@ export function CaseStudyReel({
                 </div>
               ) : null}
             </div>
+            {isSurvue ? (
+              <nav className={styles.survueChapters} aria-label="Jump to case study section">
+                <p className={styles.listTitle}>Jump to</p>
+                <ul>
+                  {[
+                    ["distance-and-risk", "Riding decisions"],
+                    ["unreliable-signal", "Device failures"],
+                    ["around-the-ride", "Device pairing"],
+                    ["whole-product", "My contribution"],
+                  ].map(([id, label]) => (
+                    <li key={id}>
+                      <a
+                        href={`#${id}`}
+                        onClick={(event) => {
+                          const target = root.current?.querySelector<HTMLElement>(`#${id}`);
+                          if (
+                            !target ||
+                            !engine.current ||
+                            event.metaKey ||
+                            event.ctrlKey ||
+                            event.shiftKey ||
+                            event.altKey
+                          ) return;
+                          event.preventDefault();
+                          target.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+                          engine.current.scrollTo(target);
+                          window.history.replaceState(window.history.state, "", `#${id}`);
+                        }}
+                      >
+                        {label}
+                        <span aria-hidden="true">→</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ) : null}
           </section>
 
           {items.map((item) =>
@@ -509,6 +555,7 @@ export function CaseStudyReel({
           key={exploring.key}
           item={exploring}
           style={colorVars(colors)}
+          largeEvidence={isSurvue}
           onClose={() => setExploring(null)}
         />
       ) : null}

@@ -38,6 +38,8 @@ export type ReelEngineOptions = Readonly<{
   cards: readonly HTMLElement[];
   frames: readonly ReelFrameNode[];
   colors: CaseStudyColors;
+  /** Keep evidence undistorted while retaining the horizontal reel. */
+  steadyEvidence?: boolean;
   nextColors?: CaseStudyColors;
   onStageChange?: (stage: string | null) => void;
   /** The visitor deliberately continued past an edge. */
@@ -222,6 +224,39 @@ export async function compose(
       );
       x += bw + gap;
     }
+    return { canvas };
+  }
+
+  // The Survue cover uses the original transparent hardware photograph,
+  // rather than placing it in a phone frame or suggesting a physical scale.
+  if (spec.kind === "row" && spec.product && imgs.length === 2) {
+    const app = imgs[0]!;
+    const device = imgs[1]!;
+    const appRatio = app.naturalWidth / app.naturalHeight;
+    const deviceRatio = device.naturalWidth / device.naturalHeight;
+    const nominalAppH = H * 0.84;
+    const nominalDeviceH = H * 0.54;
+    const nominalGap = H * 0.065;
+    const scale = Math.min(
+      1,
+      (rw * 0.9) / (nominalAppH * appRatio + nominalGap + nominalDeviceH * deviceRatio),
+    );
+    const appH = nominalAppH * scale;
+    const deviceH = nominalDeviceH * scale;
+    const appW = appH * appRatio;
+    const deviceW = deviceH * deviceRatio;
+    const gap = nominalGap * scale;
+    const label = H * (aspect < 1.1 ? 0.04 : 0.031);
+    const appX = rx + (rw - appW - gap - deviceW) / 2;
+    const deviceX = appX + appW + gap;
+    const appY = (H - appH - label * 2.4) / 2;
+    screen(app, 0, 0, app.naturalWidth, app.naturalHeight, appX, appY, appW, appH, appW * 0.08);
+    ctx.drawImage(device, deviceX, appY + (appH - deviceH) / 2, deviceW, deviceH);
+    ctx.font = `400 ${label}px ${font}`;
+    ctx.textAlign = "center";
+    ctx.fillStyle = colors.text;
+    ctx.fillText("APP PROTOTYPE", appX + appW / 2, appY + appH + label * 1.8);
+    ctx.fillText("SURVUE HARDWARE", deviceX + deviceW / 2, appY + appH + label * 1.8);
     return { canvas };
   }
 
@@ -837,11 +872,12 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
     o.track.style.transform = vertical ? "" : `translate3d(${-current}px,0,0)`;
     // Desktop retains the reel's velocity fade. Native mobile reading keeps
     // text and evidence steady, without an extra fade or image distortion.
-    const textOpacity = reduce || vertical ? 1 : 1 - Math.min(0.72, speed * 24);
+    const cleanEvidence = reduce || vertical || o.steadyEvidence;
+    const textOpacity = cleanEvidence ? 1 : 1 - Math.min(0.72, speed * 24);
     o.root.style.setProperty("--reel-text-opacity", String(textOpacity));
     const introFocused = o.intro.contains(document.activeElement);
     o.intro.style.opacity = String(
-      reduce || vertical || introFocused
+      cleanEvidence || introFocused
         ? 1
         : (1 - fit(Math.abs(current), 0, page * 0.42, 0, 1)) * textOpacity,
     );
@@ -903,9 +939,9 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(glh.u.u_res!, innerWidth, innerHeight);
       gl.uniform1f(glh.u.u_vertical!, vertical ? 1 : 0);
-      gl.uniform1f(glh.u.u_speed!, reduce || vertical ? 0 : speed);
-      gl.uniform1f(glh.u.u_bend!, reduce || vertical ? 0 : 2 * speed * speed * page * sign * 0.9);
-      gl.uniform1f(glh.u.u_pad!, (vertical ? 0 : speed * page * 0.6) + 2);
+      gl.uniform1f(glh.u.u_speed!, cleanEvidence ? 0 : speed);
+      gl.uniform1f(glh.u.u_bend!, cleanEvidence ? 0 : 2 * speed * speed * page * sign * 0.9);
+      gl.uniform1f(glh.u.u_pad!, (vertical || o.steadyEvidence ? 0 : speed * page * 0.6) + 2);
       gl.uniform1f(glh.u.u_pr!, PR);
       gl.uniform3f(glh.u.u_hl!, hl[0], hl[1], hl[2]);
     }
@@ -975,8 +1011,8 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
           mix(whole.h, r.height),
         );
       else gl.uniform4f(glh.u.u_content!, 0, 0, w, h);
-      gl.uniform1f(glh.u.u_active!, reduce || settling ? 1 : expoOut(f.t));
-      gl.uniform1f(glh.u.u_parallax!, reduce || vertical ? 0 : par * e);
+      gl.uniform1f(glh.u.u_active!, reduce || settling || o.steadyEvidence ? 1 : expoOut(f.t));
+      gl.uniform1f(glh.u.u_parallax!, cleanEvidence ? 0 : par * e);
       gl.uniform1f(glh.u.u_radius!, (f.full ? 0 : vertical ? 14 : 20) * e);
       gl.uniform1f(glh.u.u_ready!, settling ? 1 : f.ready);
       if (settling) f.t = f.ready = 1;
@@ -987,7 +1023,10 @@ export function createReelEngine(o: ReelEngineOptions): ReelEngine {
 
   return {
     scrollTo: (el) =>
-      to(offsetOf(el) - (vertical ? 120 : Math.max(0, (innerWidth - el.offsetWidth) / 2))),
+      to(
+        offsetOf(el) -
+          (vertical ? 120 : o.steadyEvidence ? innerWidth * 0.12 : Math.max(0, (innerWidth - el.offsetWidth) / 2)),
+      ),
     destroy: () => {
       destroyed = true;
       cancelAnimationFrame(raf);

@@ -11,6 +11,19 @@ const image = (file: string, alt: string, width = 430, height = 932): ImageMedia
 });
 
 const media = {
+  hardware: image(
+    "survue-hardware",
+    "Original Survue product photograph: camera-equipped rear light with illuminated red lamp and camera lens.",
+    396,
+    628,
+  ),
+  settings: {
+    kind: "image",
+    src: "/images/projects/survue/story/settings-v4.png",
+    alt: "Original Settings interface design showing the connected device, alert, device and appearance groups. Values are examples, not a live device.",
+    width: 430,
+    height: 1000,
+  } satisfies ImageMedia,
   originalHigh: image(
     "original-high",
     "Earlier high urgency design: red Car close behind warning, outlined vehicle on the rear road, 12 m reading, sound icon and End ride.",
@@ -136,7 +149,7 @@ export const survueProject = {
         description:
           "Survue detects vehicles approaching from behind and is designed to warn the cyclist. The companion app brings rear traffic information, device setup, recorded clips and settings together. The hard part was choosing what matters while a rider is moving, and what the interface should say when its information is incomplete.",
         contribution:
-          "As founding product designer, I led the app structure, flows, wireframes, interface and interactive prototypes. I presented the work to the founder and worked with two engineering interns on the C# app. The app was built from my original designs; the design studies here illustrate the intended experience and should not be read as a record of every shipped state.",
+          "As founding product designer, I led the app structure, flows, wireframes, interface and interactive prototypes. I presented the work to the founder, collaborated with two engineering interns and implemented Settings in C# and .NET MAUI. The app was built from my original designs. The riding and pairing studies below are prototype evidence.",
       },
       timeline: "September to December 2024",
       team: "Founder and two engineering interns",
@@ -144,15 +157,15 @@ export const survueProject = {
       status: "App built from original designs",
       deliverables: {
         design: "Product flows, mobile interface, components and interactive prototypes.",
-        code: "Settings implementation in C# and .NET.",
+        code: "Settings implementation in C# and .NET MAUI.",
       },
       deliverablesLabel: "My work",
       responsibilities: [
         "Product design and interaction flows",
         "Visual system and prototyping",
-        "Settings development in C# and .NET",
+        "Settings development in C# and .NET MAUI",
       ],
-      tools: ["Figma", "C#", ".NET"],
+      tools: ["Figma", "C#", ".NET MAUI"],
       platform: "Mobile · iOS and Android",
       projectType: "Cycling safety app",
     },
@@ -169,13 +182,17 @@ export const survueProject = {
               "A cyclist has little attention to spare. Survue’s interface must communicate the meaning of a warning before the rider has to study the screen.",
             description:
               "A handlebar-mounted phone is not a dashboard someone can read at length. The rider needs to understand whether the device detects a vehicle, whether the situation calls for attention and where the vehicle is in relation to them.\n\nI treated setup, recordings and settings as tasks outside the active ride. The riding interface can then concentrate on rear traffic, warning level and only the controls that belong in that moment.",
+            supportingPoints: [
+              "Prioritize rear traffic over ride statistics.",
+              "The road shows relative position, not precise lanes.",
+            ],
             decision: "Give the rear traffic warning the visual priority, not the ride statistics.",
             constraint:
               "The road is a schematic, not a map or an accuracy guarantee. The app supports the rider’s awareness; it does not replace checking the road.",
             visual: {
-              type: "image",
-              media: media.high,
-              fit: "contain",
+              type: "sequence",
+              heading: "Survue hardware and riding prototype · not to scale",
+              items: [item("Riding prototype", media.high), item("Camera tail light", media.hardware)],
             },
           },
         ],
@@ -188,7 +205,12 @@ export const survueProject = {
             id: "distance-and-risk",
             title: "What should a warning say first?",
             summary:
-              "I compared three approaches to the same high urgency example. Each made a different piece of information easiest to find.",
+              "Three concepts, one high urgency condition. I chose the integrated hierarchy, not a new visual identity.",
+            supportingPoints: [
+              "Instrument: easy to locate the number, less room for spatial context.",
+              "Rear field: position is clear; the number is harder to locate.",
+              "Signal: urgency stands out, but the large warning surface dominates.",
+            ],
             description:
               "Instrument places the warning and range first. It has a stable numerical read, but the narrow road gives less spatial context. Rear field puts the road first, tying range to the vehicle; that asks the rider to look for a moving number. Signal brings the warning and range together in a large color surface. This makes urgency prominent, but the surface competes with the original road and can overwhelm repeated warnings.\n\nThe integrated hierarchy was the strongest foundation. Rather than carry over the full visual concept, I kept Survue’s recognizable road, cyclist artwork, outlined vehicle and compact warning pill. The concepts express design tradeoffs, not tested performance.",
             decision:
@@ -239,7 +261,12 @@ export const survueProject = {
             id: "warning-comparison",
             title: "Make the warning clearer without changing Survue",
             summary:
-              "The road stays recognizable. The warning, device status and distance become easier to interpret without adding a second dashboard.",
+              "I kept the original road, vehicle markers and warning pill. The changes make the signal easier to interpret.",
+            supportingPoints: [
+              "Explicit risk wording and an approximate distance supplement the road.",
+              "Device status replaces unsupported recording and battery time estimates.",
+              "Mute phone describes the proposed scope of the control.",
+            ],
             description:
               "The earlier layout already had the right ingredients: a clear traffic view, warning pill and a consistent bottom panel. I kept those relationships. I removed the implied recording event and battery-hours estimate where the available app signal was not established.\n\nThe design uses an explicit risk label, a stable warning location, a rider label and approximate distance. Mute phone names the proposed scope of the control instead of leaving the speaker icon open to interpretation. The actual mute and recording behavior needs engineering confirmation.",
             annotations: [
@@ -284,7 +311,7 @@ export const survueProject = {
               before: media.originalHigh,
               after: media.high,
               beforeLabel: "Before",
-              afterLabel: "Final design",
+              afterLabel: "Riding prototype",
             },
           },
           {
@@ -295,7 +322,7 @@ export const survueProject = {
             supportingPoints: [
               "No vehicle detected is not a guarantee that the road is clear.",
               "Caution and high risk use wording and icons, not color alone.",
-              "Open the screen viewer to switch between sample states.",
+              "A stable layout keeps the same reading pattern as urgency changes.",
             ],
             description:
               "When no vehicle is detected, the connected status and quiet road communicate monitoring rather than safety. An approaching vehicle adds the amber warning and caution label. A higher urgency state increases the warning prominence and uses explicit high risk wording. The same position and typography relationships remain throughout.\n\nUse the screen viewer to explore these illustrated states at phone size. All distances and ride values are examples; the viewer is a design simulation, not live vehicle detection or a calibrated risk model.",
@@ -357,7 +384,10 @@ export const survueProject = {
             id: "reading-conditions",
             title: "Keep the hierarchy as reading conditions change",
             summary:
-              "Light appearance retains the warning structure; a larger text layout lets the critical information reflow instead of shrinking it.",
+              "Light appearance retains the warning structure. Larger text reflows vertically instead of shrinking the safety message.",
+            supportingPoints: [
+              "Daylight readability and native text scaling still need device testing.",
+            ],
             description:
               "Daylight and larger text put pressure on the same hierarchy. The light design keeps the warning wording and contrast, with the road still secondary to the message. The enlarged text study expands vertically rather than clipping the warning or compressing the controls.\n\nThese are design studies, not proof of outdoor performance, native text scaling or screen reader behavior. Those checks require the real app on a device.",
             visual: {
@@ -445,7 +475,12 @@ export const survueProject = {
             anchorAliases: ["structure", "complete-flow"],
             title: "Make the first connection understandable",
             summary:
-              "Prepare the rider before searching, confirm the intended device and communicate that connecting is in progress. Preserve the product imagery and familiar bottom sheet.",
+              "A short preparation step makes discovery understandable without changing the familiar product imagery or bottom sheet.",
+            supportingPoints: [
+              "Explain Bluetooth before discovery.",
+              "Let the rider reject the wrong device.",
+              "Show an honest wait with cancellation, not invented progress.",
+            ],
             description:
               "Pairing is the rider’s first interaction with a product whose alerts they may depend on. Preparation explains why Bluetooth access is needed and asks the rider to power the device and keep it nearby. Confirmation offers Not my device rather than forcing the rider to connect to the first result. Connecting communicates an indeterminate wait and offers cancellation instead of promising technical milestones.\n\nPermission denial, no device found, wrong selection, cancelled connection and connection failure need recoverable routes. The actual advertised device identity, Bluetooth permissions, timeout, retry and cancellation behavior must be confirmed with engineering.",
             annotations: [
@@ -485,7 +520,11 @@ export const survueProject = {
             id: "connection-readiness",
             title: "Connected does not necessarily mean ready",
             summary:
-              "The result should confirm only what the device connection establishes. If phone alerts are not confirmed, say so and offer a route to recover.",
+              "A Bluetooth connection alone does not establish alert readiness or recording storage. Confirm only what is known.",
+            supportingPoints: [
+              "Replace the assumed completed checklist with connection feedback.",
+              "If alerts are unconfirmed, explain the limitation and offer recovery.",
+            ],
             description:
               "An earlier finish screen marked pairing, alerts and storage as completed together. A Bluetooth connection is not evidence that every check has passed. The connection result confirms the phone is connected to Survue, while the readiness-unknown state explicitly tells the rider not to rely on app alerts.\n\nCheck again and Back to setup are proposed recovery paths. A readiness signal, storage and alert telemetry, permission handling and reconnect behavior need a verified app and firmware contract. These design states do not demonstrate an actual connection.",
             annotations: [
@@ -540,12 +579,21 @@ export const survueProject = {
             ],
             title: "From design decisions to the build",
             summary:
-              "I designed the companion app and worked with the founder and engineering interns on implementation, including the Settings screen in C# and .NET.",
+              "I designed the companion app and implemented the Settings screen in C# and .NET MAUI, collaborating with the founder and engineering interns.",
+            supportingPoints: [
+              "Original Settings design: device context, alerts, appearance and help grouped by purpose.",
+              "The app was built from the original designs. This image is a Figma design, not a production screenshot.",
+            ],
+            visual: {
+              type: "image",
+              media: media.settings,
+              fit: "contain",
+            },
             description:
-              "My work included the app structure, user flows, interface, prototypes and implementation collaboration. The product was built from my original designs. The case-study screens are design evidence and simulated prototype states; they do not establish that each shown behavior was shipped.\n\nI do not have rider testing results. To validate the riding hierarchy, I would use a stationary setup with cyclists, show the different warning conditions briefly and ask what is happening and what information they understood. I would record recognition errors and uncertainty as well as correct responses. This would assess the interface, not prove collision avoidance.\n\nBefore relying on the failure and pairing designs, I would confirm the device event contract, stale-data rules, range accuracy, audio control scope, Bluetooth connection lifecycle and any readiness signal. I would also test daylight readability, native larger text, screen reader behavior and the physical device.",
+              "My work included app structure, flows, interface, prototyping and the Settings implementation. The original Settings Figma design shows the information architecture I worked on. The values and controls in the design do not verify firmware capabilities; the implementation source is not shown here.\n\nI do not have rider testing results. To validate the riding hierarchy, I would use a stationary setup with cyclists, show the different warning conditions briefly and ask what is happening and what information they understood. I would record recognition errors and uncertainty as well as correct responses. This would assess the interface, not prove collision avoidance.\n\nBefore relying on the failure and pairing designs, I would confirm the device event contract, stale-data rules, range accuracy, audio control scope, Bluetooth connection lifecycle and any readiness signal. I would also test daylight readability, native larger text, screen reader behavior and the physical device.",
             outcome:
               "App design and implementation collaboration; no measured safety or usability outcome is claimed.",
-            next: "Verify the device behavior and evaluate recognition under safe, controlled conditions before making production or testing claims.",
+            next: "Validate warning recognition, daylight readability, accessibility and the real app and device event contract.",
           },
         ],
       },

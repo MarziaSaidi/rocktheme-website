@@ -26,10 +26,12 @@ export function StudyExplorer({
   item,
   onClose,
   style,
+  largeEvidence = false,
 }: Readonly<{
   item: ReelCard | ReelFrame;
   onClose: () => void;
   style?: CSSProperties;
+  largeEvidence?: boolean;
 }>) {
   const dialog = useRef<HTMLDialogElement>(null);
   const screenButtons = useRef<(HTMLButtonElement | null)[]>([]);
@@ -60,6 +62,7 @@ export function StudyExplorer({
       className={styles.explorer}
       style={style}
       data-reel-dialog=""
+      data-large-evidence={largeEvidence ? "" : undefined}
       data-reading={item.type === "card" ? "" : undefined}
       aria-labelledby="explorer-title"
       onClose={onClose}
@@ -182,7 +185,7 @@ export function StudyExplorer({
                     : null}
                 </div>
                 <div className={styles.screenTools}>
-                  {!mobileEvidence ? (
+                  {!mobileEvidence && !(largeEvidence && narrow) ? (
                     <button
                       className={styles.enlargeScreen}
                       aria-pressed={enlarged}
