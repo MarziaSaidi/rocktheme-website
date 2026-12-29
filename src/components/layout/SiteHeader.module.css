@@ -261,6 +261,11 @@
   }
 }
 
+/* Keep the case study’s own solid header visible above Survue’s light reel. */
+:global(body:has([data-survue])) .header .scrim {
+  background: none;
+}
+
 /* Touch: a finger's reach around the name and the side navigation. */
 @media (pointer: coarse) {
   .wordmark::after {

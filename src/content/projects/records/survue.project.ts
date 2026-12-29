@@ -140,7 +140,7 @@ export const survueProject = {
   caseStudy: {
     storyPlayback: "manual",
     titleSignature: "approach",
-    colors: { bg: "#150d0e", text: "#f4e2e3", highlight: "#ff3355", plate: "#22161a" },
+    colors: { bg: "#F6F1EB", text: "#291A1E", highlight: "#B51E3C", plate: "#EAE1D9" },
     reel: { fullStory: "final-direction" },
     info: {
       about: {
